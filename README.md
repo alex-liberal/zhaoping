@@ -1,0 +1,14 @@
+# 曲靖招聘平台开发准备包
+
+先打开 [开工与10天计划](docs/START.md)，发起甲方确认，再用 [需求追踪](docs/TRACEABILITY.md) 开需求冻结会。把本包解压到获准的私有仓库根目录，从该目录打开 Codex。根目录的 [AGENTS.md](AGENTS.md) 作为持续项目指令。
+
+首个任务可直接复制 [T-000](tasks/T-000.md)。范围和外部依赖未决时可做工程底座与合成数据验证。业务开发按冻结需求开始，生产开放按 [发布门禁](docs/QUALITY.md) 决定。原需求表在甲方批准的文件库保留原件及版本，仓库只纳入获准的脱敏材料。
+
+- [开发流程](docs/WORKFLOW.md)
+- [架构决策](docs/ADR.md)
+- [安全与数据](docs/SECURITY.md)
+- [测试、验收与放行](docs/QUALITY.md)
+- [部署、回滚和接管](docs/OPERATIONS.md)
+- [任务及签字模板](docs/TEMPLATES.md)
+
+当前状态为准备稿。未实现应用、CI 或环境，文档中的检查项均待执行。
