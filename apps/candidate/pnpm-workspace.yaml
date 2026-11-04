@@ -1,0 +1,5 @@
+# esbuild 需要定位本机二进制。core-js 的安装后提示不影响编译，无需执行。
+allowBuilds:
+  esbuild: true
+  core-js: false
+  core-js-pure: false
