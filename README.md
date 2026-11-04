@@ -23,3 +23,14 @@ git status --short
 ```
 
 第一条命令检查项目文档里的相对文件链接，以及当前 Git 差异的格式。第二条列出改动。绿色检查结果代表脚本覆盖的检查通过。后续把同类命令接入服务器端的持续集成，提交代码时自动复跑。
+
+## 构建和运行后端
+
+在项目根目录使用 Java 17、Maven 3.9 和 PowerShell。首次构建需下载依赖。
+
+```powershell
+mvn -B -ntp -f services/backend/pom.xml verify
+java -jar services/backend/target/recruitment-backend-0.1.0-SNAPSHOT.jar --server.address=127.0.0.1 --server.port=8080
+```
+
+第一条运行自动测试并打包。第二条在本机启动服务。在另一个 PowerShell 窗口运行 `Invoke-RestMethod http://127.0.0.1:8080/actuator/health`，预期显示状态 UP。回到启动窗口按 Ctrl+C 停止服务。这个健康状态仅验证当前服务的运行状态。
