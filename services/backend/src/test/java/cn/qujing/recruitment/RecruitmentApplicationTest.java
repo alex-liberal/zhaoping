@@ -24,4 +24,11 @@ class RecruitmentApplicationTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).contains("\"status\":\"UP\"");
     }
+
+    @Test
+    void demonstrationAssetsAreNotServedByBackend() {
+        // 演示页使用虚构岗位。确认后端构建不会把它作为招聘入口或公开脚本发布。
+        assertThat(http.getForEntity("/", String.class).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(http.getForEntity("/jobs.js", String.class).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
 }

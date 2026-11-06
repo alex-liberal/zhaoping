@@ -34,3 +34,7 @@ java -jar services/backend/target/recruitment-backend-0.1.0-SNAPSHOT.jar --serve
 ```
 
 第一条运行自动测试并打包。第二条在本机启动服务。在另一个 PowerShell 窗口运行 `Invoke-RestMethod http://127.0.0.1:8080/actuator/health`，预期显示状态 UP。回到启动窗口按 Ctrl+C 停止服务。这个健康状态仅验证当前服务的运行状态。
+
+## 演示与后端
+
+用浏览器打开 [岗位大厅样例](demos/job-hall/index.html)。演示文件在后端构建目录之外，部署包只包含后端运行所需的资源。修改目录结构后，用 mvn clean verify 清除上次构建留下的资源并复验。
