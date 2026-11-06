@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>曲靖就业服务 · 岗位大厅</title>
+<style>
+/* 统一页面颜色与卡片间距，手机上沿用同一套视觉规则。 */
+:root { font-family: "Microsoft YaHei", system-ui, sans-serif; color: #132b32; background: #f2f6f4; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #103f39; color: white; padding: 22px max(5vw, calc((100vw - 1080px)/2)); white-space: nowrap; }
+header small { margin-left: 16px; color: #bce5d4; }
+.hero { background: #15574d; color: white; padding: 50px 5vw 68px; }
+.wrap { max-width: 1080px; margin: auto; }
+.hero h1 { font-size: clamp(32px, 6vw, 58px); margin: 12px 0; letter-spacing: -.04em; }
+.hero p { color: #d4eee4; line-height: 1.7; }
+.eyebrow { color: #b3e8cc; font-size: 13px; letter-spacing: .18em; }
+main { padding: 0 5vw 40px; }
+form { margin-top: -26px; background: white; border-radius: 16px; padding: 16px; display: flex; flex-wrap: wrap; gap: 10px; box-shadow: 0 8px 26px #16372d13; }
+input, select, button { font: inherit; padding: 11px 14px; border-radius: 9px; border: 1px solid #bdcec5; }
+input { flex: 1; min-width: 190px; }
+button { background: #15574d; color: white; cursor: pointer; border-color: #15574d; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #ba881b; outline-offset: 3px; }
+.summary { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+#jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+article, dialog { background: white; border: 1px solid #dce7df; border-radius: 15px; padding: 22px; }
+article h3 { margin: 12px 0; }
+article p, dialog p { line-height: 1.65; color: #415b55; }
+.tag { color: #16574a; background: #e6f4ed; padding: 5px 8px; border-radius: 6px; font-size: 13px; }
+.salary { color: #9a4d13; font-weight: bold; }
+dialog { width: min(480px, 90vw); }
+dialog::backdrop { background: #092821a8; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.secondary { color: #15574d; background: white; }
+footer { margin-top: 26px; color: #415b55; font-size: 14px; }
+</style>
+</head>
+<body>
+<header><strong>曲靖就业服务</strong><small>求职端演示</small></header>
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow">云南 · 曲靖</span>
+    <h1>在曲靖，找到下一份工作</h1>
+    <p>按岗位、企业或地区查找机会，了解岗位要求并体验投递流程。</p>
+  </div>
+</section>
+<main><div class="wrap">
+  <form id="filters" role="search">
+    <input id="keyword" type="search" aria-label="岗位或企业关键词" placeholder="搜索岗位或企业">
+    <select id="district" aria-label="工作地区">
+      <option value="">全部地区</option><option>麒麟区</option><option>沾益区</option><option>马龙区</option>
+    </select>
+    <button type="submit">搜索岗位</button>
+    <button class="secondary" type="reset">重置</button>
+  </form>
+  <div class="summary"><h2>招聘岗位</h2><p id="count" role="status"></p></div>
+  <section id="jobs" aria-label="岗位列表"></section>
+  <footer>演示环境 · 岗位与企业均为虚构示例 · 模拟投递仅在当前页面有效</footer>
+</div></main>
+<dialog id="details" aria-labelledby="job-title">
+  <h2 id="job-title"></h2>
+  <p id="job-company"></p>
+  <p id="job-description"></p>
+  <p id="application-status" role="status"></p>
+  <div class="actions">
+    <button id="apply" type="button">模拟投递</button>
+    <form method="dialog" style="display:contents"><button class="secondary">关闭详情</button></form>
+  </div>
+</dialog>
+<script src="/jobs.js" defer></script>
+</body>
+</html>
