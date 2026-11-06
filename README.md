@@ -12,3 +12,14 @@
 - [任务及签字模板](docs/TEMPLATES.md)
 
 当前状态为准备稿。未实现应用、CI 或环境，文档中的检查项均待执行。
+
+## 第一次运行自动检查
+
+在项目目录打开 PowerShell，运行：
+
+```powershell
+pwsh -NoProfile -File ./scripts/check.ps1
+git status --short
+```
+
+第一条命令检查项目文档里的相对文件链接，以及当前 Git 差异的格式。第二条列出改动。绿色检查结果代表脚本覆盖的检查通过。后续把同类命令接入服务器端的持续集成，提交代码时自动复跑。
