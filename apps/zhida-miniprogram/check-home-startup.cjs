@@ -9,6 +9,8 @@ const cache = new Map();
 const requests = [];
 const storageRemovals = [];
 const loadingErrors = [];
+let windowReads = 0;
+let systemReads = 0;
 const originalConsoleError = console.error;
 console.error = (...args) => loadingErrors.push(args.join(' '));
 
@@ -30,17 +32,20 @@ const responses = new Map([
         {id:1, image:'/uploads/20261202/d5b7bc64b0f4dda5e8b2656a425b3e67.png'},
         {id:2, image:'https://fixture.invalid/new-banner.png'},
     ]],
-    ['xilujob.company/lists', {data:[{id:1}]}],
-    ['xilujob.news/announcement', {data:[{title:'测试招聘公告'}]}],
-    ['xilujob.job/recommend_jobs', {jobs:[{id:1}]}],
+    ['xilujob.company/lists', {data:[{id:1, enterpriseinfo:{full_name:'合成企业', introduction:'企业详情'}}]}],
+    ['xilujob.news/announcement', {data:[{title:'测试招聘公告', content:'公告正文'}]}],
+    ['xilujob.job/recommend_jobs', {jobs:[{id:1, description:'职位正文', red_packet_instruction:'补贴规则',
+        enterpriseinfo:{logo:'/logo.png',company_name:'合成企业',introduction:'企业详情'},
+        benefits:[{name:'餐补',sort:1}], locations:[{city:{name:'甲市'},district:{name:'乙区'},distance:'1 km'}]},
+        {id:2, locations:[], city:{name:'丙市'}, district:{name:'丁区'}}]}],
 ]);
 global.wx = {
-    canIUse: api => api === 'nextTick',
+    canIUse: api => ['nextTick','getWindowInfo','getDeviceInfo','getAppBaseInfo'].includes(api),
     nextTick: callback => setTimeout(callback,0),
-    getSystemInfoSync: () => ({platform:'devtools', windowWidth:375, statusBarHeight:44, SDKVersion:'3.18.1'}),
+    getSystemInfoSync() { systemReads++; return {platform:'devtools', screenWidth:375, windowWidth:375, statusBarHeight:44, SDKVersion:'3.18.1'}; },
     getDeviceInfo: () => ({platform:'devtools'}),
     getAppBaseInfo: () => ({SDKVersion:'3.18.1'}),
-    getWindowInfo: () => ({statusBarHeight:44, windowWidth:375}),
+    getWindowInfo() { windowReads++; return {statusBarHeight:44, screenWidth:375, windowWidth:375}; },
     getAppAuthorizeSetting: () => ({}),
     getSystemSetting: () => ({}),
     getAccountInfoSync: () => ({miniProgram:{appId:'fixture'}}),
@@ -101,7 +106,16 @@ async function verify() {
     assert.equal(context.$vm.currentCity.name,'曲靖市');
     for (const endpoint of responses.keys()) assert.ok(requests.includes(endpoint), endpoint);
     assert.equal(context.$vm.companies.length,1);
-    assert.equal(context.$vm.jobs.length,1);
+    assert.equal(context.$vm.jobs.length,2);
+    const [nearby, legacy] = context.$vm.jobs;
+    assert.equal(nearby.red_packet_instruction,'补贴规则');
+    assert.deepEqual(nearby.benefits.map(item => item.name),['餐补']);
+    assert.deepEqual([nearby.city.name, nearby.district.name, nearby.distance, legacy.city.name],['甲市','乙区','1 km','丙市']);
+    assert.equal(nearby.description,undefined);
+    assert.equal(nearby.enterpriseinfo.introduction,undefined);
+    assert.equal(context.$vm.companies[0].enterpriseinfo.full_name,'合成企业');
+    assert.equal(context.$vm.companies[0].enterpriseinfo.introduction,undefined);
+    assert.equal(context.$vm.newsBanners[0].content,undefined);
     assert.equal(context.$vm.newsBanners[0].title,'测试招聘公告');
     assert.equal(context.$vm.navigation[0].name,'招考报名');
     assert.equal(context.$vm.navigation[0].url,'/pages/recruitexam/index');
@@ -133,6 +147,21 @@ async function verify() {
     context.$vm.bindTabChange(1);
     context.$vm.bindTabChange(0);
     assert.deepEqual(requests.slice(before), ['xilujob.job/lists', 'xilujob.job/recommend_jobs']);
+    // 挂载独立顶栏，回归高度、屏宽和占位共用一次同步测量。改变配置不应再次读取设备信息。
+    load('./uni_modules/hx-navbar/components/hx-navbar/hx-navbar.js');
+    const navbarDefinition = page;
+    const navbar = {...context, data:{}, properties:{config:{height:48}}};
+    Object.assign(navbar, navbarDefinition.methods);
+    const beforeWindow = windowReads;
+    const beforeSystem = systemReads;
+    navbarDefinition.lifetimes.attached.call(navbar);
+    assert.equal(navbar.$vm.statusBarHeight,44);
+    assert.equal(navbar.$vm.screenWidth,375);
+    assert.equal(navbar.$vm.navbarHeight,'92px');
+    navbar.$vm.conf.height = 50;
+    assert.equal(navbar.$vm.navbarHeight,'94px');
+    assert.equal(windowReads - beforeWindow,1);
+    assert.equal(systemReads - beforeSystem,0);
     const exam = appConfig.subPackages.find(pack => pack.root === 'pages/recruitexam');
     for (const page of exam.pages) {
         const config = JSON.parse(readAsset(exam.root+'/'+page+'.json'));

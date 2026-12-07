@@ -133,6 +133,21 @@
 	mobileCovers['/uploads/20261202/d5b7bc64b0f4dda5e8b2656a425b3e67.png'] = '/static/public/home-cover.jpg';
 	// #endif
 	const app = getApp();
+	// 推荐卡片只展示第一个工作地点。裁掉职位正文、企业详情等字段，避免 Vue 递归处理整份接口响应。
+	function recommendedJobCard(job) {
+		const place = job.locations?.[0] || job;
+		const company = job.enterpriseinfo;
+		return {
+			id: job.id, job_name: job.job_name, salary_text: job.salary_text,
+			in_hurry: job.in_hurry, red_packet: job.red_packet, red_packet_instruction: job.red_packet_instruction,
+			direct: job.direct, shop: job.shop, top: job.top,
+			education_level: {name: job.education_level?.name || ''},
+			work_experience: {name: job.work_experience?.name || ''},
+			benefits: (job.benefits || []).map(benefit => ({name: benefit.name})),
+			enterpriseinfo: company && {company_name: company.company_name, logo: company.logo},
+			distance: place.distance, city: {name: place.city?.name || ''}, district: {name: place.district?.name || ''}
+		};
+	}
 	export default {
 		components: {
 			jobList,
@@ -288,7 +303,8 @@
 					loading: false,
 					success: ret => {
 						this.banners = ret.data.map(banner => ({
-							...banner, displayImage: mobileCovers[banner.image]?.startsWith('/static/')
+							id: banner.id, image: banner.image, minapp_url: banner.minapp_url,
+							displayImage: mobileCovers[banner.image]?.startsWith('/static/')
 								? mobileCovers[banner.image] : this.cdnurl(mobileCovers[banner.image] || banner.image)
 						}));
 						this.bannersLoaded = true;
@@ -323,9 +339,10 @@
 					success: ret => {
 						this.navigation = ret.data.map(item => {
 							// 保留后台下发的顺序，只替换求职端原地图入口。
-							if (Number(groupId) !== 1 || item.url?.split('?')[0] !== '/pages/user/map') return item;
-							return {...item, name: '招考报名', icon_image_text: '/static/public/exam-registration.png',
+							if (Number(groupId) === 1 && item.url?.split('?')[0] === '/pages/user/map') return {name: '招考报名', icon_image_text: '/static/public/exam-registration.png',
 								url: '/pages/recruitexam/index', type: 1, jump_type: 1};
+							const {name, url, icon_image_text, type, jump_type, mini_appid} = item;
+							return {name, url, icon_image_text, type, jump_type, mini_appid};
 						});
 					}
 				});
@@ -336,7 +353,11 @@
 					data: { recommended: 1, pagesize: 3 },
 					loading: false,
 					success: ret => {
-						this.companies = ret.data.data.slice(0, 3);
+						this.companies = ret.data.data.slice(0, 3).map(company => {
+							const {logo, full_name, company_name} = company.enterpriseinfo || {};
+							return {id: company.id, industry_category_name: company.industry_category_name,
+								enterpriseinfo: {logo, full_name, company_name}};
+						});
 					}
 				});
 			},
@@ -345,7 +366,7 @@
 					url: '/xilujob.news/announcement?pagesize=1',
 					loading: false,
 					success: ret => {
-						this.newsBanners = ret.data.data
+						this.newsBanners = ret.data.data.map(item => ({title: item.title}));
 					}
 				});
 			},
@@ -423,7 +444,7 @@
 					url: 'xilujob.job/recommend_jobs',
 					loading: false,
 					success: ret => {
-						this.jobs = ret.data.jobs;
+						this.jobs = (ret.data.jobs || []).map(recommendedJobCard);
 					}
 				});
 			},
