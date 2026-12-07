@@ -202,6 +202,36 @@ export default {
 .portal-notice-empty{padding:24px 20px;background:#fff;border-radius:10px;color:#536278;font-size:14px}
 /* #ifdef MP-WEIXIN */
 .exam-portal{box-sizing:border-box;padding-bottom:calc(98rpx + env(safe-area-inset-bottom))}
+/* 垂直留白由外框承担，避免原生 input 的默认高度被上下内边距占满。 */
+.search-row {
+  padding:4px 4px 4px 14px;
+  gap:8px;
+  border:1px solid #d4dfef;
+  border-radius:12px;
+  background:#fff;
+  box-shadow:0 3px 10px rgba(25,60,104,.14);
+}
+.search-row input {
+  flex:1 1 0%;
+  min-width:0;
+  height:40px;
+  padding:0;
+  font-size:15px;
+  line-height:normal;
+  color:#16294b;
+}
+.search-row button {
+  display:flex;
+  flex:none;
+  align-items:center;
+  justify-content:center;
+  height:40px;
+  margin:0;
+  padding:0 18px;
+  border-radius:8px;
+  font-size:15px;
+  line-height:normal;
+}
 .exam-cover{position:relative;display:block;width:100%;height:232rpx;overflow:hidden;border-radius:18rpx;background:#dbe7f5}
 .exam-cover navigator,.exam-cover image{display:block;width:100%;height:100%}
 .exam-cover-caption{position:absolute;bottom:0;left:0;right:0;padding:34rpx 22rpx 22rpx;background:linear-gradient(transparent,rgba(14,37,68,.85));color:white;font-size:28rpx;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
