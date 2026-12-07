@@ -343,6 +343,33 @@ async function verify() {
         assert.equal(profile.identityLabel,label);
         profile.closeDialog();
     }
+    // 模拟请求只核对事件和参数，不发送真实短信。
+    assert.ok(accountTemplate.includes('请输入验证码') && !accountTemplate.includes('仅修改招考联系电话'));
+    assert.ok(!/class="account-overlay[^"]*"[^>]*closeDialog/.test(accountTemplate));
+    const profileRequests = [];
+    profile.call = (action, params, succeed) => {
+        profileRequests.push(params);
+        if (params.operation !== 'send_contact') succeed();
+    };
+    profile.openDialog('phone',{});
+    profile.mobile = '13900000008';
+    profile.send();
+    assert.deepEqual(profileRequests[0],{operation:'send_contact',mobile:'13900000008'});
+    profile.busy = false;
+    profile.code = '654321';
+    profile.load = () => {};
+    profile.bind();
+    assert.deepEqual(profileRequests[1],{operation:'save_contact',mobile:'13900000008',code:'654321'});
+    const certificate = {id:27,name:'原证书'};
+    profile.editCertificateName(certificate);
+    profile.certificateName = ' ';
+    profile.saveCertificateName(certificate);
+    assert.equal(profileRequests.length,2);
+    profile.editCertificateName(certificate);
+    profile.certificateName = '职业资格证';
+    profile.saveCertificateName(certificate);
+    assert.deepEqual(profileRequests[2],{operation:'rename_certificate',id:27,name:'职业资格证'});
+    assert.equal(certificate.name,'职业资格证');
     assert.deepEqual(loadingErrors,[]);
     console.log('通过：启动与挂载仅注册一次应用，首页请求及招考报名入口正常。');
 }

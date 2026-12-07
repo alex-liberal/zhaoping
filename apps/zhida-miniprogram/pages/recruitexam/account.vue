@@ -32,7 +32,11 @@
                 <button class="certificate-image" :aria-label="'查看'+item.name" @tap="openCertificate(item)">
                   <image v-if="item.src" :src="item.src" mode="aspectFill"/><text v-else>{{ item.name }}</text>
                 </button>
-                <button class="account-action" :disabled="busy" @tap="removeCertificate(item)">删除</button>
+                <input v-if="certificateEditId === item.id" class="certificate-name" aria-label="证书名称"
+                  v-model="certificateName" maxlength="80" :focus="true" :disabled="busy"
+                  @blur="saveCertificateName(item)" @confirm="saveCertificateName(item)"/>
+                <button v-else class="certificate-name" :disabled="busy" :aria-label="'修改证书名称：'+item.name"
+                  @tap="editCertificateName(item)">{{ item.name }}</button>
               </view>
             </view>
           </view>
@@ -73,11 +77,11 @@
       <image :src="preview" mode="aspectFit" class="preview-photo" :style="previewSize"/>
       <button class="preview-close" aria-label="关闭证书预览" @tap.stop="closePreview">×</button>
     </view>
-    <view v-if="dialog" class="account-overlay" @tap.self="closeDialog" @keydown="onDialogKey">
+    <view v-if="dialog" class="account-overlay" @keydown="onDialogKey">
       <view ref="dialogPanel" class="application-card account-dialog" role="dialog" aria-modal="true"
         aria-labelledby="account-dialog-title" tabindex="-1">
         <view class="account-dialog-header">
-          <view id="account-dialog-title" class="application-heading">{{ dialog === 'identity' ? '实名认证' : '修改号码' }}</view>
+          <view id="account-dialog-title" class="application-heading">{{ dialog === 'identity' ? '实名认证' : dialog === 'certificate' ? '填写证书名称' : '修改联系电话' }}</view>
           <button class="account-action account-close" aria-label="关闭窗口" @tap="closeDialog">×</button>
         </view>
         <template v-if="dialog === 'identity'">
@@ -97,17 +101,23 @@
             <button class="application-button primary account-submit" :disabled="identityBusy" @tap="submitIdentity">提交实名认证</button>
           </template>
         </template>
+        <template v-else-if="dialog === 'certificate'">
+          <view class="application-field account-field">
+            <label for="certificate-upload-name">证书名称</label>
+            <input id="certificate-upload-name" v-model="certificateName" maxlength="80" :disabled="busy" placeholder="请输入证书名称"/>
+          </view>
+          <button class="application-button primary account-submit" :disabled="busy || !certificateName.trim()" @tap="saveCertificateUpload">上传证书</button>
+        </template>
         <template v-else>
-          <view class="application-hint">仅修改招考联系电话。新号码通过短信验证后生效，登录号码保持原样。</view>
           <view class="application-field account-field">
             <label for="account-mobile">中国大陆手机号</label>
-            <input id="account-mobile" v-model="mobile" :disabled="busy" type="number" maxlength="11" placeholder="请输入本人手机号"/>
+            <input id="account-mobile" v-model="mobile" :disabled="busy" type="number" maxlength="11" placeholder="请输入本人手机号" @input="code = ''"/>
           </view>
-          <view v-if="!knownPhone" class="application-field account-field">
+          <view class="application-field account-field">
             <label for="account-code">短信验证码</label>
             <view class="account-code-row">
-              <input id="account-code" v-model="code" :disabled="busy" type="number" maxlength="8" placeholder="请输入验证码"/>
-              <button class="application-button secondary" :disabled="busy || seconds > 0" @tap="send">{{ seconds > 0 ? seconds + ' 秒后重发' : '发送验证码' }}</button>
+              <input id="account-code" v-model="code" :disabled="busy || knownPhone" type="number" maxlength="8" :placeholder="knownPhone ? '当前号码无需重复验证' : '请输入验证码'"/>
+              <button class="application-button secondary" :disabled="busy || seconds > 0 || !validMobile || knownPhone" @tap="send">{{ seconds > 0 ? seconds + ' 秒后重发' : '发送验证码' }}</button>
             </view>
           </view>
           <button class="application-button primary account-submit" :disabled="busy" @tap="bind">保存联系电话</button>
@@ -128,10 +138,14 @@ export default {
   data() {
     return {
       account: null, certificates: [], portraitSrc: '', cardFile: '', preview: '', previewSize: {}, loadFailed: false, dialog: '', identityName: '', identityNumber: '',
+      certificateEditId: null, certificateName: '', certificateFile: '',
       identityBusy: false, wechatBusy: false, mobile: '', code: '', seconds: 0, busy: false, timer: null
     };
   },
   computed: {
+    validMobile() {
+      return /^1[3-9]\d{9}$/.test(this.mobile);
+    },
     knownPhone() {
       return Boolean(this.account && this.mobile && ((this.account.bound && this.mobile === this.account.phone_number) || this.mobile === this.account.verified_login_phone));
     },
@@ -178,6 +192,8 @@ export default {
       this.portraitSrc = '';
       this.loadedPortrait = '';
       this.dialog = '';
+      this.certificateEditId = null;
+      this.certificateName = this.certificateFile = '';
       this.code = this.cardFile = this.identityNumber = this.mobile = '';
       this.closePreview();
     },
@@ -241,6 +257,13 @@ export default {
         const path = result.tempFilePaths[0];
         if (!path) return;
         if (kind === 'card_draft') { this.cardFile = path; return; }
+        if (kind === 'certificate') {
+          this.certificateFile = path;
+          this.certificateEditId = null;
+          this.certificateName = '';
+          this.dialog = 'certificate';
+          return;
+        }
         this.busy = true;
         try {
           await this.uploadPhoto(kind, path);
@@ -263,14 +286,46 @@ export default {
         }, fail: () => reject(new Error('上传失败，请检查网络'))
       }));
     },
-    removeCertificate(item) {
-      uni.showModal({title:'删除证书',content:'将从个人证书库及已引用它的简历中移除这张证书。',confirmText:'删除',success:r => {
-        if (!r.confirm || this.busy) return;
-        this.busy = true;
-        this.call('personal_profile',{operation:'remove_certificate',id:item.id},() => {
-          this.busy = false; this.load();
-        },'post',() => { this.busy = false; });
-      }});
+    async saveCertificateUpload() {
+      const name = this.certificateName.trim();
+      if (!name || !this.certificateFile || this.busy) return;
+      this.busy = true;
+      try {
+        await this.uploadPhoto('certificate', this.certificateFile, {name});
+        this.busy = false;
+        this.closeDialog();
+        this.load();
+        uni.showToast({title:'上传成功'});
+      } catch (error) {
+        this.busy = false;
+        uni.showToast({title:error.message,icon:'none'});
+      }
+    },
+    editCertificateName(item) {
+      if (this.busy) return;
+      this.certificateName = item.name;
+      this.certificateEditId = item.id;
+    },
+    saveCertificateName(item) {
+      if (this.busy || this.certificateEditId !== item.id) return;
+      const name = this.certificateName.trim();
+      this.certificateEditId = null;
+      if (!name) {
+        uni.showToast({title:'证书名称不能为空',icon:'none'});
+        return;
+      }
+      if (name === item.name) return;
+      this.busy = true;
+      this.call('personal_profile',{operation:'rename_certificate',id:item.id,name},() => {
+        item.name = name;
+        this.busy = false;
+      },'post',() => {
+        this.busy = false;
+        if (this.account && this.certificates.includes(item)) {
+          this.certificateName = name;
+          this.certificateEditId = item.id;
+        }
+      });
     },
     openDialog(kind, event) {
       if (kind === 'identity') {
@@ -293,6 +348,7 @@ export default {
       this.dialog = '';
       this.identityNumber = '';
       this.cardFile = '';
+      this.certificateFile = '';
       this.code = '';
       // #ifdef H5
       this.$nextTick(() => { if (this.dialogTrigger && this.dialogTrigger.isConnected) this.dialogTrigger.focus(); });
@@ -366,8 +422,8 @@ export default {
       // #endif
     },
     send() {
-      if (this.busy || this.seconds > 0) return;
-      if (!/^1[3-9]\d{9}$/.test(this.mobile)) {
+      if (this.busy || this.seconds > 0 || this.knownPhone) return;
+      if (!this.validMobile) {
         uni.showToast({title: '请输入正确手机号', icon: 'none'});
         return;
       }
@@ -386,7 +442,7 @@ export default {
     },
     bind() {
       if (this.busy) return;
-      if (!/^1[3-9]\d{9}$/.test(this.mobile) || (!this.knownPhone && !/^\d{4,8}$/.test(this.code))) {
+      if (!this.validMobile || (!this.knownPhone && !/^\d{4,8}$/.test(this.code))) {
         uni.showToast({title: '请检查手机号和验证码', icon: 'none'});
         return;
       }
@@ -448,7 +504,13 @@ export default {
 .certificate-row {display:block}
 .certificate-grid {display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
 .certificate {display:flex;align-items:center;flex-direction:column;gap:4px}
-.certificate > .account-action {align-self:flex-end}
+.certificate-name {
+  box-sizing:border-box;width:82px;height:36px;margin:0;padding:0 3px;
+  background:transparent;color:#383838;font-size:14px;font-weight:400;line-height:36px;
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.certificate-name::after {border:0}
+input.certificate-name {border:1px solid #aebad0;border-radius:5px}
 .certificate-image {padding:0;margin:0;width:82px;height:66px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;color:#333;background:#f2f2f2}
 .certificate-preview {z-index:2000;padding:0;background:rgba(0,0,0,.83)}
 .preview-backdrop {position:absolute;inset:0}

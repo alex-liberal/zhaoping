@@ -226,6 +226,9 @@ trait CandidateActions
             case 'certificate':
                 \app\common\library\xilujob\ResumeCertificate::upload($uid, $this->request->post('name/s','个人证书'), $this->request->file('file'));
                 break;
+            case 'rename_certificate':
+                \app\common\library\xilujob\ResumeCertificate::rename($uid, $this->request->post('id/d',0), $this->request->post('name/s',''));
+                break;
             case 'remove_certificate':
                 \app\common\library\xilujob\ResumeCertificate::remove($uid, $this->request->post('id/d',0));
                 break;
