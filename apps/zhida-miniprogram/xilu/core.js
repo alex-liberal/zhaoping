@@ -8,7 +8,6 @@ module.exports = {
 	request: function(obj) {
 		let userinfo = this.getCache('userinfo'),
 			currentCity = this.getCurrentCity();
-			currentDistrict = this.getCurrentDistrict();
 		obj.header = obj.header || {};
 		obj.header.cityid = currentCity.id;
 		if (userinfo) {
@@ -543,17 +542,16 @@ module.exports = {
 
 	// 获取缓存数据
 	getCache: function(key, defaultValue) {
-		let timestampNow = +new Date() / 1e3,
-			result = "";
-		timestampNow = parseInt(timestampNow);
 		try {
-			(result = uni.getStorageSync(key + getApp().globalData.appid)).expire > timestampNow || 0 == result
-				.expire ? result = result.value : (result = "",
-					this.removeCache(key));
-		} catch (e) {
-			result = void 0 === defaultValue ? "" : defaultValue;
-		}
-		return result || defaultValue;
+			const entry = uni.getStorageSync(key + getApp().globalData.appid);
+			// 微信在缓存未命中时返回空字符串，不必为不存在的键再次同步调用删除。
+			if (!entry) return defaultValue;
+			if (entry.expire == 0 || entry.expire > Math.floor(Date.now() / 1000)) {
+				return entry.value || defaultValue;
+			}
+			this.removeCache(key);
+		} catch (e) {}
+		return defaultValue;
 	},
 	// 设置缓存数据
 	setCache: function(key, value, expireInSeconds) {

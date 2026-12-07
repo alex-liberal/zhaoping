@@ -3,6 +3,10 @@
 		{
 			"path": "pages/public/index",
 			"style": {
+				// #ifdef MP-WEIXIN
+				"initialRenderingCache": "static",
+				"componentPlaceholder": {"business-list":"view","job-list":"view","resume-list":"view"},
+				// #endif
 				"navigationStyle": "custom",
 				"enablePullDownRefresh": true
 			}

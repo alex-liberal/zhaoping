@@ -1,6 +1,6 @@
 <template>
 	<view :class="[primarySize()]">
-		<view class="page-foot" v-if="userinfo.group_id==2">
+		<view class="page-foot" v-if="userinfo && userinfo.group_id==2">
 			<Footer :identity="2" :footState="0" :num="megNum"></Footer>
 		</view>
 		<view class="page-foot" v-else>
@@ -18,8 +18,13 @@
 					<image :src="banner.displayImage" mode="aspectFill" class="bg_img" @error="restoreBanner(banner)"></image>
 				</swiper-item>
 			</swiper>
-			<!-- 首次等待轮播配置时预留相同高度，避免搜索和导航在用户点击时下移。 -->
+			<!-- 首屏先显示包内招聘横幅，后台配置到达后按最新顺序展示或收起。 -->
+			<!-- #ifdef MP-WEIXIN -->
+			<image v-else-if="!bannersLoaded" class="bg_img" src="/static/public/home-cover.jpg" mode="aspectFill" aria-label="招聘服务"></image>
+			<!-- #endif -->
+			<!-- #ifndef MP-WEIXIN -->
 			<view v-else-if="!bannersLoaded" class="bg_img"></view>
+			<!-- #endif -->
 			<view class="pt30"></view>
 			<view class="pr z2  plr30 pb30">
 				<view class="flex-box search_nav">
@@ -72,7 +77,7 @@
 						<image src="@/static/public/arrow-r.png" mode="aspectFit" class="arrow-r"></image>
 					</navigator>
 					<view class="business_main">
-						<business-list :business-list="companies"></business-list>
+						<business-list v-if="companies.length" :business-list="companies"></business-list>
 					</view>
 				</view>
 
@@ -87,7 +92,7 @@
 							</view>
 						</view>
 					</view>
-					<job-list :jobs="jobs" style="--job-card-shadow: 0 6rpx 18rpx rgba(17, 45, 84, 0.14), 0 2rpx 6rpx rgba(17, 45, 84, 0.06);"></job-list>
+					<job-list v-if="jobs.length" :jobs="jobs" style="--job-card-shadow: 0 6rpx 18rpx rgba(17, 45, 84, 0.14), 0 2rpx 6rpx rgba(17, 45, 84, 0.06);"></job-list>
 					<template v-if="tabIndex!=0">
 						<view class="nothing" v-if="jobsMore.nothing">
 							<image src="@/static/public/icon_nothing.png" mode="aspectFit"></image>
@@ -99,7 +104,7 @@
 					</template>
 				</view>
 				<!-- 列表 -->
-				<view class="pt15" v-if="userinfo.group_id == 2">
+				<view class="pt15" v-if="userinfo && userinfo.group_id == 2">
 					<view class="filtrate_wrap">
 						<view class="flex-box flex-align-start">
 							<view class="filtrate_scroll " style="flex: 1;">
@@ -107,7 +112,7 @@
 							</view>
 						</view>
 					</view>
-					<resume-list :resumes="resumes"></resume-list>
+					<resume-list v-if="resumes.length" :resumes="resumes"></resume-list>
 				</view>
 			</view>
 		</view>
@@ -124,6 +129,9 @@
 		'/uploads/20261202/73786384da633e0a7986fc4793febd84.png': '/assets/img/miniapp-banners/73786384da633e0a7986fc4793febd84.jpg',
 		'/uploads/20261202/f2c0aedff7cc4e82762299ee11059bac.png': '/assets/img/miniapp-banners/f2c0aedff7cc4e82762299ee11059bac.jpg',
 	};
+	// #ifdef MP-WEIXIN
+	mobileCovers['/uploads/20261202/d5b7bc64b0f4dda5e8b2656a425b3e67.png'] = '/static/public/home-cover.jpg';
+	// #endif
 	const app = getApp();
 	export default {
 		components: {
@@ -140,15 +148,6 @@
 					//背景颜色;参数一：透明度（0-1）;参数二：背景颜色（array则为线性渐变，string为单色背景）
 					backgroundColor: [1, 'var(--primary)'],
 					slideBackgroundColor: [1, 'var(--primary)'],
-					statusBarFontColor: ['#ffffff', '#ffffff']
-				},
-				configo: {
-					color: '#ffffff',
-					back: false,
-					title: '首页',
-					//背景颜色;参数一：透明度（0-1）;参数二：背景颜色（array则为线性渐变，string为单色背景）
-					backgroundColor: [0, ['#FFFFFF', '#FFFFFF']],
-					slideBackgroundColor: [1, ['#006eff', '#006eff']],
 					statusBarFontColor: ['#ffffff', '#ffffff']
 				},
 				megNum: 0,
@@ -169,8 +168,6 @@
 				},
 				tab: ['推荐', '附近'],
 				tabIndex: 0,
-				statusBarHeight: null,
-				barHeight: null,
 				query: {
 					pos: '',
 					lat: '',
@@ -183,20 +180,7 @@
 			}
 		},
 		onLoad() {
-			let page = this;
-
-			page.statusBarHeight = uni.getSystemInfoSync().statusBarHeight;
-			// 胶囊数据
-			// #ifdef MP
-			const {
-				top,
-				height
-			} = wx.getMenuButtonBoundingClientRect();
-			// #endif
-			page.barHeight = 44 + page.statusBarHeight;
-			if (this.$core.getUserinfo()) {
-				this.userinfo = this.$core.getUserinfo();
-			}
+			this.setHomeIdentity(this.$core.getUserinfo());
 			this.eventOnConfigChange(app.globalData.config)
 			this.currentCity = this.$core.getCurrentCity();
 			uni.$on(app.globalData.Events.ConfigChange, this.eventOnConfigChange);
@@ -211,14 +195,11 @@
 			}
 			uni.$on(app.globalData.Events.WebsocketMessageCount, this.eventWebsocketMessageCount, this);
 			// 首次进入按当前城市加载，切换城市时再刷新。
-			this.refreshPage();
+			this.refreshPage(true);
 
 		},
-		onPageScroll(e) {
-			// 重点，用到滑动切换必须加上
-			// this.$refs.hxnb.pageScroll(e);
-		},
 		onUnload() {
+			clearTimeout(this.homeListTimer);
 			uni.$off(app.globalData.Events.ConfigChange, this.eventOnConfigChange);
 			uni.$off(app.globalData.Events.CurrentCityChange, this.eventOnCurrentCityChange);
 			uni.$off(app.globalData.Events.UserLogin, this.eventOnUserLogin);
@@ -247,6 +228,10 @@
 
 		},
 		methods: {
+			setHomeIdentity(user) {
+				// 首页只根据身份选择菜单和列表，完整账号信息留在登录模块。
+				this.userinfo = user ? {group_id: user.group_id} : null;
+			},
 			bindTabChange(e) {
 				if (this.tabIndex === e) return;
 				this.tabIndex = e;
@@ -268,9 +253,8 @@
 			},
 
 			//刷新
-			refreshPage() {
-				let page = this;
-				let userinfo = this.userinfo;
+			refreshPage(firstLoad = false) {
+				clearTimeout(this.homeListTimer);
 				this.jobs = [];
 				this.jobsMore = {
 					page: 1
@@ -282,14 +266,17 @@
 				};
 				this.fetchBanners();
 				this.fetchNavigation();
-				this.fetchCompany();
 				this.fetchNews();
-				if (userinfo && userinfo.group_id != 1) {
-					this.fetchResume();
-				} else {
-					this.tabIndex == 0 ? this.fetchJobRecommend() : this.fetchJob();
-				}
+				// 首次挂载先完成顶部导航和轮播，再发起下方列表请求，避免同步准备工作挤在一帧内。
+				if (firstLoad) this.homeListTimer = setTimeout(this.fetchHomeLists, 0);
+				else this.fetchHomeLists();
 				uni.stopPullDownRefresh();
+			},
+			fetchHomeLists() {
+				this.fetchCompany();
+				if (this.userinfo && this.userinfo.group_id != 1) this.fetchResume();
+				else if (this.tabIndex == 0) this.fetchJobRecommend();
+				else this.fetchJob();
 			},
 			fetchBanners() {
 				let groupId = this.userinfo && this.userinfo.group_id != 1 ? 2 : 1;
@@ -301,7 +288,8 @@
 					loading: false,
 					success: ret => {
 						this.banners = ret.data.map(banner => ({
-							...banner, displayImage: this.cdnurl(mobileCovers[banner.image] || banner.image)
+							...banner, displayImage: mobileCovers[banner.image]?.startsWith('/static/')
+								? mobileCovers[banner.image] : this.cdnurl(mobileCovers[banner.image] || banner.image)
 						}));
 						this.bannersLoaded = true;
 					},
@@ -394,6 +382,7 @@
 				}
 			},
 			refresh(clearQuery = false) {
+				clearTimeout(this.homeListTimer);
 				let userinfo = this.$core.getUserinfo();
 				if (clearQuery) {
 					this.query.category_id = 0;
@@ -476,7 +465,7 @@
 				this.refreshPage();
 			},
 			eventOnUserLogin(userinfo) {
-				this.userinfo = userinfo;
+				this.setHomeIdentity(userinfo);
 				this.refresh();
 			},
 			eventOnUserLogout() {
@@ -490,7 +479,7 @@
 				// this.$forceUpdate()
 			},
 			eventOnUserinfoUpdate(userinfo) {
-				this.userinfo = userinfo;
+				this.setHomeIdentity(userinfo);
 				this.refresh();
 			},
 		}
@@ -546,6 +535,7 @@
 			}
 
 			.address_nav {
+				color: #1455a1;
 				max-width: 112rpx;
 				padding-left: 20rpx;
 				padding-right: 15rpx;
@@ -821,7 +811,7 @@
 	}
 
 	.notice_tit text {
-		color: var(--primary);
+		color: #1455a1;
 	}
 
 	.notice_con {

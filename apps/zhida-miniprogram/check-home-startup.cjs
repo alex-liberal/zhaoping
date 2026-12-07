@@ -7,6 +7,7 @@ const path = require('node:path');
 const load = createRequire(path.resolve(process.argv[2], 'app.js'));
 const cache = new Map();
 const requests = [];
+const storageRemovals = [];
 const loadingErrors = [];
 const originalConsoleError = console.error;
 console.error = (...args) => loadingErrors.push(args.join(' '));
@@ -44,7 +45,8 @@ global.wx = {
     getSystemSetting: () => ({}),
     getAccountInfoSync: () => ({miniProgram:{appId:'fixture'}}),
     getMenuButtonBoundingClientRect: () => ({top:45,height:32}),
-    getStorageSync: key => cache.get(key),
+    getStorageSync: key => cache.get(key) ?? '',
+    removeStorageSync(key) { storageRemovals.push(key); cache.delete(key); },
     setStorageSync: (key,value) => cache.set(key,value),
     setStorage: options => {cache.set(options.key,options.data); options.success?.({});},
     setNavigationBarColor() {},
@@ -80,6 +82,22 @@ async function verify() {
     context.onLoad({});
     await new Promise(resolve => setTimeout(resolve,60));
     assert.deepEqual(loadingErrors,[]);
+    // 微信端编译器会自动同步 computed。方法仍可调用，工具对象不得进入首屏数据。
+    for (const key of ['$u','bem','barHeight','statusBarHeight']) {
+        assert.equal(Object.hasOwn(context.data,key),false,key);
+    }
+    assert.equal(typeof context.$vm.bem,'function');
+    assert.ok(context.$vm.$u.http);
+    assert.equal(context.$vm.$u.getRect, context.$vm.$uGetRect);
+    assert.notEqual(context.$vm.$u, app.$vm.$u, '每个实例应独立保存测量组件的方法');
+    assert.deepEqual(storageRemovals,[],'未命中缓存时不能反复调用同步删除');
+    const core = context.$vm.$core;
+    const fixtureKey = 'audit-check' + app.globalData.appid;
+    cache.set(fixtureKey,{expire:0,value:'保留'});
+    assert.equal(core.getCache('audit-check'),'保留');
+    cache.set(fixtureKey,{expire:1,value:'已过期'});
+    assert.equal(core.getCache('audit-check','默认值'),'默认值');
+    assert.deepEqual(storageRemovals,[fixtureKey]);
     assert.equal(context.$vm.currentCity.name,'曲靖市');
     for (const endpoint of responses.keys()) assert.ok(requests.includes(endpoint), endpoint);
     assert.equal(context.$vm.companies.length,1);
@@ -102,7 +120,10 @@ async function verify() {
         assert.ok(appConfig.pages.includes(route));
     }
     const [optimized, custom] = context.$vm.banners;
-    assert.match(optimized.displayImage, /miniapp-banners\/d5b7bc64b0f4dda5e8b2656a425b3e67\.jpg$/);
+    assert.equal(optimized.displayImage, '/static/public/home-cover.jpg');
+    assert.ok(home.includes('src="/static/public/home-cover.jpg"'));
+    assert.ok(fs.statSync(path.resolve(process.argv[2], 'static/public/home-cover.jpg')).size < 40000);
+    assert.equal(JSON.parse(readAsset('pages/public/index.json')).initialRenderingCache, 'static');
     assert.equal(custom.displayImage, custom.image);
     context.$vm.restoreBanner(optimized);
     assert.equal(optimized.displayImage, context.$vm.cdnurl(optimized.image));
@@ -134,6 +155,37 @@ async function verify() {
         assert.ok(exam.pages.includes(page) && fs.existsSync(path.resolve(process.argv[2],exam.root,'static','menu-'+page+'.png')),page);
     }
     assert.ok(fs.existsSync(path.resolve(process.argv[2],exam.root,'static','exam-hall.jpg')));
+    // 快速切换筛选时后发请求可以先返回。列表应保留新结果、保留报名动作，
+    // 并在截止时更新状态，原始响应和请求标记都只能留在逻辑层。
+    load('./pages/recruitexam/index.js');
+    const definition = page;
+    const examContext = {...context, route:'pages/recruitexam/index', data:{}};
+    Object.assign(examContext, definition.methods);
+    definition.lifetimes.attached.call(examContext);
+    const portal = examContext.$vm;
+    const queries = [];
+    portal.call = (action, params, success) => queries.push(success);
+    const now = Math.floor(Date.now()/1000);
+    const sample = {id:7, title:'合成公告', position:'岗位', opens:now-60, closes:now+90, application:{id:12}};
+    portal.load(1);
+    portal.selectFilter('open');
+    queries[1]({data:[sample], last_page:2});
+    queries[0]({data:[], last_page:1});
+    assert.deepEqual(portal.visibleRows.map(row => row.id),[7]);
+    assert.equal(portal.visibleRows[0].action.url,'/pages/recruitexam/ticket?id=12');
+    assert.equal(portal.visibleRows[0].deadline,portal.formatDate(sample.closes));
+    portal.more();
+    queries[2]({data:[{...sample,id:8,application:null}], last_page:2});
+    assert.deepEqual(portal.visibleRows.map(row => row.id),[7,8]);
+    assert.equal(portal.nextStageChange,sample.closes);
+    sample.closes=now-1;
+    portal.updateVisibleRows();
+    assert.deepEqual(portal.visibleRows.map(row => row.id),[8]);
+    await new Promise(resolve => setTimeout(resolve,20));
+    for (const key of ['rows','now','listRequest','listLoading','$u','bem']) {
+        assert.equal(Object.hasOwn(examContext.data,key),false,key);
+    }
+    assert.deepEqual(loadingErrors,[]);
     console.log('通过：启动与挂载仅注册一次应用，首页请求及招考报名入口正常。');
 }
 verify().catch(error => {

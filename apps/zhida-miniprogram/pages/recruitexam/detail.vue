@@ -51,6 +51,7 @@ export default {
     data() { return {record: null, rulesOpen: false, rulesAccepted: false, checkingApplication: false}; },
     computed: {
         positionNames() {
+            if (!this.record) return '';
             return this.record.positions ? this.record.positions.map(position => position.name).join('、') : this.record.position;
         },
     },

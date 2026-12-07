@@ -44,7 +44,7 @@
 <swiper v-if="slides.length" class="portal-banner" circular autoplay :interval="5000" indicator-dots><swiper-item v-for="slide in slides" :key="slide.id"><navigator :url="'/pages/recruitexam/detail?id='+slide.id"><image :src="slide.cover_url" mode="aspectFill"/><view class="banner-title">{{slide.title}}</view></navigator></swiper-item></swiper>
 <!-- #endif -->
 <view class="section-title">招考公告</view>
-<view class="search-row"><input v-model="keyword" placeholder="搜索公告或岗位" confirm-type="search" @confirm="search"/><button size="mini" @tap="search">搜索</button></view>
+<view class="search-row"><input v-model="keyword" placeholder="搜索公告或岗位" placeholder-style="color:#596579" confirm-type="search" @confirm="search"/><button size="mini" @tap="search">搜索</button></view>
 <view class="status-tabs"><view v-for="tab in tabs" :key="tab.value" :class="{active:filter===tab.value}" @tap="selectFilter(tab.value)">{{tab.label}}</view></view>
 <view class="announcement-list">
   <view v-for="row in visibleRows" :key="row.id" class="announcement" :class="{'announcement-unavailable':row.unavailable}">
@@ -60,7 +60,7 @@
       <navigator v-if="row.action && row.action.url" class="announcement-action" :class="row.action.style"
         :url="row.action.url" :aria-label="row.action.label + '，' + row.title">{{row.action.label}}</navigator>
       <button v-else-if="row.action" class="announcement-action" disabled>{{row.action.label}}</button>
-      <view class="deadline">报名截止 {{formatDate(row.closes)}}</view>
+      <view class="deadline">报名截止 {{row.deadline}}</view>
     </view>
   </view>
 </view><view v-if="!visibleRows.length" class="empty">当前暂无符合条件的公告</view><button v-if="page<last" @tap="more">加载更多公告</button>
@@ -103,22 +103,10 @@ export default {
   // #ifndef MP-WEIXIN
   filter:'all',
   // #endif
-  listRequest:0,listLoading:false,keyword:'',rows:[],page:1,last:1,media:[],bulletins:[],noticeStatus:'正在加载通知与日程…',now:Date.now()/1000,tabs:[{value:'all',label:'全部'},{value:'future',label:'即将开始'},{value:'open',label:'正在报名'},{value:'closed',label:'报名结束'}]}},
+  keyword:'',visibleRows:[],page:1,last:1,media:[],bulletins:[],noticeStatus:'正在加载通知与日程…',tabs:[{value:'all',label:'全部'},{value:'future',label:'即将开始'},{value:'open',label:'正在报名'},{value:'closed',label:'报名结束'}]}},
  computed:{
   slides(){return this.media.filter(row=>row.cover_url)},
   videos(){return this.media.filter(row=>row.video_url)},
-  visibleRows(){
-   return this.rows.map(row=>{
-    const stage=this.stage(row);
-    const detailUrl='/pages/recruitexam/detail?id='+row.id;
-    const applied=stage==='open'&&row.is_applied===true;
-    return {...row, stage, detailUrl, applied,
-     unavailable:stage==='closed'||stage==='cancelled',
-     badge:applied?'已报名':{future:'即将开始',open:'正在报名',closed:'报名结束',cancelled:'场次已取消'}[stage],
-     action:this.applicationAction(row,stage,detailUrl)
-    };
-   }).filter(row=>this.filter==='all'||row.stage===this.filter);
-  },
   // #ifndef MP-WEIXIN
   noticeItems(){
    const notices=this.bulletins.map(row=>({
@@ -134,15 +122,16 @@ export default {
   }
   // #endif
  },
+ created(){
+  // 这些值仅用于分页、防止旧请求覆盖和计算状态，不经 setData 发送。
+  this.rows=[]; this.listRequest=0; this.listLoading=false; this.nextStageChange=Infinity;
+ },
  onLoad(){this.call('portal',{},data=>{this.media=data})},
  onShow(){
-  this.now=Date.now()/1000;
+  this.updateVisibleRows();
   clearInterval(this.statusClock);
-  this.statusClock=setInterval(()=>{this.now=Date.now()/1000},30000);
+  this.statusClock=setInterval(()=>{if(Date.now()/1000>=this.nextStageChange)this.updateVisibleRows()},30000);
   this.refreshExamWebSession();
-  // #ifdef MP-WEIXIN
-  this.call('account',{},data=>{this.examAccountName=data.name||data.real_name||''});
-  // #endif
   this.load(1);
   // #ifndef MP-WEIXIN
   this.call('bulletins',{page:1},data=>{
@@ -157,7 +146,27 @@ export default {
   // #ifdef MP-WEIXIN
   coverFailed(url){if(!this.failedCovers[url]) this.$set(this.failedCovers,url,true);},
   // #endif
-  stage(row){return row.cancelled?'cancelled':this.now<row.opens?'future':this.now>=row.closes?'closed':'open'},
+  updateVisibleRows(){
+   const now=Date.now()/1000;
+   this.nextStageChange=Infinity;
+   const visible=[];
+   for(const row of this.rows){
+    const stage=row.cancelled?'cancelled':now<row.opens?'future':now>=row.closes?'closed':'open';
+    if(stage==='future')this.nextStageChange=Math.min(this.nextStageChange,row.opens);
+    if(stage==='open')this.nextStageChange=Math.min(this.nextStageChange,row.closes);
+    if(this.filter!=='all' && this.filter!==stage)continue;
+    const detailUrl='/pages/recruitexam/detail?id='+row.id;
+    const applied=stage==='open' && row.is_applied===true;
+    visible.push({
+     id:row.id,title:row.title,position:row.position,position_count:row.position_count,
+     deadline:this.formatDate(row.closes),detailUrl,applied,
+     unavailable:stage==='closed'||stage==='cancelled',
+     badge:applied?'已报名':{future:'即将开始',open:'正在报名',closed:'报名结束',cancelled:'场次已取消'}[stage],
+     action:this.applicationAction(row,stage,detailUrl)
+    });
+   }
+   this.visibleRows=visible;
+  },
   applicationAction(row,stage,detailUrl){
    if(row.application){
     const labels={withdrawn:'已撤回',disqualified:'资格已取消'};
@@ -169,7 +178,7 @@ export default {
    if(stage==='open') return {label:'报名',url:detailUrl+'&apply=1',style:'action-apply'};
    return null;
   },
-  selectFilter(value){this.filter=value;this.load(1)},search(){this.load(1)},
+  selectFilter(value){this.filter=value;this.updateVisibleRows();this.load(1)},search(){this.load(1)},
   more(){if(!this.listLoading&&this.page<this.last)this.load(this.page+1)},
   load(page){
    const request=++this.listRequest;
@@ -177,6 +186,7 @@ export default {
    this.call('lists',{keyword:this.keyword,page,filter:this.filter},data=>{
     if(request!==this.listRequest)return;
     this.rows=page===1?data.data:this.rows.concat(data.data);
+    this.updateVisibleRows();
     this.page=page;this.last=data.last_page;this.listLoading=false;
    },'get',()=>{if(request===this.listRequest)this.listLoading=false});
   }
@@ -184,7 +194,7 @@ export default {
 };
 </script>
 <style scoped>
-.exam-portal{height:100vh;background:#f3f6fc;display:flex;flex-direction:column;color:var(--exam-blue,#16294b)}.portal-header{flex-shrink:0;background:linear-gradient(120deg,var(--exam-blue,#102653),var(--exam-blue,#2058d4));padding:34rpx 32rpx;color:#fff}.eyebrow{font-size:24rpx;color:#c7ddff}.portal-title{font-size:46rpx;font-weight:700;margin:8rpx 0}.portal-scroll{flex:1;height:0;min-height:0}.portal-inner{padding:26rpx 28rpx calc(40rpx + env(safe-area-inset-bottom))}.portal-banner{height:300rpx;border-radius:24rpx;overflow:hidden;margin-bottom:24rpx}.portal-banner navigator,.portal-banner image{width:100%;height:300rpx}.banner-title{position:absolute;bottom:0;padding:20rpx;color:#fff;background:rgba(var(--exam-blue-rgb,16,38,83),.7);left:0;right:0}.section-title{font-size:34rpx;font-weight:700;margin:32rpx 0 20rpx}.search-row{display:flex;gap:12rpx;align-items:center}.search-row input{flex:1;background:#fff;padding:20rpx;border-radius:16rpx}.search-row button{background:var(--exam-blue,#2058d4);color:#fff}.status-tabs{display:flex;justify-content:space-between;margin:24rpx 0;font-size:24rpx}.status-tabs view{padding:12rpx}.status-tabs .active{background:var(--exam-blue,#2058d4);color:#fff;border-radius:12rpx}.announcement{display:block;background:#fff;border-radius:22rpx;padding:28rpx;margin:18rpx 0;line-height:1.7}.announcement-top{display:flex;justify-content:space-between;font-size:22rpx;color:#73839b}.badge{color:var(--exam-blue,#2058d4);background:#e8f0ff;padding:2rpx 12rpx;border-radius:8rpx}.announcement-title{font-size:32rpx;font-weight:600;margin:14rpx 0}.deadline{color:#73839b;font-size:24rpx;margin-top:12rpx}.empty{padding:48rpx;text-align:center;color:#73839b}.video-card{background:#fff;border-radius:20rpx;overflow:hidden;margin-bottom:22rpx}.video-card video{width:100%}.video-card view{padding:20rpx}.public-link{padding:28rpx;background:#e8f0ff;color:var(--exam-blue,#2058d4);border-radius:16rpx;margin-top:24rpx}
+.exam-portal{height:100vh;background:#f3f6fc;display:flex;flex-direction:column;color:var(--exam-blue,#16294b)}.portal-header{flex-shrink:0;background:linear-gradient(120deg,var(--exam-blue,#102653),var(--exam-blue,#2058d4));padding:34rpx 32rpx;color:#fff}.eyebrow{font-size:24rpx;color:#c7ddff}.portal-title{font-size:46rpx;font-weight:700;margin:8rpx 0}.portal-scroll{flex:1;height:0;min-height:0}.portal-inner{padding:26rpx 28rpx calc(40rpx + env(safe-area-inset-bottom))}.portal-banner{height:300rpx;border-radius:24rpx;overflow:hidden;margin-bottom:24rpx}.portal-banner navigator,.portal-banner image{width:100%;height:300rpx}.banner-title{position:absolute;bottom:0;padding:20rpx;color:#fff;background:rgba(var(--exam-blue-rgb,16,38,83),.7);left:0;right:0}.section-title{font-size:34rpx;font-weight:700;margin:32rpx 0 20rpx}.search-row{display:flex;gap:12rpx;align-items:center}.search-row input{flex:1;background:#fff;padding:20rpx;border-radius:16rpx}.search-row button{background:var(--exam-blue,#2058d4);color:#fff}.status-tabs{display:flex;justify-content:space-between;margin:24rpx 0;font-size:24rpx}.status-tabs view{padding:12rpx}.status-tabs .active{background:var(--exam-blue,#2058d4);color:#fff;border-radius:12rpx}.announcement{display:block;background:#fff;border-radius:22rpx;padding:28rpx;margin:18rpx 0;line-height:1.7}.announcement-top{display:flex;justify-content:space-between;font-size:22rpx;color:#546176}.badge{color:var(--exam-blue,#2058d4);background:#e8f0ff;padding:2rpx 12rpx;border-radius:8rpx}.announcement-title{font-size:32rpx;font-weight:600;margin:14rpx 0}.deadline{color:#546176;font-size:24rpx;margin-top:12rpx}.empty{padding:48rpx;text-align:center;color:#546176}.video-card{background:#fff;border-radius:20rpx;overflow:hidden;margin-bottom:22rpx}.video-card video{width:100%}.video-card view{padding:20rpx}.public-link{padding:28rpx;background:#e8f0ff;color:var(--exam-blue,#2058d4);border-radius:16rpx;margin-top:24rpx}
 .exam-wechat-login{display:block;width:100%;height:48px;min-height:48px;line-height:48px;padding:0;box-sizing:border-box;background:linear-gradient(120deg,var(--exam-blue,#2058d4),#287cea);color:#fff;border-radius:16rpx;font-size:28rpx}.exam-auth-state{display:flex;align-items:center;justify-content:space-between;background:#fff;padding:20rpx;border-radius:18rpx;color:var(--exam-blue,#173461)}.exam-auth-state button{margin:0}.exam-auth-hint{font-size:24rpx;color:#7a5c24;margin-top:16rpx}</style>
 
 
