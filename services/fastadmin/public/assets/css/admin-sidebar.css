@@ -14,7 +14,9 @@
     border-right: 1px solid #dfe5f0;
 }
 
-#tabs .main-header .logo { border-bottom-color: #e4e9f3; }
+/* 导航栏比 Logo 高一像素时，露出的页眉底色也应与左栏连成一片。 */
+#tabs .main-header { background: #fff; box-shadow: none; }
+#tabs .main-header .logo { border-bottom: 0; }
 
 #tabs .main-header .logo > .admin-header-banner {
     display: block;
@@ -25,9 +27,25 @@
     background: transparent;
 }
 
+#tabs #admin-sidebar .user-panel .info,
+#tabs #admin-sidebar .sidebar-menu {
+    font: 400 16px/normal var(--admin-menu-font);
+}
 #admin-sidebar .user-panel .info { color: var(--admin-sidebar-muted); }
-#admin-sidebar .user-panel .info p { color: var(--admin-sidebar-ink); }
-#tabs #admin-sidebar .sidebar-form { background: #f3f5fb; border-color: #dfe5f0; }
+#admin-sidebar .user-panel .info p { color: var(--admin-sidebar-ink); font: inherit; }
+
+#tabs #admin-sidebar .sidebar-form {
+    background: #f3f5fb;
+    border-color: #dfe5f0;
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+/* 输入框和搜索按钮共用外层光晕，键盘切换焦点时也能看清当前区域。 */
+#tabs #admin-sidebar .sidebar-form:focus-within {
+    background: #fff;
+    border-color: var(--admin-sidebar-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-sidebar-accent) 20%, transparent),
+                0 0 12px color-mix(in srgb, var(--admin-sidebar-accent) 26%, transparent);
+}
 #tabs #admin-sidebar .sidebar-form :is(input,.btn) { color: var(--admin-sidebar-ink) !important; }
 #tabs #admin-sidebar .sidebar-form input::placeholder { color: var(--admin-sidebar-muted); }
 
@@ -37,7 +55,6 @@
     display: grid;
     gap: 5px;
     padding: 7px 11px;
-    font: 400 16px/normal var(--admin-menu-font);
 }
 
 #tabs #admin-sidebar .sidebar-menu li { position: relative; margin: 0; }
