@@ -2,8 +2,8 @@
 <view v-if="examAccess" class="exam-portal" :class="{'exam-desktop':examDesktop}">
 <exam-header :desktop="examDesktop" :account-name="examAccountName" @logout="examWechatLogout" active="index"/>
 <scroll-view scroll-y class="portal-scroll">
-<view class="portal-inner">
 <!-- #ifdef MP-WEIXIN -->
+<view class="exam-cover-band" :style="'--exam-bar-color:'+examBarColor">
 <swiper v-if="slides.length" class="exam-cover" :circular="slides.length>1" :autoplay="slides.length>1"
   :interval="5000" :indicator-dots="slides.length>1" indicator-active-color="#ffffff">
   <swiper-item v-for="slide in slides" :key="slide.id">
@@ -15,11 +15,18 @@
   </swiper-item>
 </swiper>
 <image v-else class="exam-cover" :src="defaultCover" mode="aspectFill" aria-label="招考服务横幅"/>
-<view class="exam-shortcuts">
-  <navigator v-for="item in examMenu" :key="item.key" class="exam-shortcut" :class="{'shortcut-current':item.key==='index'}"
-    :url="'/pages/recruitexam/'+item.key" open-type="redirect" hover-class="shortcut-pressed">
-    <view class="shortcut-icon"><image :src="'/pages/recruitexam/static/menu-'+item.key+'.png'" mode="aspectFit"/></view>
-    <text>{{ item.label }}</text>
+</view>
+<!-- #endif -->
+<view class="portal-inner">
+<!-- #ifdef MP-WEIXIN -->
+<view class="home-shortcuts exam-shortcuts clearfix col6 fs24 pt20">
+  <navigator v-for="item in examMenu" :key="item.key" class="quick_link1"
+    :url="'/pages/recruitexam/'+item.key" open-type="redirect" hover-class="none">
+    <image v-if="item.key==='index'" class="quick_icon" src="/static/public/exam-registration.png" mode="aspectFill"/>
+    <view v-else class="quick_icon exam-icon-face">
+      <image :src="'/pages/recruitexam/static/menu-'+item.key+'.png'" mode="aspectFit"/>
+    </view>
+    <view class="mt15">{{ item.label }}</view>
   </navigator>
 </view>
 <!-- #endif -->
@@ -48,6 +55,7 @@
     </view>
   </view>
 </view><view v-if="!visibleRows.length" class="empty">当前暂无符合条件的公告</view><button v-if="page<last" @tap="more">加载更多公告</button>
+<!-- #ifndef MP-WEIXIN -->
 <view class="portal-notices" role="region" aria-labelledby="portal-notices-title">
   <view class="portal-notices-heading">
     <view id="portal-notices-title">通知与日程</view>
@@ -66,6 +74,7 @@
   </navigator>
   <view v-if="!noticeItems.length" class="portal-notice-empty">{{noticeStatus}}</view>
 </view>
+<!-- #endif -->
 <view v-if="videos.length" class="section-title">招考视频</view><view v-for="media in videos" :key="media.id" class="video-card"><video :src="media.video_url" :poster="media.cover_url" controls :autoplay="false"/><view>{{media.title}}</view></view>
 <navigator class="public-link" url="/pages/recruitexam/results">查看录用公示 ›</navigator>
 </view></scroll-view></view>
@@ -74,15 +83,18 @@
 import exam from './exam.js';
 import bulletinLabels from './bulletin-labels.js';
 // #ifdef MP-WEIXIN
-import examMenu from '../../components/exam-header/menu.js';
+import examMenu, {examBarColor} from '../../components/exam-header/menu.js';
 // #endif
 export default {
  mixins:[exam],
  data(){return {
   // #ifdef MP-WEIXIN
-  examMenu, defaultCover:'/pages/recruitexam/static/exam-hall.jpg', failedCovers:{},
+  examMenu, examBarColor, filter:'open', defaultCover:'/pages/recruitexam/static/exam-hall.jpg', failedCovers:{},
   // #endif
-  listRequest:0,listLoading:false,keyword:'',rows:[],page:1,last:1,media:[],bulletins:[],noticeStatus:'正在加载通知与日程…',filter:'all',now:Date.now()/1000,tabs:[{value:'all',label:'全部'},{value:'future',label:'即将开始'},{value:'open',label:'正在报名'},{value:'closed',label:'报名结束'}]}},
+  // #ifndef MP-WEIXIN
+  filter:'all',
+  // #endif
+  listRequest:0,listLoading:false,keyword:'',rows:[],page:1,last:1,media:[],bulletins:[],noticeStatus:'正在加载通知与日程…',now:Date.now()/1000,tabs:[{value:'all',label:'全部'},{value:'future',label:'即将开始'},{value:'open',label:'正在报名'},{value:'closed',label:'报名结束'}]}},
  computed:{
   slides(){return this.media.filter(row=>row.cover_url)},
   videos(){return this.media.filter(row=>row.video_url)},
@@ -98,6 +110,7 @@ export default {
     };
    }).filter(row=>this.filter==='all'||row.stage===this.filter);
   },
+  // #ifndef MP-WEIXIN
   noticeItems(){
    const notices=this.bulletins.map(row=>({
     key:'notice-'+row.id, title:row.title, preview:row.content, date:this.formatDate(row.publish_at),
@@ -110,6 +123,7 @@ export default {
    }));
    return notices.concat(schedules);
   }
+  // #endif
  },
  onLoad(){this.call('portal',{},data=>{this.media=data})},
  onShow(){
@@ -121,10 +135,12 @@ export default {
   this.call('account',{},data=>{this.examAccountName=data.name||data.real_name||''});
   // #endif
   this.load(1);
+  // #ifndef MP-WEIXIN
   this.call('bulletins',{page:1},data=>{
    this.bulletins=data.data.slice(0,6);
    this.noticeStatus='暂无已发布的通知与日程';
   },'get',()=>{this.noticeStatus='通知与日程暂不可用，请稍后重试';});
+  // #endif
  },
  onHide(){clearInterval(this.statusClock)},
  onUnload(){clearInterval(this.statusClock)},
@@ -164,6 +180,9 @@ export default {
 
 
 <style scoped src="./desktop.h5.css"></style>
+<!-- #ifdef MP-WEIXIN -->
+<style scoped src="../../styles/home-shortcuts.css"></style>
+<!-- #endif -->
 <style scoped>
 .announcement{display:flex;flex-direction:column;min-width:0}
 .announcement-link{display:block;flex:1;overflow-wrap:anywhere}
@@ -235,13 +254,22 @@ export default {
 .exam-cover{position:relative;display:block;width:100%;height:232rpx;overflow:hidden;border-radius:18rpx;background:#dbe7f5}
 .exam-cover navigator,.exam-cover image{display:block;width:100%;height:100%}
 .exam-cover-caption{position:absolute;bottom:0;left:0;right:0;padding:34rpx 22rpx 22rpx;background:linear-gradient(transparent,rgba(14,37,68,.85));color:white;font-size:28rpx;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exam-shortcuts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:20rpx 0;padding:20rpx 4rpx 16rpx;background:#fff;border-radius:18rpx}
-.exam-shortcut{display:flex;flex-direction:column;align-items:center;gap:10rpx;color:#304662;font-size:23rpx;line-height:1.4;white-space:nowrap}
-.shortcut-icon{display:flex;align-items:center;justify-content:center;width:64rpx;height:64rpx;border-radius:20rpx;background:#eef4fb}
-.shortcut-icon image{width:42rpx;height:42rpx}
-.shortcut-current{color:#173e72;font-weight:650}
-.shortcut-current .shortcut-icon{background:#dbeafa}
-.shortcut-pressed{opacity:.7}
+/* 渐变在横幅内容区对半分色，顶部留白单独着色，与状态栏连成一片。 */
+.exam-cover-band {
+  border-top:26rpx solid var(--exam-bar-color);
+  padding:0 28rpx;
+  background:linear-gradient(to bottom,var(--exam-bar-color) 50%,transparent 50%) padding-box;
+}
+.portal-inner { padding-top:0; }
+.exam-shortcuts { margin:0 2rpx 20rpx; }
+.exam-icon-face {
+  display:inline-block; position:relative; overflow:hidden;
+  border-radius:25%; background:linear-gradient(145deg,#54b9ff,#2469eb);
+}
+.exam-icon-face image {
+  position:absolute; top:18%; left:18%; width:64%; height:64%;
+  filter:brightness(0) invert(1);
+}
 /* #endif */
 @media (max-width:600px){
  .portal-notices-heading{font-size:20px;margin-bottom:16px}

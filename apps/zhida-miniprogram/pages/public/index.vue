@@ -35,7 +35,7 @@
 					</image>
 				</view>
 				<!-- 金刚区 -->
-				<view class="clearfix col6 fs24 pt20">
+				<view class="home-shortcuts clearfix col6 fs24 pt20">
 					<template>
 						<view class="quick_link1" v-for="(item,index) in navigation" @click="onNavigation(item)">
 							<image :src="item.icon_image_text" mode="aspectFill" class="quick_icon" :class="{'theme-blue-icon': isOriginalOrangeIcon(item.icon_image_text)}"></image>
@@ -482,6 +482,7 @@
 	}
 </script>
 
+<style scoped src="../../styles/home-shortcuts.css"></style>
 <style lang="scss" scoped>
 	.primary_orange .container {
 		width: 100%;
@@ -564,19 +565,6 @@
 			margin-top: 25rpx;
 		}
 
-		&_link1 {
-			width: 25%;
-			display: inline-block;
-			vertical-align: top;
-			text-align: center;
-			line-height: 33rpx;
-			margin-top: 25rpx;
-		}
-
-		&_icon {
-			width: 90rpx;
-			height: 90rpx;
-		}
 	}
 
 	.news {

@@ -95,7 +95,7 @@ async function verify() {
     const header = readAsset('components/exam-header/exam-header.wxml');
     assert.ok(header.includes('<hx-navbar') && header.includes('<footer'));
     assert.equal(appConfig.usingComponents.footer,'/components/footer/footer');
-    for (const page of ['index','mine','ticket','scores','results','account']) {
+    for (const page of ['index','mine','ticket','scores','results','bulletins','account']) {
         assert.ok(exam.pages.includes(page) && fs.existsSync(path.resolve(process.argv[2],exam.root,'static','menu-'+page+'.png')),page);
     }
     assert.ok(fs.existsSync(path.resolve(process.argv[2],exam.root,'static','exam-hall.jpg')));

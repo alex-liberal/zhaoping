@@ -1,0 +1,4 @@
+/* 求职首页与招考首页共用按钮尺寸，文字跟随首页的全局色号和字号。 */
+.home-shortcuts { font-family: "PingFang SC", "Microsoft Yahei", sans-serif; }
+.quick_link1 { width:25%; display:inline-block; vertical-align:top; text-align:center; line-height:33rpx; margin-top:25rpx; }
+.quick_icon { width:90rpx; height:90rpx; }

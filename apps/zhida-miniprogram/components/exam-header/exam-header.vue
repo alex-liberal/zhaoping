@@ -41,22 +41,22 @@
   <!-- #endif -->
 </template>
 <script>
-import examMenu from './menu.js';
+import examMenu, {examBarColor} from './menu.js';
 export default {
   props: {active:String, inset:Boolean, desktop:Boolean, alignContent:Boolean, accountName:String},
   data() {
     return {collapsed:false, items:examMenu,
       // #ifdef MP-WEIXIN
       identity:1, messageCount:0,
-      miniNavbar:{back:true, maxSlot:true, color:'#ffffff', backgroundColor:[1,'#193c68'],
-        slideBackgroundColor:[1,'#193c68'], statusBarFontColor:['#ffffff','#ffffff']},
+      miniNavbar:{back:true, maxSlot:true, color:'#ffffff', backgroundColor:[1,examBarColor],
+        slideBackgroundColor:[1,examBarColor], statusBarFontColor:['#ffffff','#ffffff']},
       // #endif
     };
   },
   // #ifdef MP-WEIXIN
   computed: {
     miniTitle() {
-      const titles = {index:'招考报名', detail:'公告与岗位', apply:'招考报名', bulletins:'招考通知',
+      const titles = {index:'招考报名', detail:'公告与岗位', apply:'招考报名', bulletins:'通知与日程',
         guide:'报名须知', document:'报名资料', form:'报名表', payment:'报名缴费'};
       const item = this.items.find(link => link.key === this.active);
       return titles[this.active] || (item && item.label) || '招考服务';
