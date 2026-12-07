@@ -37,14 +37,17 @@
             </view>
           </view>
           <view class="account-row">
-            <text class="account-label">电话号码</text>
+            <text class="account-label">联系电话</text>
             <text>{{ account.phone_number || account.phone_mask || '未填写' }}</text>
-            <text v-if="account.bound" class="account-status verified">已验证</text>
-            <button class="account-action phone-action" @tap="openDialog('phone', $event)">修改号码</button>
+            <button class="account-action" aria-label="修改联系电话" @tap="openDialog('phone', $event)">修改</button>
           </view>
           <view class="account-row">
             <text class="account-label">微信</text>
-            <text>{{ account.wechat_bound ? (account.wechat_name || '已绑定微信') : '未绑定微信' }}</text>
+            <view v-if="account.wechat_bound" class="wechat-bound">
+              <text>已绑定</text>
+              <image class="wechat-mark" src="/pages/recruitexam/static/wechat-bound.png" mode="aspectFit" aria-hidden="true"/>
+            </view>
+            <text v-else>未绑定微信</text>
             <button v-if="!account.wechat_bound" class="account-action wechat-action" :disabled="wechatBusy"
               @tap="bindWechat">
               <u-icon name="weixin-fill" size="19" color="#303030"/>
@@ -53,7 +56,8 @@
           </view>
           <view class="account-row">
             <text class="account-label">实名认证</text>
-            <button class="account-action identity-action" @tap="openDialog('identity', $event)">{{ identityLabel }}</button>
+            <text v-if="account.identity_status === 'passed'" class="identity-confirmed">已认证</text>
+            <button v-else class="account-action" @tap="openDialog('identity', $event)">{{ identityLabel }}</button>
           </view>
         </template>
         <view v-else-if="loadFailed" class="application-hint">
@@ -132,7 +136,7 @@ export default {
       return Boolean(this.account && this.mobile && ((this.account.bound && this.mobile === this.account.phone_number) || this.mobile === this.account.verified_login_phone));
     },
     identityLabel() {
-      return {passed: '已认证', checked: '审核中', failed: '重新认证'}[this.account && this.account.identity_status] || '去认证';
+      return {checked: '审核中', failed: '重新认证'}[this.account && this.account.identity_status] || '去认证';
     }
   },
   onLoad(query) {
@@ -158,9 +162,9 @@ export default {
       this.call('personal_profile', {}, data => {
         if (revision !== this.photoGeneration) return;
         const {name, gender, age, ethnicity, registered_address, portrait, phone_number, phone_mask, bound,
-          verified_login_phone, identity_status, real_name, wechat_bound, wechat_name, wechat_available} = data;
+          verified_login_phone, identity_status, real_name, wechat_bound, wechat_available} = data;
         this.account = {name, gender, age, ethnicity, registered_address, portrait, phone_number, phone_mask, bound,
-          verified_login_phone, identity_status, real_name, wechat_bound, wechat_name, wechat_available};
+          verified_login_phone, identity_status, real_name, wechat_bound, wechat_available};
         this.loadImages(data, revision);
       }, 'get', () => {
         if (revision !== this.photoGeneration) return;
@@ -269,7 +273,10 @@ export default {
       }});
     },
     openDialog(kind, event) {
-      if (kind === 'identity') this.identityName = '';
+      if (kind === 'identity') {
+        if (this.account.identity_status === 'passed') return;
+        this.identityName = '';
+      }
       if (kind === 'phone') this.mobile = /^1[3-9]\d{9}$/.test(this.account.phone_number || '') ? this.account.phone_number : '';
       this.dialog = kind;
       // #ifdef H5
@@ -314,7 +321,7 @@ export default {
       // #endif
     },
     submitIdentity() {
-      if (this.identityBusy) return;
+      if (this.identityBusy || this.account.identity_status === 'passed') return;
       const name = this.identityName.trim();
       const number = this.identityNumber.trim().toUpperCase();
       if (!name || !/^\d{17}[\dX]$/.test(number)) {
@@ -412,8 +419,10 @@ export default {
 }
 .account-action::after { border:0; }
 .wechat-action { background:#e6f7ec; color:#117941; }
-.account-status { font-size:13px; font-weight:600; }
-.verified { color:#176848; }
+.account-row > .account-action, .certificate-heading > .account-action, .identity-confirmed {margin-left:auto}
+.identity-confirmed {color:#18733c;font-weight:600}
+.wechat-bound {display:inline-flex;align-items:center;gap:4px}
+.wechat-mark {display:block;width:1.2em;height:1em}
 .account-overlay {
   position:fixed; inset:0; z-index:1000; box-sizing:border-box; padding:20px;
   display:flex; align-items:center; justify-content:center; background:rgba(var(--exam-blue-rgb,14,31,54),.56);
@@ -427,18 +436,19 @@ export default {
 .candidate-account,.candidate-account .application-heading,.account-label {color:#161616}
 .account-row,.account-value,.identity-line,.account-dialog,.account-dialog .application-hint,.account-dialog .upload-notice,.candidate-account .application-hint {color:#383838}
 .account-label {color:#171717}
-.account-action,.account-status,.wechat-action,.account-dialog .application-button {color:#282828;background:#f1f2f4}
+.account-action,.wechat-action,.account-dialog .application-button {color:#282828;background:#f1f2f4}
 .candidate-account .account-dialog .application-field label {color:#171717}
 .candidate-account .account-dialog .application-field input {color:#383838}
 .candidate-account .account-dialog .account-submit {color:#171717;background:#e5e7ea}
 .account-value,.identity-line {flex:1;min-width:0}
 .identity-line,.certificate-heading {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.portrait {display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;width:84px;height:108px;padding:0;margin:0 0 16px;background:#f1f2f4;color:#333;font-size:25px;border-radius:8px;overflow:hidden}
+.portrait {display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;width:84px;height:108px;padding:0;margin:0 auto 16px;background:#f1f2f4;color:#333;font-size:25px;border-radius:8px;overflow:hidden}
 .portrait image,.certificate-image image {width:100%;height:100%;display:block}
 .portrait-caption {position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.9);font-size:12px;line-height:26px;color:#222}
 .certificate-row {display:block}
 .certificate-grid {display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
 .certificate {display:flex;align-items:center;flex-direction:column;gap:4px}
+.certificate > .account-action {align-self:flex-end}
 .certificate-image {padding:0;margin:0;width:82px;height:66px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;color:#333;background:#f2f2f2}
 .certificate-preview {z-index:2000;padding:0;background:rgba(0,0,0,.83)}
 .preview-backdrop {position:absolute;inset:0}

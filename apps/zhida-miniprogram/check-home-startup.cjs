@@ -326,7 +326,23 @@ async function verify() {
     profile.closePreview();
     assert.equal(profile.preview,'');
     const accountTemplate = readAsset(exam.root+'/account.wxml');
-    for (const text of ['修改号码','已验证','preview-backdrop','preview-close','户籍地址','个人证书']) assert.ok(accountTemplate.includes(text),text);
+    for (const text of ['联系电话','修改联系电话','已绑定','wechat-bound.png','已认证','preview-backdrop','preview-close','户籍地址','个人证书']) assert.ok(accountTemplate.includes(text),text);
+    assert.ok(fs.existsSync(path.resolve(process.argv[2],exam.root,'static/wechat-bound.png')));
+    assert.ok(!accountTemplate.includes('已验证') && !accountTemplate.includes('已绑定微信'));
+    // 已通过时只展示状态，不能重新打开认证表单或发起认证请求。
+    profile.openDialog('identity',{});
+    assert.equal(profile.dialog,'');
+    profile.identityName = '合成候选人';
+    profile.identityNumber = '000000000000000000';
+    profile.call = () => assert.fail('已通过认证的账号不应再次提交');
+    profile.submitIdentity();
+    for (const [status,label] of [['none','去认证'],['checked','审核中'],['failed','重新认证']]) {
+        profile.account.identity_status = status;
+        profile.openDialog('identity',{});
+        assert.equal(profile.dialog,'identity');
+        assert.equal(profile.identityLabel,label);
+        profile.closeDialog();
+    }
     assert.deepEqual(loadingErrors,[]);
     console.log('通过：启动与挂载仅注册一次应用，首页请求及招考报名入口正常。');
 }
