@@ -37,6 +37,18 @@
 }
 
 #admin-sidebar .sidebar-menu li { position: relative; }
+
+/* 展开的一级分组共用一块浅灰底，置于选中指示器下方。 */
+#tabs #admin-sidebar .sidebar-menu > li:has(> a[aria-expanded="true"]:not([aria-controls="admin-sidebar-flyout"]))::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 10px;
+    background-color: #f2f4f7;
+    pointer-events: none;
+}
+
 #admin-sidebar .sidebar-menu .treeview-menu { position: relative; padding-inline-start: 12px; }
 #admin-sidebar .sidebar-menu li.header { background: transparent; color: var(--admin-sidebar-muted); }
 
