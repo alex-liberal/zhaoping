@@ -1,5 +1,6 @@
 // 启动编译产物，验证页面挂载不会覆盖应用，并检查首页实际请求及导航渲染。
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const {createRequire} = require('node:module');
 const path = require('node:path');
 
@@ -83,6 +84,21 @@ async function verify() {
     assert.equal(context.$vm.newsBanners[0].title,'测试招聘公告');
     assert.equal(context.$vm.navigation[0].name,'招考报名');
     assert.equal(context.$vm.navigation[0].url,'/pages/recruitexam/index');
+    // 每个招考路由都必须关闭原生白色顶栏，否则单独进入内页会多出一排空白。
+    const readAsset = name => fs.readFileSync(path.resolve(process.argv[2],name),'utf8');
+    const appConfig = JSON.parse(readAsset('app.json'));
+    const exam = appConfig.subPackages.find(pack => pack.root === 'pages/recruitexam');
+    for (const page of exam.pages) {
+        assert.equal(JSON.parse(readAsset(exam.root+'/'+page+'.json')).navigationStyle,'custom',page);
+        assert.ok(readAsset(exam.root+'/'+page+'.wxml').includes('<exam-header'),page);
+    }
+    const header = readAsset('components/exam-header/exam-header.wxml');
+    assert.ok(header.includes('<hx-navbar') && header.includes('<footer'));
+    assert.equal(appConfig.usingComponents.footer,'/components/footer/footer');
+    for (const page of ['index','mine','ticket','scores','results','account']) {
+        assert.ok(exam.pages.includes(page) && fs.existsSync(path.resolve(process.argv[2],exam.root,'static','menu-'+page+'.png')),page);
+    }
+    assert.ok(fs.existsSync(path.resolve(process.argv[2],exam.root,'static','exam-hall.jpg')));
     console.log('通过：启动与挂载仅注册一次应用，首页请求及招考报名入口正常。');
 }
 verify().catch(error => {

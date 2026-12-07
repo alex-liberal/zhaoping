@@ -2,6 +2,10 @@
 @import './desktop.h5.css';
 /* #endif */
 .exam-page { min-height:100vh; padding:28rpx; background:#f3f6fc; color:#16294b; }
+/* #ifdef MP-WEIXIN */
+/* 与首页的固定底栏共存，让最末一项和提交按钮能够滚动到底栏上方。 */
+.exam-page { box-sizing:border-box; padding-bottom:calc(130rpx + env(safe-area-inset-bottom)); }
+/* #endif */
 .card { display:block; margin:20rpx 0; padding:28rpx; background:#fff; border-radius:20rpx; line-height:1.8; }
 .title { font-size:34rpx; font-weight:700; }
 .notice { white-space:pre-wrap; margin:24rpx 0; }

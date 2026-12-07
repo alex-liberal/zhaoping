@@ -1,4 +1,19 @@
 <template>
+  <!-- #ifdef MP-WEIXIN -->
+  <view class="exam-mini-header" :class="{'mini-inset':inset}">
+    <hx-navbar :config="miniNavbar">
+      <text slot="max" class="mini-title">{{ miniTitle }}</text>
+    </hx-navbar>
+    <view v-if="inset" class="mini-links">
+      <navigator v-for="item in items" :key="item.key" :class="{'mini-current':active===item.key}"
+        :url="'/pages/recruitexam/'+item.key" open-type="redirect">{{ item.label }}</navigator>
+    </view>
+    <view class="page-foot">
+      <Footer :identity="identity" :footState="0" :num="messageCount"/>
+    </view>
+  </view>
+  <!-- #endif -->
+  <!-- #ifndef MP-WEIXIN -->
   <view class="exam-header" :class="{inset, desktop, compact: desktop && collapsed, 'align-content': alignContent}">
     <view class="header-content">
       <view class="header-brand" :aria-hidden="desktop && collapsed ? 'true' : null">
@@ -23,16 +38,42 @@
       </view>
     </view>
   </view>
+  <!-- #endif -->
 </template>
 <script>
+import examMenu from './menu.js';
 export default {
   props: {active:String, inset:Boolean, desktop:Boolean, alignContent:Boolean, accountName:String},
   data() {
-    return {collapsed:false, items:[
-      {key:'index',label:'招考首页'}, {key:'mine',label:'我的报名'}, {key:'ticket',label:'准考证'}, {key:'scores',label:'成绩查询'},
-      {key:'results',label:'录用公示'}, {key:'account',label:'个人信息'}
-    ]};
+    return {collapsed:false, items:examMenu,
+      // #ifdef MP-WEIXIN
+      identity:1, messageCount:0,
+      miniNavbar:{back:true, maxSlot:true, color:'#ffffff', backgroundColor:[1,'#193c68'],
+        slideBackgroundColor:[1,'#193c68'], statusBarFontColor:['#ffffff','#ffffff']},
+      // #endif
+    };
   },
+  // #ifdef MP-WEIXIN
+  computed: {
+    miniTitle() {
+      const titles = {index:'招考报名', detail:'公告与岗位', apply:'招考报名', bulletins:'招考通知',
+        guide:'报名须知', document:'报名资料', form:'报名表', payment:'报名缴费'};
+      const item = this.items.find(link => link.key === this.active);
+      return titles[this.active] || (item && item.label) || '招考服务';
+    }
+  },
+  mounted() {
+    const user = this.$core.getUserinfo();
+    this.identity = Number(user && user.group_id) === 2 ? 2 : 1;
+    const app = getApp();
+    this.updateCount = () => { this.messageCount = Number(app.globalData.chat_config.messageCount) || 0; };
+    this.updateCount();
+    uni.$on(app.globalData.Events.WebsocketMessageCount, this.updateCount);
+  },
+  beforeDestroy() {
+    uni.$off(getApp().globalData.Events.WebsocketMessageCount, this.updateCount);
+  },
+  // #endif
   // #ifdef H5
   mounted() {
     window.addEventListener('scroll', this.trackScroll, {passive:true, capture:true});
@@ -85,6 +126,14 @@ export default {
 };
 </script>
 <style scoped>
+/* #ifdef MP-WEIXIN */
+.exam-mini-header{position:relative;z-index:10;flex:none}
+.mini-inset{margin:-28rpx -28rpx 22rpx}
+.mini-title{font-size:34rpx;font-weight:600;color:#fff}
+.mini-links{display:flex;flex-wrap:wrap;gap:8rpx 24rpx;padding:14rpx 28rpx;background:#193c68;color:#d7e6ff;font-size:25rpx}
+.mini-links navigator{padding:6rpx 0}
+.mini-current{color:#fff;font-weight:600;border-bottom:2rpx solid #b7d5ff}
+/* #endif */
 .exam-header{position:sticky;top:0;z-index:9;flex-shrink:0;padding:22px 20px 16px;background:linear-gradient(115deg,#112b50,#235293);color:#fff;line-height:1.4;box-sizing:border-box}
 .exam-header.inset{margin:-28rpx -28rpx 18px}
 .header-eyebrow{color:#c7ddff;font-size:13px}
