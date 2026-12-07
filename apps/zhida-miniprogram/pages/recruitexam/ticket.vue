@@ -1,6 +1,8 @@
 <template><view v-if="examAccess" class="exam-page" :class="{'exam-desktop':examDesktop}"><exam-header :desktop="examDesktop" :account-name="examAccountName" @logout="examWechatLogout" inset active="ticket"/>
 <view v-if="!id" class="ticket-list">
+  <!-- #ifndef MP-WEIXIN -->
   <view class="title">我的准考证</view>
+  <!-- #endif -->
   <view v-for="item in tickets" :key="item.id" class="card">
     <view class="title">{{item.title}}</view>
     <view>{{item.position}}</view>

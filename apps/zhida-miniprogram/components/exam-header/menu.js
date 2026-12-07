@@ -1,4 +1,4 @@
-// 首页图标和内页快捷导航共用一份入口，保证名称和目的页一致。
+// 小程序首页图标、内页顶栏标题和网页导航共用同一组入口名称。
 export const examBarColor = '#1C42CB';
 
 export default [

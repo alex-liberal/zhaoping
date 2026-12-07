@@ -4,13 +4,6 @@
     <hx-navbar :config="miniNavbar">
       <text slot="max" class="mini-title">{{ miniTitle }}</text>
     </hx-navbar>
-    <view v-if="inset" class="mini-links" :style="{backgroundColor:miniNavbar.backgroundColor[1]}">
-      <block v-for="item in items" :key="item.key">
-        <view v-if="currentMenuRoute==='pages/recruitexam/'+item.key" class="mini-link mini-current">{{ item.label }}</view>
-        <navigator v-else class="mini-link" :class="{'mini-current':active===item.key}"
-          :url="'/pages/recruitexam/'+item.key" open-type="navigate">{{ item.label }}</navigator>
-      </block>
-    </view>
     <view class="page-foot">
       <Footer :identity="identity" :footState="0" :num="messageCount"/>
     </view>
@@ -48,9 +41,12 @@ import examMenu, {examBarColor} from './menu.js';
 export default {
   props: {active:String, inset:Boolean, desktop:Boolean, alignContent:Boolean, accountName:String},
   data() {
-    return {collapsed:false, items:examMenu,
+    return {
+      // #ifndef MP-WEIXIN
+      collapsed:false, items:examMenu,
+      // #endif
       // #ifdef MP-WEIXIN
-      identity:1, messageCount:0, currentMenuRoute:'',
+      identity:1, messageCount:0,
       miniNavbar:{back:true, maxSlot:true, color:'#ffffff', backgroundColor:[1,examBarColor],
         slideBackgroundColor:[1,examBarColor], statusBarFontColor:['#ffffff','#ffffff']},
       // #endif
@@ -61,15 +57,11 @@ export default {
     miniTitle() {
       const titles = {index:'招考报名', detail:'公告与岗位', apply:'招考报名', bulletins:'通知与日程',
         guide:'报名须知', document:'报名资料', form:'报名表', payment:'报名缴费'};
-      const item = this.items.find(link => link.key === this.active);
+      const item = examMenu.find(link => link.key === this.active);
       return titles[this.active] || (item && item.label) || '招考服务';
     }
   },
   mounted() {
-    const pages = getCurrentPages();
-    const current = pages[pages.length - 1];
-    // 带参数的通知、准考证明细仍可打开对应的总览；总览本身无需重复入栈。
-    if (current && !Object.keys(current.options || {}).length) this.currentMenuRoute = current.route;
     const user = this.$core.getUserinfo();
     this.identity = Number(user && user.group_id) === 2 ? 2 : 1;
     const app = getApp();
@@ -137,10 +129,8 @@ export default {
 .exam-mini-header{position:relative;z-index:10;flex:none}
 .mini-inset{margin:-28rpx -28rpx 22rpx}
 .mini-title{font-size:34rpx;font-weight:600;color:#fff}
-.mini-links{display:flex;flex-wrap:wrap;gap:8rpx 24rpx;padding:14rpx 28rpx;color:#d7e6ff;font-size:25rpx}
-.mini-link{padding:6rpx 0}
-.mini-current{color:#fff;font-weight:600;border-bottom:2rpx solid #b7d5ff}
 /* #endif */
+/* #ifndef MP-WEIXIN */
 .exam-header{position:sticky;top:0;z-index:9;flex-shrink:0;padding:22px 20px 16px;background:linear-gradient(115deg,#112b50,#235293);color:#fff;line-height:1.4;box-sizing:border-box}
 .exam-header.inset{margin:-28rpx -28rpx 18px}
 .header-eyebrow{color:#c7ddff;font-size:13px}
@@ -209,4 +199,5 @@ export default {
   padding:0 calc(var(--application-card-padding) + 1px);
 }
 @media print{.exam-header{display:none}}
+/* #endif */
 </style>

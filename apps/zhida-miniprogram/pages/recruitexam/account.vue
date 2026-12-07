@@ -3,7 +3,9 @@
     <exam-header :desktop="examDesktop" :account-name="examAccountName" @logout="examWechatLogout" inset active="account"/>
     <view class="application-shell account-shell" :inert="dialog ? '' : null">
       <view class="application-card">
+        <!-- #ifndef MP-WEIXIN -->
         <view class="application-heading">个人信息</view>
+        <!-- #endif -->
         <template v-if="account">
           <view class="account-row">
             <text class="account-label">姓名</text>

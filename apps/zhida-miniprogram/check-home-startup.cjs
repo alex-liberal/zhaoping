@@ -207,12 +207,18 @@ async function verify() {
     }
     const header = readAsset('components/exam-header/exam-header.wxml');
     assert.ok(header.includes('<hx-navbar') && header.includes('<footer'));
-    // 首页图标和内页菜单都要保留来源页，左上角和系统侧滑才有同一个返回目标。
-    for (const template of [readAsset(exam.root+'/index.wxml'), header]) {
-        const menuLink = template.match(/<navigator\b[^>]*url="[^"]*item\.key[^"]*"[^>]*>/);
-        assert.ok(menuLink, '缺少招考菜单入口');
-        assert.match(menuLink[0], /open-type="navigate"/, '招考菜单应逐级打开');
+    // 顶栏只保留页名、返回和公共底栏。首页图标仍逐级入栈，内页正文不再重复页名。
+    assert.ok(header.includes('mini-title'));
+    assert.doesNotMatch(header, /mini-links|<navigator\b/);
+    const homeMenu = readAsset(exam.root+'/index.wxml').match(/<navigator\b[^>]*url="[^"]*item\.key[^"]*"[^>]*>/);
+    assert.ok(homeMenu, '缺少招考首页图标入口');
+    assert.match(homeMenu[0], /open-type="navigate"/, '招考首页图标应逐级打开');
+    const duplicateTitles = {mine:'我的报名', ticket:'我的准考证', scores:'我的考试成绩',
+        account:'个人信息', guide:'报名须知', payment:'报名缴费', form:'招考报名表'};
+    for (const [route, title] of Object.entries(duplicateTitles)) {
+        assert.ok(!readAsset(exam.root+'/'+route+'.wxml').includes('>'+title+'</view>'),route);
     }
+    assert.ok(readAsset(exam.root+'/document.wxml').includes('print-title'),'打印件需要自己的标题');
     assert.equal(appConfig.usingComponents.footer,'/components/footer/footer');
     for (const page of ['index','mine','ticket','scores','results','bulletins','account']) {
         assert.ok(exam.pages.includes(page) && fs.existsSync(path.resolve(process.argv[2],exam.root,'static','menu-'+page+'.png')),page);
