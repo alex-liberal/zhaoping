@@ -1,0 +1,726 @@
+{
+	"pages": [ //pages数组中第一项表示应用启动页，参考：https://uniapp.dcloud.io/collocation/pages
+		{
+			"path": "pages/public/index",
+			"style": {
+				"navigationStyle": "custom",
+				"enablePullDownRefresh": true
+			}
+		}, {
+			"path": "pages/public/posts_list",
+			"style": {
+				"navigationBarTitleText": "职位",
+				"enablePullDownRefresh": true
+			}
+		}, {
+			"path": "pages/public/pc_login_confirm",
+			"style": {
+				"navigationBarTitleText": "确认电脑登录"
+			}
+		}, {
+			"path": "pages/public/login",
+			"style": {
+				"navigationBarTitleText": "登录"
+			}
+		}, {
+			"path": "pages/public/profile",
+			"style": {
+				"navigationStyle": "custom",
+				"enablePullDownRefresh": true
+			}
+		}, {
+			"path": "pages/public/odd_job_center",
+			"style": {
+				"navigationBarTitleText": "零工大厅",
+				"enablePullDownRefresh": true
+			}
+		}, {
+			"path": "pages/public/odd_job_info",
+			"style": {
+				"navigationBarTitleText": "零工详情"
+			}
+		}, {
+			"path": "pages/public/odd_job_manage",
+			"style": {
+				"navigationBarTitleText": "零工管理"
+			}
+		}, {
+			"path": "pages/public/publish_odd_job",
+			"style": {
+				"navigationBarTitleText": "发布零工"
+			}
+		}, {
+			"path": "pages/public/individual_employer_registration",
+			"style": {
+				"navigationBarTitleText": "实名认证"
+			}
+		}, {
+			"path": "pages/public/odd_job_applicants",
+			"style": {
+				"navigationBarTitleText": "零工报名人员"
+			}
+		}, {
+			"path": "pages/public/chat",
+			"style": {
+				"navigationBarTitleText": "沟通"
+			}
+		}, {
+			"path": "pages/public/chat_job",
+			"style": {
+				"navigationBarTitleText": "已沟通职位"
+			}
+		}, {
+			"path": "pages/public/feedback",
+			"style": {
+				"navigationBarTitleText": "意见反馈"
+			}
+		}, {
+			"path": "pages/public/help_center",
+			"style": {
+				"navigationBarTitleText": "帮助中心"
+			}
+		}, {
+			"path": "pages/public/help_center_info",
+			"style": {
+				"navigationBarTitleText": "详情"
+			}
+		}, {
+			"path": "pages/public/singlepage",
+			"style": {
+				"navigationBarTitleText": "协议"
+			}
+		}, {
+			"path": "pages/public/find_talent",
+			"style": {
+				"navigationStyle": "custom",
+				"enablePullDownRefresh": true
+			}
+		}, {
+			"path": "pages/public/message_list",
+			"style": {
+				"navigationStyle": "custom",
+				"enablePullDownRefresh": true
+			}
+		}, {
+			"path": "pages/public/communicate_word",
+			"style": {
+				"navigationBarTitleText": "管理"
+			}
+		},
+		{
+			"path": "pages/public/notice_list",
+			"style": {
+				"navigationBarTitleText": ""
+			}
+		},
+		{
+			"path": "pages/public/interview_invitations",
+			"style": {
+				"enablePullDownRefresh": true,
+				"navigationBarTitleText": "面试邀请"
+			}
+		},
+		{
+			"path": "pages/public/find_job",
+			"style": {
+				"enablePullDownRefresh": true,
+				"navigationBarTitleText": "找工作"
+			}
+		},
+		{
+			"path": "pages/public/communicate_list",
+			"style": {
+				"navigationBarTitleText": "沟通",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
+			"path": "pages/public/notice_center",
+			"style": {
+				"navigationBarTitleText": "通知"
+			}
+		},
+		{
+			"path": "pages/public/privacy_set",
+			"style": {
+				"navigationBarTitleText": "隐私设置"
+			}
+		},
+		{
+			"path": "pages/public/privacy_business",
+			"style": {
+				"navigationBarTitleText": "屏蔽公司"
+			}
+		},
+		{
+			"path": "pages/public/search_privacy",
+			"style": {
+				"navigationBarTitleText": "屏蔽公司"
+			}
+		},
+		{
+			"path": "pages/public/search_result",
+			"style": {
+				"navigationBarTitleText": "搜索"
+			}
+		},
+		{
+			"path": "pages/public/search",
+			"style": {
+				"navigationBarTitleText": "搜索"
+			}
+		},
+		{
+			"path": "pages/public/share_post1",
+			"style": {
+				"navigationBarTitleText": ""
+			}
+		},
+		{
+			"path": "pages/public/login2",
+			"style": {
+				"navigationBarTitleText": "登录"
+			}
+		},
+		{
+			"path": "pages/public/register",
+			"style": {
+				"navigationBarTitleText": "注册"
+			}
+		},
+		{
+			"path": "pages/public/forget",
+			"style": {
+				"navigationBarTitleText": "忘记密码"
+			}
+		},
+		{
+			"path": "pages/public/locate",
+			"style": {
+				"navigationBarTitleText": "城市选择"
+			}
+		},
+		{
+			"path": "pages/public/share_post2",
+			"style": {
+				"navigationBarTitleText": ""
+			}
+		},
+		{
+			"path": "pages/public/invitation",
+			"style": {
+				"enablePullDownRefresh": true,
+				"navigationBarTitleText": "面试邀请"
+			}
+		},
+		{
+			"path" : "pages/public/odd_person_info",
+			"style" :
+			{
+				"navigationBarTitleText" : ""
+			}
+		}
+
+	],
+	"subPackages": [{
+		"root": "pages/recruitexam",
+		"pages": [
+			{"path":"index","style":{"navigationBarTitleText":"招考服务","disableScroll":true}},
+			{"path":"detail","style":{"navigationBarTitleText":"公告与岗位"}},
+			{"path":"apply","style":{"navigationBarTitleText":"招考报名"}},
+			{"path":"mine","style":{"navigationBarTitleText":"我的报名"}},
+			{"path":"ticket","style":{"navigationBarTitleText":"报名结果与准考证"}},
+			{"path":"bulletins","style":{"navigationBarTitleText":"招考通知"}},
+			{"path":"account","style":{"navigationBarTitleText":"个人信息"}},
+			{"path":"payment","style":{"navigationBarTitleText":"报名缴费"}},
+			{"path":"guide","style":{"navigationBarTitleText":"报名须知"}},
+			{"path":"form","style":{"navigationBarTitleText":"报名表"}},
+			{"path":"document","style":{"navigationBarTitleText":"报名表与准考证下载"}},
+			{"path":"scores","style":{"navigationBarTitleText":"成绩查询"}},
+			{"path":"results","style":{"navigationBarTitleText":"录用公示"}}
+		]
+	}, {
+		"root": "pages/user",
+		"pages": [{
+				"path": "post_info",
+				"style": {
+					"navigationBarTitleText": "职位详情"
+
+				}
+			},
+			{
+				"path": "map",
+				"style": {
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path": "company_info",
+				"style": {
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path": "business_image",
+				"style": {
+					"navigationBarTitleText": "企业图片"
+				}
+			},
+			{
+				"path": "skills_train",
+				"style": {
+					"navigationBarTitleText": "技能培训"
+
+				}
+			},
+			{
+				"path": "train_info",
+				"style": {
+					"navigationBarTitleText": "培训详情"
+
+				}
+			},
+			{
+				"path": "train_sift",
+				"style": {
+					"navigationBarTitleText": "培训筛选"
+
+				}
+			},
+			{
+				"path": "employ_skills_train",
+				"style": {
+					"navigationBarTitleText": "就业技能培训"
+
+				}
+			},
+			{
+				"path": "all_agencies",
+				"style": {
+					"navigationBarTitleText": "全部机构"
+
+				}
+			},
+			{
+				"path": "institution_info",
+				"style": {
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path": "add_train_interest",
+				"style": {
+					"navigationBarTitleText": "添加培训意愿"
+
+				}
+			},
+			{
+				"path": "job_fairs",
+				"style": {
+					"navigationBarTitleText": "招聘会"
+				}
+			},
+			{
+				"path": "job_fairs_info",
+				"style": {
+					"navigationBarTitleText": "招聘会"
+				}
+			},
+			{
+				"path": "odd_job_apply",
+				"style": {
+					"navigationBarTitleText": "零工申请"
+				}
+			},
+			{
+				"path": "individual_registration",
+				"style": {
+					"navigationBarTitleText": "零工求职意向"
+				}
+			},
+			{
+				"path": "policy_list",
+				"style": {
+					"navigationBarTitleText": "政策"
+				}
+			},
+			{
+				"path": "news_info",
+				"style": {
+					"navigationBarTitleText": "资讯详情"
+				}
+			},
+			{
+				"path": "message_list",
+				"style": {
+					"navigationBarTitleText": "消息中心"
+				}
+			},
+			{
+				"path": "job_hunt_history",
+				"style": {
+					"navigationBarTitleText": "求职记录"
+				}
+			},
+			{
+				"path": "my_fav",
+				"style": {
+					"navigationBarTitleText": "我的收藏"
+				}
+			},
+			{
+				"path": "my_resume",
+				"style": {
+					"navigationBarTitleText": "我的简历"
+				}
+			},
+			{
+				"path": "base_info",
+				"style": {
+					"navigationBarTitleText": "基本信息"
+				}
+			},
+			{
+				"path": "job_interest",
+				"style": {
+					"navigationBarTitleText": "求职意向"
+				}
+			},
+			{
+				"path": "job_category",
+				"style": {
+					"navigationBarTitleText": "职位列表"
+				}
+			},
+			{
+				"path": "education",
+				"style": {
+					"navigationBarTitleText": "教育经历"
+				}
+			},
+			{
+				"path": "work_experience",
+				"style": {
+					"navigationBarTitleText": "工作经历"
+				}
+			},
+			{
+				"path": "personal_labels",
+				"style": {
+					"navigationBarTitleText": "个人标签"
+				}
+			},
+			{
+				"path": "write_appraise",
+				"style": {
+					"navigationBarTitleText": "自我评价"
+				}
+			},
+			{
+				"path": "my_view",
+				"style": {
+					"navigationBarTitleText": "我看过"
+				}
+			},
+			{
+				"path": "who_view",
+				"style": {
+					"navigationBarTitleText": "谁看过我"
+				}
+			},
+			{
+				"path": "Job_fairs_list",
+				"style": {
+					"navigationBarTitleText": "招聘会"
+				}
+			},
+			{
+				"path": "my_job_interest",
+				"style": {
+					"navigationBarTitleText": "求职意向"
+				}
+			},
+			{
+				"path": "add_job_interest",
+				"style": {
+					"navigationBarTitleText": "新增求职意向"
+				}
+			},
+			{
+				"path": "interview_evaluation",
+				"style": {
+					"navigationBarTitleText": "面试评价"
+				}
+			},
+			{
+				"path": "appraise",
+				"style": {
+					"navigationBarTitleText": "评价"
+				}
+			},
+			{
+				"path": "report_detail",
+				"style": {
+					"navigationBarTitleText": "举报内容"
+				}
+			},
+			{
+				"path": "company_comment_list",
+				"style": {
+					"navigationBarTitleText": "企业评价"
+				}
+			},
+			{
+				"path": "business_list",
+				"style": {
+					"navigationBarTitleText": "名企列表"
+				}
+			},
+			{
+				"path": "recommend_jobs",
+				"style": {
+					"navigationBarTitleText": "岗位推荐"
+				}
+			},
+			{
+				"path": "apply_record",
+				"style": {
+					"navigationBarTitleText": "申请记录"
+				}
+			},
+			{
+				"path": "wait_appraise",
+				"style": {
+					"navigationBarTitleText": "待评价"
+				}
+			},
+			{
+				"path": "resume_files",
+				"style": {
+					"navigationBarTitleText": "简历上传"
+				}
+			},
+			{
+				"path": "evaluate_list",
+				"style": {
+					"navigationBarTitleText": "我的评论"
+				}
+			},
+			{
+				"path": "skill",
+				"style": {
+					"navigationBarTitleText": "专业技能"
+				}
+			},
+			{
+				"path" : "post_company_comment",
+				"style" :
+				{
+					"navigationBarTitleText" : "评价"
+				}
+			}
+		]
+	}, {
+		"root": "pages/company",
+		"pages": [{
+				"path": "improve_corporate_information",
+				"style": {
+					"navigationBarTitleText": "完善企业信息"
+				}
+			},
+			{
+				"path": "publish_full",
+				"style": {
+					"navigationBarTitleText": "发布全职"
+				}
+			},
+			{
+				"path": "publish_full_form",
+				"style": {
+					"navigationBarTitleText": "发布职位"
+				}
+			},
+			{
+				"path": "talent_details",
+				"style": {
+					"navigationBarTitleText": "人才详情"
+				}
+			},
+			{
+				"path": "invite_interview",
+				"style": {
+					"navigationBarTitleText": "面试邀请"
+				}
+			},
+			{
+				"path": "talent_referrals",
+				"style": {
+					"navigationBarTitleText": "人才推荐"
+				}
+			},
+			{
+				"path": "resume_application",
+				"style": {
+					"navigationBarTitleText": "应聘简历"
+				}
+			},
+			{
+				"path": "my_fav",
+				"style": {
+					"navigationBarTitleText": "我的收藏"
+				}
+			},
+			{
+				"path": "my_view",
+				"style": {
+					"navigationBarTitleText": "我看过谁"
+				}
+			},
+			{
+				"path": "view_my",
+				"style": {
+					"navigationBarTitleText": "谁看过我"
+				}
+			},
+			{
+				"path": "set",
+				"style": {
+					"navigationBarTitleText": "设置"
+				}
+			},
+			{
+				"path": "position_management",
+				"style": {
+					"navigationBarTitleText": "职位管理"
+				}
+			},
+			{
+				"path": "interview_invitations",
+				"style": {
+					"navigationBarTitleText": "面试邀请"
+				}
+			},
+			{
+				"path": "show_label",
+				"style": {
+					"navigationBarTitleText": "展示标签"
+				}
+			},
+			{
+				"path": "business_edit",
+				"style": {
+					"navigationBarTitleText": "公司简介"
+				}
+			},
+			{
+				"path": "environment",
+				"style": {
+					"navigationBarTitleText": "公司环境"
+				}
+			},
+			{
+				"path": "working_place",
+				"style": {
+					"navigationBarTitleText": "添加工作地点"
+				}
+			},
+			{
+				"path": "choose_job",
+				"style": {
+					"navigationBarTitleText": "我的职位"
+				}
+			},
+			{
+				"path": "my_address",
+				"style": {
+					"navigationBarTitleText": "我的地址"
+				}
+			},
+			{
+				"path": "evaluate_list",
+				"style": {
+					"navigationBarTitleText": "我的评论"
+				}
+			},
+			{
+				"path": "order_manage",
+				"style": {
+					"navigationBarTitleText": "订单管理"
+				}
+			},
+			{
+				"path": "my_commission",
+				"style": {
+					"navigationBarTitleText": "我的佣金"
+				}
+			},
+			{
+				"path": "taocan",
+				"style": {
+					"navigationBarTextStyle": "white",
+					"navigationBarBackgroundColor": "#3F3F3F",
+					"navigationBarTitleText": "我的套餐"
+				}
+			},
+			{
+				"path": "my_team",
+				"style": {
+					"navigationBarTitleText": "我的团队"
+				}
+			},
+			{
+				"path": "post",
+				"style": {
+					"navigationBarTitleText": "发布职位"
+				}
+			},
+			{
+				"path": "mine_info",
+				"style": {
+					"navigationBarTitleText": "个人信息"
+				}
+			},
+			{
+				"path" : "order_detail",
+				"style" :
+				{
+					 "navigationBarTitleText": "详情",
+					  "enablePullDownRefresh": true
+				}
+			}
+		]
+	}],
+	"tabBar": {
+		"custom": true,
+		"list": [{
+				"pagePath": "pages/public/index"
+			},
+			{
+				"pagePath": "pages/public/interview_invitations"
+			},
+			{
+				"pagePath": "pages/public/profile"
+			},
+			{
+				"pagePath": "pages/public/find_talent"
+			}, {
+				"pagePath": "pages/public/find_job"
+
+			}, {
+				"pagePath": "pages/public/communicate_list"
+
+			}, {
+				"pagePath": "pages/public/invitation"
+
+			}
+
+		]
+	},
+	"globalStyle": {
+		"navigationBarTextStyle": "white",
+		"navigationBarBackgroundColor": "#FFFFFF",
+		"navigationBarTitleText": "西陆招聘",
+		"backgroundColor": "#F8F8F8"
+	},
+	"uniIdRouter": {}
+}

@@ -1,0 +1,51 @@
+/* H5 的 uni-input 包含原生 input；外层负责边框和焦点，内层占满可输入区域。 */
+.application-page .application-card .application-field label {
+  margin: 0 0 7px;
+  line-height: 1.4;
+}
+.application-page .application-field uni-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 54px;
+  min-height: 54px;
+  padding: 0 15px;
+  border: 1px solid #b9c3d0;
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.application-page .application-field uni-input:focus-within {
+  border-color: #0071e3;
+  box-shadow: 0 0 0 3px #0071e32e;
+}
+.application-page .application-field uni-input .uni-input-wrapper {
+  height: 100%;
+}
+.application-page .application-field uni-input input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: #1d1d1f;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  box-shadow: none;
+  appearance: none;
+}
+.application-page .application-field uni-input .uni-input-placeholder {
+  color: #667181;
+  font-size: 16px;
+}
+.application-page .account-code-row .application-button {
+  min-height: 54px;
+}
