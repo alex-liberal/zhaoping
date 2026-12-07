@@ -78,12 +78,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     transition: opacity 150ms ease, translate 230ms var(--admin-sidebar-ease);
 }
 
-#tabs #admin-sidebar .sidebar-menu li.treeview > a > span:first-of-type,
-#tabs #admin-sidebar .sidebar-menu li > a.admin-sidebar-current > span:first-of-type { font-weight: 650; }
+#tabs #admin-sidebar .sidebar-menu > li > a > span:first-of-type:not(.pull-right-container) { font-weight: 650; }
 #tabs #admin-sidebar .sidebar-menu li > a.admin-sidebar-current {
     color: var(--admin-sidebar-accent) !important;
     background: transparent !important;
@@ -172,11 +171,11 @@
     border-radius: 9px;
     background: transparent;
     color: inherit;
+    font-weight: 400;
     text-align: start;
 }
 .admin-sidebar-flyout button:hover,
 .admin-sidebar-flyout button[aria-current="page"] { color: var(--admin-sidebar-accent); background: #eeecff; }
-.admin-sidebar-flyout button[aria-expanded] { font-weight: 650; }
 .admin-sidebar-flyout button[aria-expanded]::after {
     content: "";
     width: 7px;
