@@ -1,0 +1,54 @@
+<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261205j">
+<div class="ops-page">
+<section class="ops-card" id="notice-list">
+    <form method="get" class="ops-actions">
+        <input type="hidden" name="addtabs" value="1">
+        <input type="hidden" name="section" value="list">
+        <label><span class="sr-only">搜索标题或岗位</span><input type="search" class="form-control" name="keyword" placeholder="搜索公告标题或岗位" maxlength="100" value="{$keyword|htmlentities}"></label>
+        <label><span class="sr-only">公告状态</span><select class="form-control" name="visibility"><option value="">全部在库公告</option>
+            {foreach name="statuses" item="label" key="status"}<option value="{$status}" {if $visibility === $status}selected{/if}>{$label}</option>{/foreach}</select></label>
+        <button class="btn btn-primary" type="submit">搜索</button>
+        <a class="btn btn-default" href="{:url('recruitexam.exam/index',['section'=>'list','addtabs'=>1])}#notice-list">清空</a>
+        <a class="btn btn-primary" href="{:url('recruitexam.exam/index',['addtabs'=>1])}">新建招考公告</a>
+    </form>
+    <form method="post" action="{:url('recruitexam.exam/index',$filters)}" id="notice-batch">
+        {:token()}
+        <input type="hidden" name="action" value="visibility">
+        <div class="ops-actions">
+            <button type="button" class="btn btn-default" id="notice-selected-edit" disabled>编辑选中公告</button>
+            <button type="submit" class="btn btn-default" name="status" value="hidden" disabled>隐藏</button>
+            <button type="submit" class="btn btn-default" name="status" value="published" disabled>发布 / 恢复展示</button>
+            {if $canConfigure}
+            <button type="submit" class="btn btn-default" name="status" value="session_cancel" disabled>取消场次</button>
+            <button type="submit" class="btn btn-default" name="status" value="session_resume" disabled>恢复场次</button>
+            {/if}
+            <button type="submit" class="btn btn-danger" name="status" value="deleted" disabled>删除</button>
+            <span id="notice-count" aria-live="polite">已选 0 条</span>
+        </div>
+        <div class="ops-table"><table class="table"><thead><tr><th><input type="checkbox" id="notice-select-all" aria-label="选中本页所有可操作公告"></th><th>编号</th><th>公告标题</th><th>发布时间</th><th>报名时间</th><th>公告状态</th><th>招考状态</th><th>报名数据</th><th>操作</th></tr></thead><tbody>
+        {foreach name="exams" item="exam"}
+        <tr>
+            <td>{if $exam.visibility !== 'deleted'}<input name="ids[]" type="checkbox" value="{$exam.id}" aria-label="选择公告 {$exam.id}">{/if}</td>
+            <td>{$exam.id}</td>
+            <td><strong>{$exam.title|htmlentities}</strong></td>
+            <td>{if $exam.published_at}{$exam.published_at|date="Y-m-d H:i",###}{else /}—{/if}</td>
+            <td>{$exam.opens|date="Y-m-d H:i",###}<br>{$exam.closes|date="Y-m-d H:i",###}</td>
+            <td><span class="exam-badge {if $exam.visibility === 'published'}is-ready{elseif $exam.visibility === 'hidden'}is-pending{else /}is-stopped{/if}">{if $exam.visibility=="hidden" && !$exam.published_at}草稿{else /}{$statuses[$exam.visibility]}{/if}</span>{if $exam.cancelled}<span class="exam-badge is-stopped">已取消</span>{/if}</td>
+            <td><span class="exam-badge {$exam.recruit_status.tone}" title="{$exam.recruit_status.hint|htmlentities}">{$exam.recruit_status.label}</span></td>
+            <td>{if isset($counts[$exam.id])}共 {$counts[$exam.id]['total']} 人 · 待审 {$counts[$exam.id]['pending']}<br>通过 {$counts[$exam.id]['approved']} · 未通过 {$counts[$exam.id]['rejected']}<br>已录分 {$counts[$exam.id]['scored']} · 录用 {$counts[$exam.id]['hired']}{else /}共 0 人{/if}</td>
+            <td><div class="notice-row-actions">
+                <a class="btn btn-default btn-sm btn-dialog" data-title="招考详情" data-area='["92%","92%"]' data-shade="0.27" href="{:url('recruitexam.exam/index',['detail_id'=>$exam.id])}">详情</a>
+                {if $exam.visibility !== 'deleted'}<a class="btn btn-default btn-sm" data-notice-edit href="{:url('recruitexam.exam/index',['edit_id'=>$exam.id]+$filters)}#notice-editor">编辑</a>{/if}
+                {if $canViewApplications}<a class="btn btn-default btn-sm btn-addtabs" data-title="报考详情" href="{:url('recruitexam.exam/applications',['exam_id'=>$exam.id])}">报考详情</a>{/if}
+                {if $canWriteBulletins && $exam.visibility !== 'deleted'}<a class="btn btn-default btn-sm btn-dialog" data-title="招考通知" data-area='["92%","92%"]' data-shade="0.27" href="{:url('recruitexam.workflow/bulletins',['exam_id'=>$exam.id])}">招考通知</a>{/if}
+                {if $canImportScores && $exam.visibility !== 'deleted'}<a class="btn btn-default btn-sm btn-dialog" data-title="成绩导入" data-area='["92%","92%"]' data-shade="0.27" href="{:url('recruitexam.workflow/importscores',['exam_id'=>$exam.id])}">成绩导入</a>{/if}
+            </div></td>
+        </tr>
+        {/foreach}
+        {if !$exams->total()}<tr><td colspan="9" class="ops-empty">没有符合条件的公告</td></tr>{/if}
+        </tbody></table></div>
+    </form>
+    <p class="ops-hint">共 {$exams->total()} 条公告</p>{$exams->render()}
+</section>
+</div>
+<script src="/assets/js/backend/recruitexam/notice-list.js?v=20261205i"></script>

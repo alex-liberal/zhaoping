@@ -1,0 +1,68 @@
+<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261205f">
+<style>
+.bulletin-list-header,.bulletin-compose-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.bulletin-list-header h3,.bulletin-compose-header h3{margin:0}
+.bulletin-compose-header{justify-content:space-between}
+#bulletin-compose-dialog{width:min(940px,calc(100% - 32px));max-height:calc(100vh - 32px);padding:22px;border:1px solid #dfe7f0;border-radius:18px;color:#172b49;background:white;overflow:auto;box-shadow:0 22px 60px #132b4b35}
+#bulletin-compose-dialog::backdrop{background:#132b4b45}
+.bulletin-file-tools{margin-top:8px}
+#bulletin-file-names{overflow-wrap:anywhere}
+</style>
+<div class="ops-page">
+<section class="ops-card" id="bulletin-history">
+    <div class="bulletin-list-header">
+        <h3>通知列表</h3>
+        <button type="button" class="btn btn-primary" id="bulletin-compose-open" aria-haspopup="dialog" aria-controls="bulletin-compose-dialog">发布通知</button>
+    </div>
+    {if !$rows->total()}<p class="ops-empty">当前项目暂无通知</p>{/if}
+    {foreach $rows as $row}
+    <div class="bulletin-record">
+        <details>
+            <summary>#{$row.id} · 公告{$row.exam_id} · {$row.title|htmlentities} · {$row.publish_at|date='Y-m-d H:i',###}</summary>
+            <div class="notice-content">{$row.body_html}</div>
+            {if $row.attachments}
+            <ul class="bulletin-attachments">
+                {foreach $row.attachments as $file}
+                <li><a href="{:url('recruitexam.workflow/bulletins',$bulletinFilters+['attachment_id'=>$file.id])}">{$file.name|htmlentities}</a></li>
+                {/foreach}
+            </ul>
+            {/if}
+        </details>
+        <button type="button" class="btn btn-danger btn-sm" data-delete-bulletin="{$row.id|intval}" data-bulletin-title="{$row.title|htmlentities}">删除</button>
+    </div>
+    {/foreach}
+    {$rows->render()}
+</section>
+<dialog id="bulletin-compose-dialog" aria-labelledby="bulletin-compose-title">
+    <div class="bulletin-compose-header">
+        <h3 id="bulletin-compose-title">发布通知</h3>
+        <button type="button" class="btn btn-default" data-close-bulletin-compose>返回列表</button>
+    </div>
+<form method="post" enctype="multipart/form-data">{:token($tokenName)}<div class="fields">{if $project}<p><strong>所属招考</strong>　{$project.title|htmlentities}</p><input type="hidden" name="exam_id" value="{$project.id}">{else /}<label>所属招考<select name="exam_id" class="form-control" required><option value="">请选择招考项目</option>{foreach $exams as $exam}<option value="{$exam.id}" {if $examId==$exam.id}selected{/if}>{$exam.title|htmlentities}</option>{/foreach}</select></label>{/if}<label>通知类别<select name="category" class="form-control">{foreach ['notice'=>'招考通知','change'=>'变更更正','review'=>'资格复审','interview'=>'面试安排','medical'=>'体检考察','publication'=>'拟聘公示'] as $value=>$label}<option value="{$value}">{$label}</option>{/foreach}</select></label><label class="wide">标题<input name="title" class="form-control" maxlength="150" required></label><label>发布时间<input name="publish_at" type="datetime-local" class="form-control" required></label><label>展示截止（可选）<input name="expires_at" type="datetime-local" class="form-control"></label><div class="wide"><label for="bulletin-content">通知正文</label><textarea id="bulletin-content" name="content" class="form-control editor" rows="8" required placeholder="请输入通知正文"></textarea><input type="hidden" name="content_format" value="html">
+<div class="bulletin-file-tools ops-actions">
+    <button type="button" class="btn btn-default" id="bulletin-file-pick">上传附件</button>
+    <button type="button" class="btn btn-default" id="bulletin-file-clear" hidden>清除附件</button>
+    <input type="file" id="bulletin-files" name="bulletin_files[]" accept=".pdf,.docx,.xlsx" multiple hidden>
+    <span id="bulletin-file-names" class="ops-muted" role="status"></span>
+</div>
+<p class="help-block">支持 PDF、DOCX、XLSX，最多 5 个，合计不超过 10 MB，随通知一同发布。</p></div></div><p class="help-block">公开通知不要包含身份证号码、电话、住址、体检明细等私人资料。更正已发布内容时请另发变更通知，保留发布记录。</p><button type="submit" class="btn btn-primary">保存通知</button></form>
+</dialog>
+<script src="/assets/js/backend/recruitexam/bulletin-compose.js?v=20261207a" defer></script>
+{if $rows->total()}
+<dialog id="bulletin-delete-dialog" class="admin-confirm-dialog" aria-labelledby="bulletin-delete-title" aria-describedby="bulletin-delete-warning">
+    <form method="post">
+        {:token($tokenName)}
+        <input type="hidden" name="operation" value="delete">
+        <input type="hidden" name="bulletin_id">
+        <h2 id="bulletin-delete-title">删除发布通知</h2>
+        <p id="bulletin-delete-record" class="admin-confirm-record"></p>
+        <p id="bulletin-delete-warning">该公告一经删除无法恢复，请谨慎操作，非必要情况下请使用更正通知！</p>
+        <footer>
+            <button type="button" class="btn btn-default" id="bulletin-delete-cancel" autofocus>取消删除</button>
+            <button type="submit" class="btn btn-danger" name="confirmation" value="delete">确定删除</button>
+        </footer>
+    </form>
+</dialog>
+<script src="/assets/js/backend/recruitexam/bulletin-delete.js?v=20261205f"></script>
+{/if}
+</div>

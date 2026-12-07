@@ -1,0 +1,118 @@
+<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261205m">
+<link rel="stylesheet" href="/assets/css/rich-content-editor.css?v=20261205g">
+<div class="ops-page">
+<section class="ops-card" id="notice-editor">
+<form method="post" id="notice-form">
+    {if $canConfigure}
+    <div class="notice-toolbar" role="tablist" aria-label="公告与考务">
+        <button type="button" id="tab-announcement" role="tab" aria-controls="announcement" aria-selected="true" class="btn btn-primary">公告编辑</button>
+        <button type="button" id="tab-rules" role="tab" aria-controls="rules" aria-selected="false" tabindex="-1" class="btn btn-default">场次规则与日程</button>
+        <button type="button" id="tab-stages" role="tab" aria-controls="stages" aria-selected="false" tabindex="-1" class="btn btn-default">考务信息</button>
+    </div>
+    {/if}
+    {:token()}
+    <input type="hidden" name="action" value="{if $editId}update{else /}publish{/if}">
+    <input type="hidden" name="exam_id" value="{$editId}">
+    <input type="hidden" name="revision" value="{$form.notice_revision}">
+    <div id="announcement" role="tabpanel" aria-labelledby="tab-announcement">
+    <label class="ops-field notice-heading-field">公告标题<input class="form-control" name="title" value="{$form.title|htmlentities}" placeholder="例如 2026 年公开招聘公告" required maxlength="150"></label>
+    <fieldset class="notice-positions" aria-label="招考岗位">
+        <div class="notice-position-list">
+            {foreach name="form.positions" item="position" key="positionIndex"}
+            <div class="notice-position-row">
+                <label class="notice-position-name"><span class="notice-position-caption">岗位名称</span><input class="form-control" name="positions[]" value="{$position|htmlentities}" aria-label="岗位名称" placeholder="请输入招考岗位名称" required maxlength="150"></label>
+                {if $canConfigure}
+                <label class="notice-position-limit"><span class="notice-position-caption">招聘名额</span><input class="form-control" type="number" name="position_limits[]" aria-label="招聘名额" min="0" max="100000" required value="{$positionLimits[$positionIndex]}"></label>
+                <input type="hidden" name="position_subjects[]" value="{$positionSubjects[$positionIndex]|htmlentities}">
+                <button type="button" class="btn btn-default" data-edit-subjects>考试科目</button>
+                {/if}
+                <button type="button" class="btn btn-default" data-remove-position>移除</button>
+            </div>
+            {/foreach}
+        </div>
+        <div class="ops-actions">
+            <button id="notice-add-position" type="button" class="btn btn-default">＋ 添加岗位</button>
+        </div>
+        <p class="ops-hint">每则公告最多设置 50 个岗位，考生报名时选择其中一项。</p>
+    </fieldset>
+    <div class="ops-grid notice-fields notice-registration-period">
+        <div><label for="notice-opens">报名开始</label><input id="notice-opens" class="form-control notice-datetime" type="datetime-local" name="opens" value="{$form.opens|htmlentities}" required></div>
+        <div><label for="notice-closes">报名截止</label><input id="notice-closes" class="form-control notice-datetime" type="datetime-local" name="closes" value="{$form.closes|htmlentities}" required></div>
+    </div>
+    <p class="ops-hint">报名时间使用北京时间，精确到分钟。</p>
+    <div class="ops-field">
+        {include file='common/rich-content-editor' /}
+        <p class="rich-editor-hint">正文图片支持 JPG、PNG、WebP，单张不超过 5 MB。视频支持 MP4、WebM，单个不超过 20 MB。附件支持 PDF、DOCX、XLSX，单个不超过 10 MB，考生登录后可下载。</p>
+        <div id="notice-documents" class="ops-actions"></div>
+        <input type="hidden" name="documents">
+    </div>
+    <label class="ops-field">报名须知<textarea class="form-control" name="instructions" required rows="3">{$form.instructions|htmlentities}</textarea></label>
+{if !$canConfigure}
+    <div class="ops-grid"><label>笔试时间及地点<textarea class="form-control" name="written" rows="2" required>{$form.written|htmlentities}</textarea></label>
+        <label>面试时间及地点<textarea class="form-control" name="interview" rows="2" required>{$form.interview|htmlentities}</textarea></label></div>
+{/if}
+    </div>
+    {if $canConfigure}
+    <input type="hidden" name="policy_snapshot" value="{$policySnapshot|htmlentities}">
+    <div id="rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
+        <p class="ops-hint">同一项目代码用于限制一人报一个岗位。已有报名的项目不能变更代码或报名费。</p>
+        <div class="fields">
+            {foreach ["project_code"=>"招考项目代码（可选）","organization"=>"招考单位","contact"=>"咨询联系方式","supervision"=>"监督联系方式"] as $field=>$label}
+            <label>{$label}<input class="form-control" name="policy[{$field}]" value="{$policy[$field]|htmlentities}"></label>
+            {/foreach}
+            <label>报名费（元，0 为免费）<input class="form-control" name="policy[fee_yuan]" inputmode="decimal" maxlength="7" required value="{$feeYuan|htmlentities}"></label>
+            {foreach ["pay_closes"=>"缴费截止时间","correction_closes"=>"资料补正截止","ticket_opens"=>"准考证开放时间","ticket_closes"=>"准考证打印截止"] as $field=>$label}
+            <label>{$label}<input type="datetime-local" class="form-control" name="policy[{$field}]" value="{: \addons\recruitexam\library\Notices::dateValue($policy[$field])}"></label>
+            {/foreach}
+        </div>
+    </div>
+    <div id="stages" role="tabpanel" aria-labelledby="tab-stages" hidden>
+    <div class="ops-grid"><label>笔试时间及地点<textarea class="form-control" name="written" rows="2" required>{$form.written|htmlentities}</textarea></label>
+        <label>面试时间及地点<textarea class="form-control" name="interview" rows="2" required>{$form.interview|htmlentities}</textarea></label></div>
+        <div class="fields">
+            {foreach ["written_weight"=>"笔试权重（%）","interview_weight"=>"面试权重（%）","written_max"=>"笔试原始满分","interview_max"=>"面试原始满分"] as $field=>$label}
+            <label>{$label}<input type="number" min="0" required class="form-control" name="policy[{$field}]" value="{$policy[$field]}"></label>
+            {/foreach}
+            {foreach ["exam_ends_at"=>"考试结束时间（可选）","written_publish_at"=>"笔试成绩发布时间","score_publish_at"=>"面试与综合成绩发布时间","appeal_closes"=>"成绩复核申请截止","publication_closes"=>"拟聘公示结束时间"] as $field=>$label}
+            <label>{$label}<input type="datetime-local" class="form-control" name="policy[{$field}]" value="{: \addons\recruitexam\library\Notices::dateValue($policy[$field])}"></label>
+            {/foreach}
+        </div>
+    </div>
+    {/if}
+    <input type="file" id="notice-file-picker" hidden>
+    <p id="notice-upload-status" role="status" class="ops-hint" aria-live="polite"></p>
+    <div class="ops-actions">
+        {if !$editId && $canConfigure}
+        <button type="submit" hidden>保存草稿</button>
+        <button id="notice-publish" class="btn btn-primary" type="submit" name="publish_now" value="1">发布</button>
+        {/if}
+        <button id="notice-save" class="btn {if !$editId && $canConfigure}btn-default{else /}btn-primary{/if}" type="submit">{if $editId}保存修改{else /}保存草稿{/if}</button>
+        {if $editId}<a class="btn btn-default" href="{:url('recruitexam.exam/index',$filters)}#notice-list">取消编辑</a>{/if}
+    </div>
+</form>
+<p id="notice-save-status" class="ops-hint" role="status" aria-live="polite" hidden></p>
+<dialog id="notice-save-dialog" class="notice-save-dialog" aria-labelledby="notice-save-title" aria-describedby="notice-save-message">
+    <h2 id="notice-save-title">保存成功</h2>
+    <p id="notice-save-message">公告与考务设置已保存。</p>
+    <form method="dialog">
+        <footer><button type="submit" class="btn btn-primary" autofocus>确定</button></footer>
+    </form>
+</dialog>
+</section>
+{if $canConfigure}
+<dialog id="position-subject-dialog" class="notice-save-dialog" aria-labelledby="position-subject-title">
+    <form method="dialog">
+        <h2 id="position-subject-title">考试科目</h2>
+        <label class="ops-field" for="position-subject-names">科目名称（每行一门）</label>
+        <textarea class="form-control" id="position-subject-names" rows="6" maxlength="1650" placeholder="例如：公共基础知识"></textarea>
+        <footer class="ops-actions">
+            <button type="submit" value="cancel" class="btn btn-default">取消</button>
+            <button type="submit" value="apply" class="btn btn-primary">确定</button>
+        </footer>
+    </form>
+</dialog>
+{/if}
+</div>
+<script type="application/json" id="notice-assets">{$assetJson}</script>
+<script src="/assets/js/backend/recruitexam/notice-positions.js?v=20261205g"></script>
+<script src="/assets/js/backend/recruitexam/notice-tabs.js?v=20261205g"></script>
