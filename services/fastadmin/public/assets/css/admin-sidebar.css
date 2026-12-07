@@ -14,6 +14,16 @@
 }
 
 #tabs .main-header .logo { border-bottom-color: #e4e9f3; }
+
+#tabs .main-header .logo > .admin-header-banner {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding-block: 4px;
+    object-fit: contain;
+    background: transparent;
+}
+
 #admin-sidebar .user-panel .info { color: var(--admin-sidebar-muted); }
 #admin-sidebar .user-panel .info p { color: var(--admin-sidebar-ink); }
 #tabs #admin-sidebar .sidebar-form { background: #f3f5fb; border-color: #dfe5f0; }
