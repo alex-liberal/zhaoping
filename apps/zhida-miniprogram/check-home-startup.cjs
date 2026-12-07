@@ -1,0 +1,91 @@
+// 启动编译产物，验证页面挂载不会覆盖应用，并检查首页实际请求及导航渲染。
+const assert = require('node:assert/strict');
+const {createRequire} = require('node:module');
+const path = require('node:path');
+
+const load = createRequire(path.resolve(process.argv[2], 'app.js'));
+const cache = new Map();
+const requests = [];
+const loadingErrors = [];
+const originalConsoleError = console.error;
+console.error = (...args) => loadingErrors.push(args.join(' '));
+
+let app;
+let page;
+let appRegistrations = 0;
+global.getApp = () => app;
+global.getCurrentPages = () => [];
+global.App = definition => {
+    appRegistrations++;
+    app = definition;
+};
+global.Page = global.Component = definition => { page = definition; };
+
+const navigation = [{name:'地图找工作',url:'/pages/user/map',type:1,jump_type:1}];
+const responses = new Map([
+    ['xilujob.common/navigation', navigation],
+    ['xilujob.banner/banners/group/index', [{id:1}]],
+    ['xilujob.company/lists', {data:[{id:1}]}],
+    ['xilujob.news/announcement', {data:[{title:'测试招聘公告'}]}],
+    ['xilujob.job/recommend_jobs', {jobs:[{id:1}]}],
+]);
+global.wx = {
+    canIUse: api => api === 'nextTick',
+    nextTick: callback => setTimeout(callback,0),
+    getSystemInfoSync: () => ({platform:'devtools', windowWidth:375, statusBarHeight:44, SDKVersion:'3.18.1'}),
+    getDeviceInfo: () => ({platform:'devtools'}),
+    getAppBaseInfo: () => ({SDKVersion:'3.18.1'}),
+    getWindowInfo: () => ({statusBarHeight:44, windowWidth:375}),
+    getAppAuthorizeSetting: () => ({}),
+    getSystemSetting: () => ({}),
+    getAccountInfoSync: () => ({miniProgram:{appId:'fixture'}}),
+    getMenuButtonBoundingClientRect: () => ({top:45,height:32}),
+    getStorageSync: key => cache.get(key),
+    setStorageSync: (key,value) => cache.set(key,value),
+    setStorage: options => {cache.set(options.key,options.data); options.success?.({});},
+    setNavigationBarColor() {},
+    stopPullDownRefresh() {},
+    showToast() {},
+    request(options) {
+        const endpoint = new URL(options.url).pathname.replace(/^\/api\//,'');
+        requests.push(endpoint);
+        if (responses.has(endpoint)) {
+            const response = {data:{code:1,data:responses.get(endpoint)}};
+            options.success(response);
+            options.complete?.(response);
+        }
+        return {abort() {}};
+    }
+};
+
+async function verify() {
+    load('./app.js');
+    assert.equal(appRegistrations,1);
+    app.onLaunch({});
+    load('./pages/public/index.js');
+    assert.ok(page?.lifetimes?.attached);
+    const context = {
+        route:'pages/public/index', properties:{}, data:{},
+        setData(data){ Object.assign(this.data,data); },
+        selectAllComponents(){ return []; },
+        triggerEvent(){},
+    };
+    Object.assign(context,page.methods);
+    page.lifetimes.attached.call(context);
+    assert.equal(appRegistrations,1,'页面挂载时应继续使用已注册的应用实例');
+    context.onLoad({});
+    await new Promise(resolve => setTimeout(resolve,60));
+    assert.deepEqual(loadingErrors,[]);
+    assert.equal(context.$vm.currentCity.name,'曲靖市');
+    for (const endpoint of responses.keys()) assert.ok(requests.includes(endpoint), endpoint);
+    assert.equal(context.$vm.companies.length,1);
+    assert.equal(context.$vm.jobs.length,1);
+    assert.equal(context.$vm.newsBanners[0].title,'测试招聘公告');
+    assert.equal(context.$vm.navigation[0].name,'招考报名');
+    assert.equal(context.$vm.navigation[0].url,'/pages/recruitexam/index');
+    console.log('通过：启动与挂载仅注册一次应用，首页请求及招考报名入口正常。');
+}
+verify().catch(error => {
+    originalConsoleError(error);
+    process.exitCode = 1;
+});
