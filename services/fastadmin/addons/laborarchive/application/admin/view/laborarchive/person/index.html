@@ -1,0 +1,102 @@
+<link rel="stylesheet" href="__CDN__/assets/css/integration-settings.css?v=3"><style>
+.ops-page{max-width:1280px;margin:0 auto;padding:8px 4px 28px;color:#172b49}
+.ops-page .ops-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:24px 26px;margin-bottom:18px;border-radius:12px;color:#fff;background:linear-gradient(115deg,#132e58,#25599a)}
+.ops-page .ops-hero h2{margin:0 0 6px;font-size:24px;font-weight:700;color:#fff}
+.ops-page .ops-hero p{margin:0;color:#e2edff}
+.ops-page .ops-card{background:#fff;border:1px solid #dfe7f0;border-radius:12px;padding:20px 24px;margin-bottom:16px}
+.ops-page .ops-card h3{font-size:17px;font-weight:700;margin:0 0 14px;color:#172b49}
+.ops-page .ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:14px 18px}
+.ops-page .ops-grid label,.ops-page .ops-field{display:block;margin:0;font-weight:600}
+.ops-page .ops-field{margin:14px 0}
+.ops-page .form-control{margin-top:6px;border:1px solid #cbd7e6;border-radius:7px;min-height:39px;box-shadow:none}
+.ops-page .form-control:focus{border-color:#356bc2;box-shadow:0 0 0 2px #dceaff}
+.ops-page textarea.form-control{min-height:84px;resize:vertical}
+.ops-page .ops-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.ops-page .ops-actions .btn,.ops-page .btn{border-radius:6px}
+.ops-page .ops-actions input[type=number]{width:86px}
+.ops-page .ops-hint{color:#536982;margin:8px 0 0}
+.ops-page .ops-upload{padding:14px;background:#f5f8fc;border:1px dashed #c5d5e7;border-radius:8px}
+.ops-page .ops-upload input[type=file]{max-width:100%;margin:8px 0}
+.ops-page .ops-table{overflow-x:auto;margin-top:12px}
+.ops-page .ops-table th{background:#eef4fb;color:#294564;white-space:nowrap}
+.ops-page .ops-table td{vertical-align:middle}
+.ops-page .ops-empty{padding:16px;text-align:center;color:#536982;background:#f7f9fc;border-radius:8px}
+@media(max-width:600px){.ops-page .ops-card,.ops-page .ops-hero{padding:16px}.ops-page .ops-grid{grid-template-columns:1fr}}
+.ops-page .ops-card{border-radius:22px;padding:26px}.ops-page .form-control{border-radius:13px;min-height:46px;background:#f7f9fc;transition:border-color .18s,box-shadow .18s}.ops-page input[type=date]{padding:10px 14px;color-scheme:light;width:100%;font-variant-numeric:tabular-nums}.ops-page input[type=date]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.65;padding:6px;border-radius:8px}.ops-page input[type=date]:focus{border-color:#007aff;box-shadow:0 0 0 3px #007aff20}.ops-page .btn{border-radius:12px;padding:10px 16px}.ops-upload input[type=file]{width:100%}
+.labor-people-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;padding:16px 18px;background:#f6f8fc;border:1px solid #e5ebf3;border-radius:16px;margin:18px 0}
+#expiry-filter{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0;max-width:100%}
+#expiry-filter label{margin:0;font-size:13px;color:#53647c}
+#expiry-filter select{width:180px;max-width:100%}
+#expiry-filter input{width:90px}
+.labor-people-toolbar .ops-actions{margin:0}
+.labor-people-toolbar .btn{min-height:46px;margin:0}
+.labor-unit-name{display:inline-block;max-width:8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;cursor:help}.labor-unit-tip{position:fixed;z-index:999999;max-width:320px;background:#24364f;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px #172b4930;font-size:13px;line-height:1.6;overflow-wrap:anywhere;pointer-events:none}@media(max-width:480px){.labor-people-toolbar{padding:12px}#expiry-filter label{min-width:0}#expiry-filter select{width:140px}}.is-readonly .archive-edit-only{display:none!important}.ops-page .archive-readonly{display:none}.is-readonly .archive-readonly{display:grid}.archive-readonly>div{padding:14px 16px;background:#f7f9fc;border-radius:12px}.readonly-label{font-size:12px;color:#7b8799}.archive-readonly p{margin:7px 0 0;font-size:15px;font-weight:500;overflow-wrap:anywhere}#archive-attachments p{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid #e3eaf3;border-radius:12px;padding:14px}</style>
+<div class="ops-page {if $draft.id}is-readonly{/if}" data-person="{$draft.id|htmlentities}" data-expiry="{$expiry|htmlentities}">
+<header class="ops-hero"><div><h2>劳务档案</h2><p>维护派遣与外包人员资料，跟踪合同到期，导入薪资与保险构成</p></div>{if $draft.id}<button class="btn btn-default js-maintain" type="button"><i class="fa fa-pencil"></i> 信息维护</button>{/if}</header>
+{if $message}<p class="alert alert-info">{$message|htmlentities}</p>{/if}
+{if !$listOnly}<section class="ops-card"><h3>档案附件</h3><p class="archive-edit-only">上传后自动提取信息，核对并保存人员档案。支持合同 DOC、DOCX、TXT、PDF 和图片；照片支持 JPG、PNG、GIF、BMP、WebP、TIFF，最长边不超过4000像素，文件不超过5MB。</p><div class="ops-grid">
+{foreach ['contract'=>'劳务合同','identity_front'=>'身份证正面','identity_back'=>'身份证反面'] as $kind=>$label}
+<form class="ops-upload js-auto-upload archive-edit-only" method="post" enctype="multipart/form-data">{:token()}<strong>{$label}</strong><input type="hidden" name="action" value="upload"><input type="hidden" name="kind" value="{$kind}"><input type="file" name="source" accept="{if $kind == 'contract'}.doc,.docx,.txt,.pdf,.jpg,.jpeg,.png,.gif,.bmp,.webp,.tif,.tiff{else /}.jpg,.jpeg,.png,.gif,.bmp,.webp,.tif,.tiff{/if}" required><p role="status"></p></form>
+{/foreach}</div><div id="archive-attachments">{foreach $attachments as $attachment}<p>{$attachment.name|htmlentities} <a target="_blank" rel="noopener" href="{:url('laborarchive.person/file',['id'=>$attachment.id,'preview'=>1])}">在线查看</a> · <a href="{:url('laborarchive.person/file',['id'=>$attachment.id])}">下载附件</a></p>{/foreach}</div></section><section class="ops-card" id="archive-editor"><h3>{if $draft.id}人员基本信息{else /}新增人员{/if}</h3>{if $draft.id}<div class="archive-readonly ops-grid">{foreach ['staff_no'=>'人员编号','contract_no'=>'合同编号','name'=>'姓名','category'=>'人员类型','unit'=>'所在单位','phone'=>'手机号码','identity_no'=>'身份证号码','registered_address'=>'户籍地址','current_address'=>'现居住地址','signing_date'=>'签约日期','contract_start'=>'合同开始','contract_end'=>'合同到期'] as $field=>$label}<div><span class="readonly-label">{$label}</span><p>{if $field == 'category'}{if $draft.category == 'dispatch'}劳务派遣{else /}外包{/if}{else /}{$draft[$field]|htmlentities}{/if}</p></div>{/foreach}</div>{/if}<form method="post" id="archive-person-form" class="archive-edit-only">
+    {:token()}<input type="hidden" name="action" value="save"><input type="hidden" name="id" value="{$draft.id|htmlentities}">
+    <div class="ops-grid"><label>人员编号 <input class="form-control" name="staff_no" placeholder="保存后由系统自动生成" maxlength="40" value="{$draft.staff_no|htmlentities}" readonly aria-readonly="true"></label>
+    <label>合同编号 <input class="form-control" name="contract_no" maxlength="100" value="{$draft.contract_no|htmlentities}" placeholder="选填，可从合同自动识别"></label><label>姓名 <input class="form-control" name="name" placeholder="请输入姓名" maxlength="60" value="{$draft.name|htmlentities}" required></label>
+    <label>类型 <select class="form-control" name="category"><option value="dispatch" {if $draft.category == 'dispatch'}selected{/if}>劳务派遣</option><option value="outsourced" {if $draft.category == 'outsourced'}selected{/if}>外包</option></select></label>
+    <label>所在单位 <input class="form-control" name="unit" placeholder="请输入所在单位全称" maxlength="150" value="{$draft.unit|htmlentities}" required></label>
+    <label>联系电话 <input class="form-control" name="phone" type="tel" placeholder="选填" maxlength="30" value="{$draft.phone|htmlentities}"></label>
+    <label>合同开始 <input class="form-control" type="date" name="contract_start" value="{$draft.contract_start|htmlentities}"></label>
+    <label>身份证号码<input class="form-control" name="identity_no" maxlength="18" value="{$draft.identity_no|htmlentities}"></label><label>户籍地址<input class="form-control" name="registered_address" maxlength="255" value="{$draft.registered_address|htmlentities}"></label><label>现居住地址<input class="form-control" name="current_address" maxlength="255" value="{$draft.current_address|htmlentities}"></label><label>签约日期<input class="form-control" name="signing_date" type="date" value="{$draft.signing_date|htmlentities}"></label><label>合同到期 <input class="form-control" type="date" name="contract_end" value="{$draft.contract_end|htmlentities}"></label></div>
+    <div class="ops-actions"><button class="btn btn-primary" type="submit">保存档案</button>
+    {if $draft.id}
+        <a class="btn btn-default" href="{:url('laborarchive.person/index', [IS_DIALOG ? 'dialog' : 'addtabs' => 1])}">新建空白档案</a>
+    {else /}
+        <button class="btn btn-default js-new-archive" type="button">新建空白档案</button>
+    {/if}</div>
+</form>
+</section><section class="ops-card"><h3>薪资与保险构成导入</h3><p><a class="btn btn-default" href="{:url('laborarchive.person/template')}">导入模板下载</a></p>
+<form class="ops-grid archive-edit-only" method="post" enctype="multipart/form-data">
+    {:token()}<label>数据类型 <select class="form-control" name="action"><option value="salary">薪资构成</option><option value="insurance">保险构成</option></select></label>
+    <input type="file" name="source" accept=".csv,.xlsx" required>
+    <button class="btn btn-default" type="submit">导入明细</button>
+</form>
+<p>单工作表，表头依次为「人员编号、月份、项目、金额」。月份示例 2026-11。相同人员、类型、月份及项目以新金额覆盖。</p></section>
+{if $draft.id}
+<section class="ops-card"><h3>人员构成明细（最近 200 条）</h3>
+<div class="ops-table"><table class="table table-striped"><thead><tr><th>月份</th><th>类型</th><th>项目</th><th>金额</th></tr></thead><tbody>
+{foreach name="components" item="entry"}
+<tr><td>{$entry.period|htmlentities}</td><td>{if $entry.kind == 'salary'}薪资{else /}保险{/if}</td><td>{$entry.item|htmlentities}</td><td>{$entry.amount|htmlentities}</td></tr>
+{/foreach}
+</tbody></table></div></section>
+{/if}
+{/if}{if $listOnly}<section class="ops-card"><h3>劳务人员列表</h3>
+<div class="labor-people-toolbar">
+    <form method="get" id="expiry-filter">
+        <label>合同到期
+            <select name="expiry" class="form-control">
+                <option value="">全部</option>
+                <option value="30">未来30天</option>
+                <option value="60">未来60天</option>
+                <option value="90">未来90天</option>
+                <option value="custom">自定义天数</option>
+                <option value="expired">已到期</option>
+            </select>
+        </label>
+        <label class="custom-days">天数<input class="form-control" name="days" type="number" min="1" max="3650" value="{$days}"></label>
+        <button type="submit" class="btn btn-primary">筛选</button>
+    </form>
+    <div class="ops-actions">
+        <button type="submit" class="btn btn-default" form="batch-person-form" formaction="{:url('laborarchive.person/export')}">导出</button>
+        <button type="button" class="btn btn-danger js-delete-persons">删除</button>
+        <span>全选仅选择当前页</span>
+    </div>
+</div>
+<form method="post" id="batch-person-form">{:token()}
+<div class="ops-table"><table class="table table-striped"><thead><tr><th><input type="checkbox" class="js-select-all" aria-label="全选当前页"></th><th>编号</th><th>姓名</th><th>类型</th><th>所在单位</th><th>手机号码</th><th>合同到期</th><th>操作</th></tr></thead><tbody>
+{foreach name="records" item="row"}
+<tr><td><input type="checkbox" name="ids[]" value="{$row.id}" aria-label="选择人员"></td><td>{$row.staff_no|htmlentities}</td><td>{$row.name|htmlentities}</td><td>{if $row.category == 'dispatch'}劳务派遣{else /}外包{/if}</td><td><span class="labor-unit-name" tabindex="0" data-full-name="{$row.unit|htmlentities}">{$row.unit|htmlentities}</span></td><td>{$row.phone|htmlentities}</td><td>{$row.contract_end|htmlentities}
+{if $row.contract_end && $row.contract_end < $today}<span class="label label-danger">已到期</span>{elseif $row.contract_end && $row.contract_end <= $soon}<span class="label label-warning">即将到期</span>{/if}
+</td><td><a class="js-person-detail" title="人员档案详情" href="{:url('laborarchive.person/index',['id'=>$row.id])}">查看与编辑</a></td></tr>
+{/foreach}
+</tbody></table></div>
+</form>{$records->render()}
+</section>{/if}</div>
