@@ -4,7 +4,7 @@
     <hx-navbar :config="miniNavbar">
       <text slot="max" class="mini-title">{{ miniTitle }}</text>
     </hx-navbar>
-    <view v-if="inset" class="mini-links">
+    <view v-if="inset" class="mini-links" :style="{backgroundColor:miniNavbar.backgroundColor[1]}">
       <navigator v-for="item in items" :key="item.key" :class="{'mini-current':active===item.key}"
         :url="'/pages/recruitexam/'+item.key" open-type="redirect">{{ item.label }}</navigator>
     </view>
@@ -130,7 +130,7 @@ export default {
 .exam-mini-header{position:relative;z-index:10;flex:none}
 .mini-inset{margin:-28rpx -28rpx 22rpx}
 .mini-title{font-size:34rpx;font-weight:600;color:#fff}
-.mini-links{display:flex;flex-wrap:wrap;gap:8rpx 24rpx;padding:14rpx 28rpx;background:#193c68;color:#d7e6ff;font-size:25rpx}
+.mini-links{display:flex;flex-wrap:wrap;gap:8rpx 24rpx;padding:14rpx 28rpx;color:#d7e6ff;font-size:25rpx}
 .mini-links navigator{padding:6rpx 0}
 .mini-current{color:#fff;font-weight:600;border-bottom:2rpx solid #b7d5ff}
 /* #endif */

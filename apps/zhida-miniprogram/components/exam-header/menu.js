@@ -1,5 +1,5 @@
 // 首页图标和内页快捷导航共用一份入口，保证名称和目的页一致。
-export const examBarColor = '#193c68';
+export const examBarColor = '#1C42CB';
 
 export default [
   {key: 'index', label: '招考首页'},

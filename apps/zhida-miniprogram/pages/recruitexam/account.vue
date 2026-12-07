@@ -245,13 +245,13 @@ export default {
 .account-row {
   display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px;
   min-height:48px; padding:10px 0; border-top:1px solid #e8edf5;
-  color:#182c49; font-size:15px; overflow-wrap:anywhere;
+  color:var(--exam-blue,#182c49); font-size:15px; overflow-wrap:anywhere;
 }
 .account-label { flex:0 0 88px; color:#506783; font-weight:600; }
 .account-action {
   display:inline-flex; align-items:center; justify-content:center; gap:5px;
   width:auto; min-height:36px; margin:0; padding:0 10px; line-height:1.3;
-  border-radius:8px; background:#eaf3ff; color:#0758a8; font-size:14px; font-weight:650;
+  border-radius:8px; background:#eaf3ff; color:var(--exam-blue,#0758a8); font-size:14px; font-weight:650;
 }
 .account-action::after { border:0; }
 .wechat-action { background:#e6f7ec; color:#117941; }
@@ -259,12 +259,12 @@ export default {
 .verified { color:#176848; }
 .account-overlay {
   position:fixed; inset:0; z-index:1000; box-sizing:border-box; padding:20px;
-  display:flex; align-items:center; justify-content:center; background:rgba(14,31,54,.56);
+  display:flex; align-items:center; justify-content:center; background:rgba(var(--exam-blue-rgb,14,31,54),.56);
 }
 .account-dialog { width:100%; max-width:460px; max-height:calc(100vh - 40px); box-sizing:border-box; overflow:auto; outline:0; }
 .account-dialog-header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
 .account-dialog-header .application-heading { margin:0; }
-.account-close { width:36px; padding:0; background:#edf2f8; color:#344965; font-size:24px; }
+.account-close { width:36px; padding:0; background:#edf2f8; color:var(--exam-blue,#344965); font-size:24px; }
 .account-dialog .account-submit { margin-bottom:0; }
 .account-dialog .account-code-row .application-button { padding:0 10px; font-size:14px; }
 </style>

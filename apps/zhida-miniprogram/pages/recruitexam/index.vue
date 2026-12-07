@@ -175,13 +175,14 @@ export default {
 };
 </script>
 <style scoped>
-.exam-portal{height:100vh;background:#f3f6fc;display:flex;flex-direction:column;color:#16294b}.portal-header{flex-shrink:0;background:linear-gradient(120deg,#102653,#2058d4);padding:34rpx 32rpx;color:#fff}.eyebrow{font-size:24rpx;color:#c7ddff}.portal-title{font-size:46rpx;font-weight:700;margin:8rpx 0}.portal-scroll{flex:1;height:0;min-height:0}.portal-inner{padding:26rpx 28rpx calc(40rpx + env(safe-area-inset-bottom))}.portal-banner{height:300rpx;border-radius:24rpx;overflow:hidden;margin-bottom:24rpx}.portal-banner navigator,.portal-banner image{width:100%;height:300rpx}.banner-title{position:absolute;bottom:0;padding:20rpx;color:#fff;background:rgba(16,38,83,.7);left:0;right:0}.section-title{font-size:34rpx;font-weight:700;margin:32rpx 0 20rpx}.search-row{display:flex;gap:12rpx;align-items:center}.search-row input{flex:1;background:#fff;padding:20rpx;border-radius:16rpx}.search-row button{background:#2058d4;color:#fff}.status-tabs{display:flex;justify-content:space-between;margin:24rpx 0;font-size:24rpx}.status-tabs view{padding:12rpx}.status-tabs .active{background:#2058d4;color:#fff;border-radius:12rpx}.announcement{display:block;background:#fff;border-radius:22rpx;padding:28rpx;margin:18rpx 0;line-height:1.7}.announcement-top{display:flex;justify-content:space-between;font-size:22rpx;color:#73839b}.badge{color:#2058d4;background:#e8f0ff;padding:2rpx 12rpx;border-radius:8rpx}.announcement-title{font-size:32rpx;font-weight:600;margin:14rpx 0}.deadline{color:#73839b;font-size:24rpx;margin-top:12rpx}.empty{padding:48rpx;text-align:center;color:#73839b}.video-card{background:#fff;border-radius:20rpx;overflow:hidden;margin-bottom:22rpx}.video-card video{width:100%}.video-card view{padding:20rpx}.public-link{padding:28rpx;background:#e8f0ff;color:#2058d4;border-radius:16rpx;margin-top:24rpx}
-.exam-wechat-login{display:block;width:100%;height:48px;min-height:48px;line-height:48px;padding:0;box-sizing:border-box;background:linear-gradient(120deg,#2058d4,#287cea);color:#fff;border-radius:16rpx;font-size:28rpx}.exam-auth-state{display:flex;align-items:center;justify-content:space-between;background:#fff;padding:20rpx;border-radius:18rpx;color:#173461}.exam-auth-state button{margin:0}.exam-auth-hint{font-size:24rpx;color:#7a5c24;margin-top:16rpx}</style>
+.exam-portal{height:100vh;background:#f3f6fc;display:flex;flex-direction:column;color:var(--exam-blue,#16294b)}.portal-header{flex-shrink:0;background:linear-gradient(120deg,var(--exam-blue,#102653),var(--exam-blue,#2058d4));padding:34rpx 32rpx;color:#fff}.eyebrow{font-size:24rpx;color:#c7ddff}.portal-title{font-size:46rpx;font-weight:700;margin:8rpx 0}.portal-scroll{flex:1;height:0;min-height:0}.portal-inner{padding:26rpx 28rpx calc(40rpx + env(safe-area-inset-bottom))}.portal-banner{height:300rpx;border-radius:24rpx;overflow:hidden;margin-bottom:24rpx}.portal-banner navigator,.portal-banner image{width:100%;height:300rpx}.banner-title{position:absolute;bottom:0;padding:20rpx;color:#fff;background:rgba(var(--exam-blue-rgb,16,38,83),.7);left:0;right:0}.section-title{font-size:34rpx;font-weight:700;margin:32rpx 0 20rpx}.search-row{display:flex;gap:12rpx;align-items:center}.search-row input{flex:1;background:#fff;padding:20rpx;border-radius:16rpx}.search-row button{background:var(--exam-blue,#2058d4);color:#fff}.status-tabs{display:flex;justify-content:space-between;margin:24rpx 0;font-size:24rpx}.status-tabs view{padding:12rpx}.status-tabs .active{background:var(--exam-blue,#2058d4);color:#fff;border-radius:12rpx}.announcement{display:block;background:#fff;border-radius:22rpx;padding:28rpx;margin:18rpx 0;line-height:1.7}.announcement-top{display:flex;justify-content:space-between;font-size:22rpx;color:#73839b}.badge{color:var(--exam-blue,#2058d4);background:#e8f0ff;padding:2rpx 12rpx;border-radius:8rpx}.announcement-title{font-size:32rpx;font-weight:600;margin:14rpx 0}.deadline{color:#73839b;font-size:24rpx;margin-top:12rpx}.empty{padding:48rpx;text-align:center;color:#73839b}.video-card{background:#fff;border-radius:20rpx;overflow:hidden;margin-bottom:22rpx}.video-card video{width:100%}.video-card view{padding:20rpx}.public-link{padding:28rpx;background:#e8f0ff;color:var(--exam-blue,#2058d4);border-radius:16rpx;margin-top:24rpx}
+.exam-wechat-login{display:block;width:100%;height:48px;min-height:48px;line-height:48px;padding:0;box-sizing:border-box;background:linear-gradient(120deg,var(--exam-blue,#2058d4),#287cea);color:#fff;border-radius:16rpx;font-size:28rpx}.exam-auth-state{display:flex;align-items:center;justify-content:space-between;background:#fff;padding:20rpx;border-radius:18rpx;color:var(--exam-blue,#173461)}.exam-auth-state button{margin:0}.exam-auth-hint{font-size:24rpx;color:#7a5c24;margin-top:16rpx}</style>
 
 
 <style scoped src="./desktop.h5.css"></style>
 <!-- #ifdef MP-WEIXIN -->
 <style scoped src="../../styles/home-shortcuts.css"></style>
+<style scoped src="./theme.css"></style>
 <!-- #endif -->
 <style scoped>
 .announcement{display:flex;flex-direction:column;min-width:0}
@@ -192,9 +193,9 @@ export default {
  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:36px;
  margin:0;padding:5px 16px;border-radius:8px;font-size:14px;font-weight:650;line-height:1.4;white-space:nowrap;
 }
-.announcement-action:focus-visible,.announcement-link:focus-visible{outline:2px solid #2058d4;outline-offset:3px}
-.announcement-action.action-apply{background:#2058d4;color:#fff}
-.announcement-action.action-apply:hover{background:#1846ad}
+.announcement-action:focus-visible,.announcement-link:focus-visible{outline:2px solid var(--exam-blue,#2058d4);outline-offset:3px}
+.announcement-action.action-apply{background:var(--exam-blue,#2058d4);color:#fff}
+.announcement-action.action-apply:hover{background:var(--exam-blue,#1846ad)}
 .announcement-action.action-draft{background:#fff1d6;color:#794600}
 .announcement-action.action-record{background:#e6f5ee;color:#126348}
 .announcement-action.action-record:hover,.announcement-action.action-draft:hover{text-decoration:underline}
@@ -215,9 +216,9 @@ export default {
 .portal-notice-title{color:#151b26;font-size:17px;font-weight:600;overflow-wrap:anywhere}
 .portal-notice:hover .portal-notice-title,.portal-notice:focus-within .portal-notice-title{color:#076df0}
 .portal-notice-preview{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;color:#536278;font-size:14px;line-height:1.55}
-.portal-notice-tag{justify-self:start;padding:3px 7px;border-radius:4px;background:#edf3fc;color:#385572;font-size:13px}
+.portal-notice-tag{justify-self:start;padding:3px 7px;border-radius:4px;background:#edf3fc;color:var(--exam-blue,#385572);font-size:13px}
 .portal-notice-meta{align-content:space-between;justify-items:end;color:#536278;font-size:14px}
-.portal-notice-action{color:#0761c9;white-space:nowrap}
+.portal-notice-action{color:var(--exam-blue,#0761c9);white-space:nowrap}
 .portal-notice-empty{padding:24px 20px;background:#fff;border-radius:10px;color:#536278;font-size:14px}
 /* #ifdef MP-WEIXIN */
 .exam-portal{box-sizing:border-box;padding-bottom:calc(98rpx + env(safe-area-inset-bottom))}
@@ -228,7 +229,7 @@ export default {
   border:1px solid #d4dfef;
   border-radius:12px;
   background:#fff;
-  box-shadow:0 3px 10px rgba(25,60,104,.14);
+  box-shadow:0 3px 10px rgba(var(--exam-blue-rgb,25,60,104),.14);
 }
 .search-row input {
   flex:1 1 0%;
@@ -237,7 +238,7 @@ export default {
   padding:0;
   font-size:15px;
   line-height:normal;
-  color:#16294b;
+  color:var(--exam-blue,#16294b);
 }
 .search-row button {
   display:flex;
@@ -253,7 +254,7 @@ export default {
 }
 .exam-cover{position:relative;display:block;width:100%;height:232rpx;overflow:hidden;border-radius:18rpx;background:#dbe7f5}
 .exam-cover navigator,.exam-cover image{display:block;width:100%;height:100%}
-.exam-cover-caption{position:absolute;bottom:0;left:0;right:0;padding:34rpx 22rpx 22rpx;background:linear-gradient(transparent,rgba(14,37,68,.85));color:white;font-size:28rpx;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exam-cover-caption{position:absolute;bottom:0;left:0;right:0;padding:34rpx 22rpx 22rpx;background:linear-gradient(transparent,rgba(var(--exam-blue-rgb,14,37,68),.85));color:white;font-size:28rpx;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 渐变在横幅内容区对半分色，顶部留白单独着色，与状态栏连成一片。 */
 .exam-cover-band {
   border-top:26rpx solid var(--exam-bar-color);

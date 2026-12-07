@@ -1,0 +1,5 @@
+/* 主色取自参考图中出现次数最多的像素。半透明叠色沿用各控件原来的不透明度。 */
+.exam-page, .exam-portal {
+  --exam-blue-rgb: 28,66,203;
+  --exam-blue: rgb(var(--exam-blue-rgb));
+}

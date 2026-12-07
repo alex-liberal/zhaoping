@@ -33,7 +33,7 @@
             <checkbox-group @change="rulesAccepted = $event.detail.value.includes('accepted')">
                 <label class="apply-rules-consent">
                     <checkbox value="accepted" :checked="rulesAccepted" :disabled="checkingApplication"
-                        color="#2058d4" role="checkbox" tabindex="0" :aria-checked="String(rulesAccepted)"
+                        :color="examPrimaryColor || '#2058d4'" role="checkbox" tabindex="0" :aria-checked="String(rulesAccepted)"
                         aria-label="我已阅读报名须知并遵守报名规则" @keydown.space.prevent="toggleRulesWithKeyboard"/>
                     <text>我已阅读报名须知并遵守报名规则</text>
                 </label>
@@ -127,11 +127,11 @@ export default {
 }
 .apply-rules-overlay {
     position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
-    padding:16px; box-sizing:border-box; background:rgba(14,31,54,.56);
+    padding:16px; box-sizing:border-box; background:rgba(var(--exam-blue-rgb,14,31,54),.56);
 }
 .apply-rules-dialog {
     display:flex; flex-direction:column; width:100%; max-width:600px; max-height:calc(100vh - 32px);
-    border-radius:16px; background:#fff; box-shadow:0 16px 50px rgba(14,31,54,.22);
+    border-radius:16px; background:#fff; box-shadow:0 16px 50px rgba(var(--exam-blue-rgb,14,31,54),.22);
     overflow:hidden; outline:0;
 }
 .apply-rules-heading,.apply-rules-footer {
@@ -141,11 +141,11 @@ export default {
 .apply-rules-heading .title {font-size:20px}
 .apply-rules-close {
     width:36px; height:36px; margin:0; padding:0; line-height:36px; font-size:24px;
-    border-radius:8px; background:#edf2f8; color:#344965;
+    border-radius:8px; background:#edf2f8; color:var(--exam-blue,#344965);
 }
 .apply-rules-copy {
     min-height:0; overflow:auto; overscroll-behavior:contain;
-    padding:18px 20px; color:#243f61; font-size:15px; line-height:1.7;
+    padding:18px 20px; color:var(--exam-blue,#243f61); font-size:15px; line-height:1.7;
     white-space:pre-wrap; overflow-wrap:anywhere;
 }
 .apply-rules-exam {margin-bottom:8px; font-weight:700}
@@ -154,10 +154,10 @@ export default {
 .apply-rules-consent {display:flex; align-items:center; gap:6px; cursor:pointer}
 .apply-rules-consent checkbox {flex:none}
 .apply-rules-consent checkbox:focus {outline:none}
-.apply-rules-consent checkbox:focus-visible {outline:2px solid #2058d4; outline-offset:2px; border-radius:4px}
+.apply-rules-consent checkbox:focus-visible {outline:2px solid var(--exam-blue,#2058d4); outline-offset:2px; border-radius:4px}
 .apply-rules-confirm {
     flex:none; margin:0; min-height:40px; padding:0 16px;
-    font-size:14px; line-height:40px; border-radius:8px; background:#2058d4; color:#fff;
+    font-size:14px; line-height:40px; border-radius:8px; background:var(--exam-blue,#2058d4); color:#fff;
 }
 .apply-rules-confirm[disabled] {background:#e4e9ef; color:#58687e; cursor:not-allowed}
 .detail-apply::after,.apply-rules-confirm::after,.apply-rules-close::after {border:0}

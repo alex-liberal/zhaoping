@@ -89,7 +89,11 @@ async function verify() {
     const appConfig = JSON.parse(readAsset('app.json'));
     const exam = appConfig.subPackages.find(pack => pack.root === 'pages/recruitexam');
     for (const page of exam.pages) {
-        assert.equal(JSON.parse(readAsset(exam.root+'/'+page+'.json')).navigationStyle,'custom',page);
+        const config = JSON.parse(readAsset(exam.root+'/'+page+'.json'));
+        assert.equal(config.navigationStyle,'custom',page);
+        // 微信初次加载、滚动顶栏和页面内容均使用参考图主色，避免内页切换时闪回旧色。
+        assert.equal(config.navigationBarBackgroundColor.toUpperCase(),'#1C42CB',page);
+        assert.match(readAsset(exam.root+'/'+page+'.wxss'),/--exam-blue-rgb:\s*28,\s*66,\s*203\b/,page);
         assert.ok(readAsset(exam.root+'/'+page+'.wxml').includes('<exam-header'),page);
     }
     const header = readAsset('components/exam-header/exam-header.wxml');

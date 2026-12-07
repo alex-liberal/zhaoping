@@ -1,9 +1,20 @@
+// #ifdef MP-WEIXIN
+import {examBarColor} from '../../components/exam-header/menu.js';
+// #endif
 // #ifdef H5
 import {webRequest, webSession, webLogin, webCsrf} from './wechat.h5.js';
 import {desktopExamDevice} from './device.h5.js';
 // #endif
 export default {
-    data() { return {examWebUser: 0, examWebConfigured: null, examDesktop:false,examAccess:false,examAccountName:''}; },
+    data() { return {
+        // 原生复选框和导出画布需要具体色值，使用与顶栏相同的取样色。
+        // #ifdef MP-WEIXIN
+        examPrimaryColor:examBarColor,
+        // #endif
+        // #ifndef MP-WEIXIN
+        examPrimaryColor:'',
+        // #endif
+        examWebUser: 0, examWebConfigured: null, examDesktop:false,examAccess:false,examAccountName:''}; },
     onLoad() { this.updateExamDevice();this.requireExamLogin(); },
     onShow() {
         // #ifdef H5

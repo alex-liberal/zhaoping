@@ -85,7 +85,7 @@
       </view>
       <view class="application-card">
         <checkbox-group @change="accepted = $event.detail.value.includes('accepted')">
-          <label class="application-consent"><checkbox value="accepted" :checked="accepted" color="#007aff"/>我已阅读报名须知并承诺信息真实</label>
+          <label class="application-consent"><checkbox value="accepted" :checked="accepted" :color="examPrimaryColor || '#007aff'"/>我已阅读报名须知并承诺信息真实</label>
         </checkbox-group>
         <view class="application-actions">
           <button class="application-button secondary" :disabled="busy || uploading || !record.can_apply" @tap="saveDraft">保存草稿</button>
@@ -347,10 +347,10 @@ export default {
 .required-mark { color:#a72130; }
 .application-history {
   display:inline-flex; align-items:center; min-height:32px; margin:4px 0 0; padding:0 6px;
-  border:0; background:transparent; color:#145db4; font:inherit; font-size:13px; line-height:1.4;
+  border:0; background:transparent; color:var(--exam-blue,#145db4); font:inherit; font-size:13px; line-height:1.4;
 }
 .application-history::after { border:0; }
-.application-history:focus-visible { outline:2px solid #397cdf; outline-offset:2px; }
+.application-history:focus-visible { outline:2px solid var(--exam-blue,#397cdf); outline-offset:2px; }
 
 /* 将「输入框1」的编辑区外观应用到报名信息的单行字段。 */
 .field-grid .application-field .apply-form-input {
@@ -363,7 +363,7 @@ export default {
   border: 1px solid #ccd9ea;
   border-radius: 12px;
   background: #fff;
-  color: #172b49;
+  color: var(--exam-blue,#172b49);
   font-family: inherit;
   font-size: 16px;
   transition: border-color .16s ease, box-shadow .16s ease;
@@ -371,7 +371,7 @@ export default {
 
 .field-grid .application-field .apply-form-input:focus-within {
   outline: 0;
-  border-color: #397cdf;
+  border-color: var(--exam-blue,#397cdf);
   box-shadow: 0 0 0 2px #e3efff;
 }
 
