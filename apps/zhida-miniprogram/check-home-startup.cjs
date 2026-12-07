@@ -45,7 +45,8 @@ global.wx = {
     getSystemInfoSync() { systemReads++; return {platform:'devtools', screenWidth:375, windowWidth:375, statusBarHeight:44, SDKVersion:'3.18.1'}; },
     getDeviceInfo: () => ({platform:'devtools'}),
     getAppBaseInfo: () => ({SDKVersion:'3.18.1'}),
-    getWindowInfo() { windowReads++; return {statusBarHeight:44, screenWidth:375, windowWidth:375}; },
+    getWindowInfo() { windowReads++; return {statusBarHeight:44, screenWidth:375, windowWidth:375, windowHeight:760}; },
+    getImageInfo({success}) { success({width:900, height:450}); },
     getAppAuthorizeSetting: () => ({}),
     getSystemSetting: () => ({}),
     getAccountInfoSync: () => ({miniProgram:{appId:'fixture'}}),
@@ -304,6 +305,28 @@ async function verify() {
     for (const key of ['rows','now','listRequest','listLoading','$u','bem']) {
         assert.equal(Object.hasOwn(examContext.data,key),false,key);
     }
+    // 已授权号码免短信，更换号码后恢复验证码框；证书在本页打开并可关闭。
+    load('./pages/recruitexam/account.js');
+    const profileContext = {...context, route:'pages/recruitexam/account', data:{}};
+    Object.assign(profileContext, page.methods);
+    page.lifetimes.attached.call(profileContext);
+    const profile = profileContext.$vm;
+    profile.account = {bound:true, phone_number:'13900000007',verified_login_phone:'13900000007',identity_status:'passed'};
+    profile.openDialog('phone',{});
+    assert.ok(profile.knownPhone);
+    profile.mobile = '13900000008';
+    assert.equal(profile.knownPhone,false);
+    profile.closeDialog();
+    assert.equal(profile.dialog,'');
+    assert.ok(profile.photoUrl('certificate',19,true).endsWith('kind=certificate&key=19&thumb=1'));
+    profile.localImage = async () => 'wxfile://test-certificate';
+    await profile.openCertificate({id:19});
+    assert.equal(profile.preview,'wxfile://test-certificate');
+    assert.equal(profile.previewSize.width,'343px');
+    profile.closePreview();
+    assert.equal(profile.preview,'');
+    const accountTemplate = readAsset(exam.root+'/account.wxml');
+    for (const text of ['修改号码','已验证','preview-backdrop','preview-close','户籍地址','个人证书']) assert.ok(accountTemplate.includes(text),text);
     assert.deepEqual(loadingErrors,[]);
     console.log('通过：启动与挂载仅注册一次应用，首页请求及招考报名入口正常。');
 }

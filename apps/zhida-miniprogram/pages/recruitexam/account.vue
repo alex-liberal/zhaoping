@@ -1,5 +1,5 @@
 <template>
-  <view v-if="examAccess" class="exam-page application-page" :class="{'exam-desktop': examDesktop}">
+  <view v-if="examAccess" class="exam-page application-page candidate-account" :class="{'exam-desktop': examDesktop}">
     <exam-header :desktop="examDesktop" :account-name="examAccountName" @logout="examWechatLogout" inset active="account"/>
     <view class="application-shell account-shell" :inert="dialog ? '' : null">
       <view class="application-card">
@@ -7,26 +7,47 @@
         <view class="application-heading">个人信息</view>
         <!-- #endif -->
         <template v-if="account">
+          <button class="portrait" :disabled="busy" @tap="choosePhoto('portrait')" aria-label="上传或更换证件照">
+            <image v-if="portraitSrc" :src="portraitSrc" mode="aspectFill"/>
+            <text v-else>＋</text>
+            <text class="portrait-caption">{{ account.portrait ? '更换证件照' : '上传证件照' }}</text>
+          </button>
           <view class="account-row">
             <text class="account-label">姓名</text>
-            <text>{{ account.name || '未填写' }}</text>
+            <view class="identity-line"><text>{{ account.name || '未填写' }}</text><text v-if="account.gender">{{ account.gender }}</text><text v-if="account.ethnicity">{{ account.ethnicity }}</text></view>
           </view>
           <view class="account-row">
             <text class="account-label">年龄</text>
-            <text>{{ account.age == null ? '未填写' : account.age + ' 岁' }}</text>
+            <text>{{ account.age == null ? '—' : account.age + ' 岁' }}</text>
+          </view>
+          <view class="account-row">
+            <text class="account-label">户籍地址</text>
+            <text class="account-value">{{ account.registered_address || '—' }}</text>
+            <button v-if="account.identity_status === 'passed' && (!account.registered_address || !account.ethnicity)" class="account-action" :disabled="busy" @tap="choosePhoto('identity_card')">读取身份证</button>
+          </view>
+          <view class="account-row certificate-row">
+            <view class="certificate-heading"><text class="account-label">个人证书</text><button class="account-action" :disabled="busy" @tap="choosePhoto('certificate')">上传证书</button></view>
+            <view v-if="certificates.length" class="certificate-grid">
+              <view v-for="item in certificates" :key="item.id" class="certificate">
+                <button class="certificate-image" :aria-label="'查看'+item.name" @tap="openCertificate(item)">
+                  <image v-if="item.src" :src="item.src" mode="aspectFill"/><text v-else>{{ item.name }}</text>
+                </button>
+                <button class="account-action" :disabled="busy" @tap="removeCertificate(item)">删除</button>
+              </view>
+            </view>
           </view>
           <view class="account-row">
             <text class="account-label">电话号码</text>
             <text>{{ account.phone_number || account.phone_mask || '未填写' }}</text>
             <text v-if="account.bound" class="account-status verified">已验证</text>
-            <button v-else class="account-action phone-action" @tap="openDialog('phone', $event)">号码验证</button>
+            <button class="account-action phone-action" @tap="openDialog('phone', $event)">修改号码</button>
           </view>
           <view class="account-row">
             <text class="account-label">微信</text>
             <text>{{ account.wechat_bound ? (account.wechat_name || '已绑定微信') : '未绑定微信' }}</text>
             <button v-if="!account.wechat_bound" class="account-action wechat-action" :disabled="wechatBusy"
               @tap="bindWechat">
-              <u-icon name="weixin-fill" size="19" color="#117941"/>
+              <u-icon name="weixin-fill" size="19" color="#303030"/>
               <text>绑定微信</text>
             </button>
           </view>
@@ -43,11 +64,16 @@
       </view>
     </view>
 
+    <view v-if="preview" class="account-overlay certificate-preview" role="dialog" aria-label="证书预览" @keydown.esc="closePreview">
+      <view class="preview-backdrop" @tap="closePreview"></view>
+      <image :src="preview" mode="aspectFit" class="preview-photo" :style="previewSize"/>
+      <button class="preview-close" aria-label="关闭证书预览" @tap.stop="closePreview">×</button>
+    </view>
     <view v-if="dialog" class="account-overlay" @tap.self="closeDialog" @keydown="onDialogKey">
       <view ref="dialogPanel" class="application-card account-dialog" role="dialog" aria-modal="true"
         aria-labelledby="account-dialog-title" tabindex="-1">
         <view class="account-dialog-header">
-          <view id="account-dialog-title" class="application-heading">{{ dialog === 'identity' ? '实名认证' : '号码验证' }}</view>
+          <view id="account-dialog-title" class="application-heading">{{ dialog === 'identity' ? '实名认证' : '修改号码' }}</view>
           <button class="account-action account-close" aria-label="关闭窗口" @tap="closeDialog">×</button>
         </view>
         <template v-if="dialog === 'identity'">
@@ -63,23 +89,24 @@
               <label for="identity-number">身份证号码</label>
               <input id="identity-number" v-model="identityNumber" :disabled="identityBusy" maxlength="18" placeholder="请输入 18 位身份证号码"/>
             </view>
+            <button class="account-action" :disabled="identityBusy" @tap="choosePhoto('card_draft')">{{ cardFile ? '已选身份证人像面 · 重选' : '选择身份证人像面（选填）' }}</button>
             <button class="application-button primary account-submit" :disabled="identityBusy" @tap="submitIdentity">提交实名认证</button>
           </template>
         </template>
         <template v-else>
-          <view class="application-hint">验证本人手机号，即可查看该号码下已关联的招考记录。</view>
+          <view class="application-hint">仅修改招考联系电话。新号码通过短信验证后生效，登录号码保持原样。</view>
           <view class="application-field account-field">
             <label for="account-mobile">中国大陆手机号</label>
             <input id="account-mobile" v-model="mobile" :disabled="busy" type="number" maxlength="11" placeholder="请输入本人手机号"/>
           </view>
-          <view class="application-field account-field">
+          <view v-if="!knownPhone" class="application-field account-field">
             <label for="account-code">短信验证码</label>
             <view class="account-code-row">
               <input id="account-code" v-model="code" :disabled="busy" type="number" maxlength="8" placeholder="请输入验证码"/>
               <button class="application-button secondary" :disabled="busy || seconds > 0" @tap="send">{{ seconds > 0 ? seconds + ' 秒后重发' : '发送验证码' }}</button>
             </view>
           </view>
-          <button class="application-button primary account-submit" :disabled="busy" @tap="bind">验证并关联招考资料</button>
+          <button class="application-button primary account-submit" :disabled="busy" @tap="bind">保存联系电话</button>
         </template>
       </view>
     </view>
@@ -96,13 +123,16 @@ export default {
   mixins: [exam],
   data() {
     return {
-      account: null, loadFailed: false, dialog: '', identityName: '', identityNumber: '',
+      account: null, certificates: [], portraitSrc: '', cardFile: '', preview: '', previewSize: {}, loadFailed: false, dialog: '', identityName: '', identityNumber: '',
       identityBusy: false, wechatBusy: false, mobile: '', code: '', seconds: 0, busy: false, timer: null
     };
   },
   computed: {
+    knownPhone() {
+      return Boolean(this.account && this.mobile && ((this.account.bound && this.mobile === this.account.phone_number) || this.mobile === this.account.verified_login_phone));
+    },
     identityLabel() {
-      return {passed: '已认证', checked: '审核中', failed: '重新认证'}[this.account.identity_status] || '去认证';
+      return {passed: '已认证', checked: '审核中', failed: '重新认证'}[this.account && this.account.identity_status] || '去认证';
     }
   },
   onLoad(query) {
@@ -112,17 +142,135 @@ export default {
     }
   },
   onShow() { this.load(); },
-  onUnload() { if (this.timer) clearInterval(this.timer); },
+  onUnload() { this.closePreview(); this.photoGeneration = (this.photoGeneration || 0) + 1; if (this.timer) clearInterval(this.timer); },
   methods: {
     load() {
+      // 返回本页时若已切换登录账号，先清除上一次登录的私有照片。
+      // #ifdef MP-WEIXIN
+      const token = (this.$core.getCache('userinfo') || {}).token || '';
+      if (token !== this.profileSession) {
+        this.profileSession = token;
+        this.resetProfile();
+      }
+      // #endif
       this.loadFailed = false;
-      this.call('account', {}, data => { this.account = data; }, 'get', () => { this.loadFailed = true; });
+      const revision = this.photoGeneration = (this.photoGeneration || 0) + 1;
+      this.call('personal_profile', {}, data => {
+        if (revision !== this.photoGeneration) return;
+        const {name, gender, age, ethnicity, registered_address, portrait, phone_number, phone_mask, bound,
+          verified_login_phone, identity_status, real_name, wechat_bound, wechat_name, wechat_available} = data;
+        this.account = {name, gender, age, ethnicity, registered_address, portrait, phone_number, phone_mask, bound,
+          verified_login_phone, identity_status, real_name, wechat_bound, wechat_name, wechat_available};
+        this.loadImages(data, revision);
+      }, 'get', () => {
+        if (revision !== this.photoGeneration) return;
+        this.resetProfile();
+        this.loadFailed = true;
+      });
+    },
+    resetProfile() {
+      this.account = null;
+      this.certificates = [];
+      this.portraitSrc = '';
+      this.loadedPortrait = '';
+      this.dialog = '';
+      this.code = this.cardFile = this.identityNumber = this.mobile = '';
+      this.closePreview();
+    },
+    photoUrl(kind, key, thumb) {
+      const base = getApp({allowDefault:true}).globalData.apiBaseUri.replace(/\/$/, '') + '/recruitexam.exam/personal_photo';
+      return base + (base.includes('?') ? '&' : '?') + 'kind=' + kind + '&key=' + encodeURIComponent(key) + (thumb ? '&thumb=1' : '');
+    },
+    async localImage(kind, key, thumb = false) {
+      const url = this.photoUrl(kind, key, thumb);
+      // #ifdef H5
+      return url;
+      // #endif
+      // #ifdef MP-WEIXIN
+      const header = await this.materialHeaders();
+      return new Promise((resolve, reject) => uni.downloadFile({url, header,
+        success: result => result.statusCode === 200 ? resolve(result.tempFilePath) : reject(new Error('照片加载失败')),
+        fail: () => reject(new Error('照片加载失败，请重试'))
+      }));
+      // #endif
+    },
+    async loadImages(data, revision) {
+      // 列表只拿缩略图；原图在点开预览时读取。弹回页面的旧请求不能覆盖新照片。
+      const old = this.certificates;
+      this.certificates = (data.certificates || []).map(item => ({
+        id:item.id, name:item.name, src:(old.find(row => row.id === item.id) || {}).src || ''
+      }));
+      try {
+        if (data.portrait !== this.loadedPortrait) {
+          const src = data.portrait ? await this.localImage('portrait', data.portrait) : '';
+          if (revision !== this.photoGeneration) return;
+          this.portraitSrc = src;
+          this.loadedPortrait = data.portrait;
+        }
+      } catch (_) { if (revision === this.photoGeneration) this.portraitSrc = ''; }
+      const rows = this.certificates.filter(row => !row.src);
+      for (let i = 0; i < rows.length && revision === this.photoGeneration; i += 3) {
+        await Promise.all(rows.slice(i,i+3).map(async row => {
+          try {
+            const src = await this.localImage('certificate',row.id,true);
+            if (revision === this.photoGeneration) row.src = src;
+          } catch (_) { /* 缩略图读取失败时仍可通过名称打开原图。 */ }
+        }));
+      }
+    },
+    async openCertificate(item) {
+      const revision = this.previewRevision = (this.previewRevision || 0) + 1;
+      try {
+        const url = await this.localImage('certificate', item.id);
+        const image = await new Promise((resolve,reject) => uni.getImageInfo({src:url,success:resolve,fail:reject}));
+        if (revision !== this.previewRevision) return;
+        const screen = typeof uni.getWindowInfo === 'function' ? uni.getWindowInfo() : uni.getSystemInfoSync();
+        const scale = Math.min((screen.windowWidth-32)/image.width, (screen.windowHeight-100)/image.height);
+        this.previewSize = {width:Math.round(scale*image.width)+'px',height:Math.round(scale*image.height)+'px'};
+        this.preview = url;
+      } catch (_) { uni.showToast({title:'照片加载失败，请重试',icon:'none'}); }
+    },
+    closePreview() { this.previewRevision = (this.previewRevision || 0) + 1; this.preview = ''; },
+    choosePhoto(kind) {
+      if (this.busy || this.identityBusy) return;
+      uni.chooseImage({count:1, sizeType: ['compressed'], success: async result => {
+        const path = result.tempFilePaths[0];
+        if (!path) return;
+        if (kind === 'card_draft') { this.cardFile = path; return; }
+        this.busy = true;
+        try {
+          await this.uploadPhoto(kind, path);
+          this.load();
+          uni.showToast({title:kind === 'identity_card' ? '证载资料已更新' : '上传成功'});
+        } catch (error) { uni.showToast({title:error.message,icon:'none'}); }
+        finally { this.busy = false; }
+      }});
+    },
+    async uploadPhoto(kind, filePath, fields = {}) {
+      const header = await this.materialHeaders();
+      const url = getApp({allowDefault:true}).globalData.apiBaseUri.replace(/\/$/, '') + '/recruitexam.exam/personal_profile';
+      return new Promise((resolve,reject) => uni.uploadFile({url,filePath,name:'file',header,withCredentials:true,
+        formData:{operation:kind,...fields}, success: result => {
+          try {
+            const body = JSON.parse(result.data);
+            if (Number(body.code) !== 1) throw new Error(body.msg || '上传失败');
+            resolve();
+          } catch (error) { reject(new Error(error instanceof SyntaxError ? '服务暂不可用，请稍后重试' : error.message)); }
+        }, fail: () => reject(new Error('上传失败，请检查网络'))
+      }));
+    },
+    removeCertificate(item) {
+      uni.showModal({title:'删除证书',content:'将从个人证书库及已引用它的简历中移除这张证书。',confirmText:'删除',success:r => {
+        if (!r.confirm || this.busy) return;
+        this.busy = true;
+        this.call('personal_profile',{operation:'remove_certificate',id:item.id},() => {
+          this.busy = false; this.load();
+        },'post',() => { this.busy = false; });
+      }});
     },
     openDialog(kind, event) {
       if (kind === 'identity') this.identityName = '';
-      if (kind === 'phone' && !this.mobile && /^1[3-9]\d{9}$/.test(this.account.phone_number || '')) {
-        this.mobile = this.account.phone_number;
-      }
+      if (kind === 'phone') this.mobile = /^1[3-9]\d{9}$/.test(this.account.phone_number || '') ? this.account.phone_number : '';
       this.dialog = kind;
       // #ifdef H5
       this.dialogTrigger = event.currentTarget;
@@ -137,6 +285,7 @@ export default {
       if (this.busy || this.identityBusy) return;
       this.dialog = '';
       this.identityNumber = '';
+      this.cardFile = '';
       this.code = '';
       // #ifdef H5
       this.$nextTick(() => { if (this.dialogTrigger && this.dialogTrigger.isConnected) this.dialogTrigger.focus(); });
@@ -173,13 +322,19 @@ export default {
         return;
       }
       this.identityBusy = true;
-      this.call('account', {operation: 'identity', name, number}, () => {
+      const done = () => {
         this.identityBusy = false;
         this.account.identity_status = 'checked';
         this.closeDialog();
         this.load();
         uni.showToast({title: '已提交，等待审核', icon: 'none'});
-      }, 'post', () => { this.identityBusy = false; });
+      };
+      if (this.cardFile) {
+        this.uploadPhoto('submit_with_card', this.cardFile, {name, number}).then(done).catch(error => {
+          this.identityBusy = false;
+          uni.showToast({title:error.message, icon:'none'});
+        });
+      } else this.call('account', {operation:'identity',name,number}, done, 'post', () => { this.identityBusy = false; });
     },
     async bindWechat() {
       // #ifdef H5
@@ -210,7 +365,7 @@ export default {
         return;
       }
       this.busy = true;
-      this.call('account', {operation: 'send', mobile: this.mobile}, () => {
+      this.call('personal_profile', {operation: 'send_contact', mobile: this.mobile}, () => {
         this.busy = false;
         this.seconds = 60;
         this.timer = setInterval(() => {
@@ -224,16 +379,16 @@ export default {
     },
     bind() {
       if (this.busy) return;
-      if (!/^1[3-9]\d{9}$/.test(this.mobile) || !/^\d{4,8}$/.test(this.code)) {
+      if (!/^1[3-9]\d{9}$/.test(this.mobile) || (!this.knownPhone && !/^\d{4,8}$/.test(this.code))) {
         uni.showToast({title: '请检查手机号和验证码', icon: 'none'});
         return;
       }
       this.busy = true;
-      this.call('account', {operation: 'bind', mobile: this.mobile, code: this.code}, () => {
+      this.call('personal_profile', {operation: 'save_contact', mobile: this.mobile, code: this.code}, () => {
         this.busy = false;
         this.closeDialog();
         this.load();
-        uni.showToast({title: '手机号验证成功'});
+        uni.showToast({title: '联系电话已保存'});
       }, 'post', () => { this.busy = false; });
     }
   }
@@ -269,6 +424,26 @@ export default {
 .account-close { width:36px; padding:0; background:#edf2f8; color:var(--exam-blue,#344965); font-size:24px; }
 .account-dialog .account-submit { margin-bottom:0; }
 .account-dialog .account-code-row .application-button { padding:0 10px; font-size:14px; }
+.candidate-account,.candidate-account .application-heading,.account-label {color:#161616}
+.account-row,.account-value,.identity-line,.account-dialog,.account-dialog .application-hint,.account-dialog .upload-notice,.candidate-account .application-hint {color:#383838}
+.account-label {color:#171717}
+.account-action,.account-status,.wechat-action,.account-dialog .application-button {color:#282828;background:#f1f2f4}
+.candidate-account .account-dialog .application-field label {color:#171717}
+.candidate-account .account-dialog .application-field input {color:#383838}
+.candidate-account .account-dialog .account-submit {color:#171717;background:#e5e7ea}
+.account-value,.identity-line {flex:1;min-width:0}
+.identity-line,.certificate-heading {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.portrait {display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;width:84px;height:108px;padding:0;margin:0 0 16px;background:#f1f2f4;color:#333;font-size:25px;border-radius:8px;overflow:hidden}
+.portrait image,.certificate-image image {width:100%;height:100%;display:block}
+.portrait-caption {position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.9);font-size:12px;line-height:26px;color:#222}
+.certificate-row {display:block}
+.certificate-grid {display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.certificate {display:flex;align-items:center;flex-direction:column;gap:4px}
+.certificate-image {padding:0;margin:0;width:82px;height:66px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;color:#333;background:#f2f2f2}
+.certificate-preview {z-index:2000;padding:0;background:rgba(0,0,0,.83)}
+.preview-backdrop {position:absolute;inset:0}
+.preview-photo {position:relative;max-width:95%;max-height:88%}
+.preview-close {position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;background:white;color:#151515;padding:0;font-size:32px;line-height:46px;box-shadow:0 2px 8px #0005}
 </style>
 
 <!-- #ifdef H5 -->

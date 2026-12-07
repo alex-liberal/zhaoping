@@ -88,7 +88,7 @@ trait CandidateActions
    Db::name('user')->where('id',$this->auth->id)->lock(true)->find();
    $current=Db::name('recruitexam_exam')->where('id',$exam['id'])->lock(true)->find();
    $policy=Workflow::policy($exam['id']);if($policy['cancelled'])throw new \RuntimeException('该场次已取消报名');
-   if($policy['configured']&&!Identity::matches($this->auth->id,$profile['phone']))throw new \RuntimeException('请先在招考账号页面验证联系电话，跨端可绑定同一手机号查询报名');
+   if($policy['configured']&&!PersonalProfile::acceptsPhone($this->auth->id,$profile['phone'],(int)$this->auth->login_id))throw new \RuntimeException('请先在个人信息页验证本次报名的联系电话');
    $owner=['exam_id'=>$exam['id'],'user_id'=>(int)$this->auth->id];
    $existing=Db::name('recruitexam_exam_apply')->where($owner)->lock(true)->find();
    if($existing){
@@ -203,6 +203,66 @@ trait CandidateActions
  {
   try{$result=Fee::query($this->request->get('id/d'),$this->auth->id);}catch(\RuntimeException|\InvalidArgumentException$e){$this->error($e->getMessage());}
   $this->success('',$result);
+ }
+ /** 当前账号的招考资料。原 account 接口继续服务已有网页和已发布版本。 */
+ public function personal_profile()
+ {
+    $uid = (int)$this->auth->id;
+    header('Cache-Control: private, no-store');
+    if ($this->request->isGet()) {
+        $this->success('', CandidateProfile::overview($uid, (int)$this->auth->login_id, true));
+    }
+    if (!$this->request->isPost()) $this->error('请求方式不正确');
+    try {
+        $operation = $this->request->post('operation/s', '');
+        switch ($operation) {
+            case 'send_contact':
+            case 'save_contact':
+                PersonalProfile::contact($uid, $this->request->post('mobile/s',''), $this->request->post('code/s',''), $operation === 'send_contact', (int)$this->auth->login_id);
+                break;
+            case 'portrait':
+                PersonalProfile::portrait($uid, $this->request->file('file'));
+                break;
+            case 'certificate':
+                \app\common\library\xilujob\ResumeCertificate::upload($uid, $this->request->post('name/s','个人证书'), $this->request->file('file'));
+                break;
+            case 'remove_certificate':
+                \app\common\library\xilujob\ResumeCertificate::remove($uid, $this->request->post('id/d',0));
+                break;
+            case 'identity_card':
+                $stored = Db::name('xilujob_task_auth')->where('user_id',$uid)->order('id desc')->find();
+                if (!$stored || $stored['status'] !== 'passed') throw new \InvalidArgumentException('请先完成实名认证');
+                $fields = PersonalProfile::readCard($this->request->file('file'), $stored['username'], $stored['idcard']);
+                PersonalProfile::storeCard($uid, $stored['username'], $stored['idcard'], $fields);
+                break;
+            case 'submit_with_card':
+                $name = trim($this->request->post('name/s',''));
+                $number = strtoupper(trim($this->request->post('number/s','')));
+                $fields = PersonalProfile::readCard($this->request->file('file'), $name, $number);
+                Db::transaction(function () use ($uid,$name,$number,$fields) {
+                    CandidateProfile::submit($uid, $name, $number);
+                    PersonalProfile::storeCard($uid, $name, $number, $fields);
+                });
+                break;
+            default:
+                throw new \InvalidArgumentException('无效操作');
+        }
+    } catch (\InvalidArgumentException | \RuntimeException $e) {
+        if ($e instanceof \think\exception\PDOException || $e instanceof \PDOException) $this->error('资料暂未保存，请稍后重试');
+        $this->error($e->getMessage());
+    }
+    $this->success('操作成功');
+ }
+
+ /** 只接受会话所属用户的照片索引，图片内容不写入公共缓存。 */
+ public function personal_photo()
+ {
+    if (!$this->request->isGet()) $this->error('请求方式不正确');
+    try {
+        return PersonalProfile::photo((int)$this->auth->id, $this->request->get('kind/s',''), $this->request->get('key/s',''), $this->request->get('thumb/d',0) === 1);
+    } catch (\InvalidArgumentException | \RuntimeException $e) {
+        return json(['code'=>404, 'msg'=>'本人照片暂不可用'], 404, ['Cache-Control'=>'private, no-store']);
+    }
  }
  public function account()
  {
