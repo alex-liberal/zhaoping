@@ -5,6 +5,8 @@
     const sidebar = document.getElementById('admin-sidebar');
     const menu = sidebar?.querySelector('.sidebar-menu');
     if (!menu) return;
+    const panes = document.querySelector('.wrapper > .tab-addtabs');
+    const header = document.getElementById('header');
 
     const desktop = matchMedia('(min-width: 768px)');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -39,19 +41,12 @@
     flyout.hidden = true;
     body.append(flyout);
 
-    const announcement = document.createElement('span');
-    announcement.className = 'sr-only';
-    announcement.setAttribute('aria-live', 'polite');
-    sidebar.append(announcement);
-
     let expandedWidth = 264;
     let current = null;
     let anchor = null;
     let resize = null;
-    let sort = null;
     let frame = 0;
     let trackUntil = 0;
-    const animations = new WeakMap();
     const animatedMenus = new WeakMap();
 
     function setWidth(width) {
@@ -60,30 +55,23 @@
         resizeHandle.setAttribute('aria-valuenow', expandedWidth);
     }
 
-    function decorate() {
-        for (const link of menu.querySelectorAll('li > a')) {
-            const item = link.parentElement;
-            if (!link.hasAttribute('title')) link.title = nameOf(link);
-            if (item.querySelector(':scope > .admin-sidebar-grip')) continue;
-            const grip = document.createElement('button');
-            grip.type = 'button';
-            grip.className = 'admin-sidebar-grip';
-            grip.title = '拖动排序，也可按上下方向键';
-            grip.setAttribute('aria-label', '调整' + nameOf(link) + '的顺序');
-            item.append(grip);
-        }
+    function selectedLink() {
+        // 溢出标签的下拉容器也会标为 active。优先以实际显示的内容页为准，
+        // 回退时只读单个标签，避免误取下拉中的第一条菜单。
+        const pane = panes?.querySelector(':scope > [role="tabpanel"].active[id^="con_"]');
+        const tab = header?.querySelector('.nav-addtabs li[role="presentation"].active > a[node-id]');
+        const tabId = pane ? pane.id.slice(4) : tab?.getAttribute('node-id');
+        const links = Array.from(menu.querySelectorAll('li.active > a')).filter(link => !link.closest('li.hidden'));
+        return (tabId && Array.from(menu.querySelectorAll('a[addtabs]'))
+            .find(link => link.getAttribute('addtabs') === tabId && !link.closest('li.hidden')))
+            || links.findLast(link => !childrenOf(link.parentElement)) || links.at(-1);
     }
 
     function positionIndicator() {
-        // 从 FastAdmin 已选标签与菜单读取状态，使原有搜索、刷新和跨页导航都能更新高亮。
-        const tabId = document.querySelector('.nav-addtabs li.active [node-id]')?.getAttribute('node-id');
-        const links = Array.from(menu.querySelectorAll('li.active > a'));
-        const tabLink = tabId && Array.from(menu.querySelectorAll('a[addtabs]'))
-            .find(link => link.getAttribute('addtabs') === tabId && !link.closest('li.hidden'));
-        const selected = tabLink || links.findLast(link => !childrenOf(link.parentElement)) || links.at(-1);
-        let visible = selected;
+        let visible = selectedLink();
         while (visible && !visible.getClientRects().length) {
-            visible = visible.parentElement.parentElement.parentElement.closest('li')?.querySelector(':scope > a');
+            const parentGroup = visible.parentElement.parentElement.closest('li');
+            visible = parentGroup ? linkOf(parentGroup) : null;
         }
         if (current !== visible) {
             current?.classList.remove('admin-sidebar-current');
@@ -163,7 +151,7 @@
         if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
     }
 
-    function makeFlyoutList(source) {
+    function makeFlyoutList(source, selected) {
         const list = document.createElement('ul');
         for (const item of itemsOf(source)) {
             const link = linkOf(item);
@@ -180,8 +168,8 @@
             row.append(button);
             list.append(row);
             if (submenu) {
-                const children = makeFlyoutList(submenu);
-                children.hidden = !item.classList.contains('active');
+                const children = makeFlyoutList(submenu, selected);
+                children.hidden = !item.contains(selected);
                 button.setAttribute('aria-expanded', String(!children.hidden));
                 row.append(children);
                 button.addEventListener('click', () => {
@@ -190,7 +178,7 @@
                     positionFlyout();
                 });
             } else {
-                if (item.classList.contains('active')) button.setAttribute('aria-current', 'page');
+                if (link === selected) button.setAttribute('aria-current', 'page');
                 button.addEventListener('click', () => {
                     closeFlyout(true);
                     // 使用原入口，交由现有权限、标签页和未保存提醒处理。
@@ -206,127 +194,15 @@
         anchor = link;
         const title = document.createElement('h2');
         title.textContent = nameOf(link);
-        flyout.replaceChildren(title, makeFlyoutList(childrenOf(link.parentElement)));
+        flyout.replaceChildren(title, makeFlyoutList(childrenOf(link.parentElement), selectedLink()));
         flyout.hidden = false;
         link.setAttribute('aria-expanded', 'true');
         positionFlyout();
         flyout.querySelector('button')?.focus({ preventScroll: true });
     }
 
-    function animateReorder(list, moved, change) {
-        const siblings = itemsOf(list).filter(item => item !== moved);
-        const before = siblings.map(item => item.getBoundingClientRect().top);
-        siblings.forEach(item => animations.get(item)?.cancel());
-        change();
-        if (!reducedMotion.matches) {
-            siblings.forEach((item, index) => {
-                const distance = before[index] - item.getBoundingClientRect().top;
-                if (Math.abs(distance) < 1) return;
-                animations.set(item, item.animate([{ transform: `translateY(${distance}px)` }, { transform: 'none' }],
-                    { duration: 210, easing: 'cubic-bezier(.22,.8,.28,1)' }));
-            });
-        }
-        schedule(true);
-    }
-
-    function reorderAt(y) {
-        const { item, list, offsetY, ghost } = sort;
-        const center = y - offsetY + ghost.offsetHeight / 2;
-        const siblings = itemsOf(list);
-        const index = siblings.indexOf(item);
-        const listTop = list.getBoundingClientRect().top;
-        const midpoint = sibling => listTop + sibling.offsetTop + linkOf(sibling).offsetHeight / 2;
-        const before = siblings.slice(0, index).find(sibling => center < midpoint(sibling));
-        const after = siblings.slice(index + 1).findLast(sibling => center > midpoint(sibling));
-        if (before) animateReorder(list, item, () => before.before(item));
-        else if (after) animateReorder(list, item, () => after.after(item));
-    }
-
-    function stopSort(cancel) {
-        const { id, item, list, original, ghost, grip, scrollFrame } = sort;
-        sort = null;
-        cancelAnimationFrame(scrollFrame);
-        if (menu.hasPointerCapture(id)) menu.releasePointerCapture(id);
-        if (cancel && original.every(row => row.parentElement === list)) {
-            animateReorder(list, item, () => {
-                const next = original[original.indexOf(item) + 1];
-                if (next) next.before(item);
-                else original.at(-2)?.after(item);
-            });
-        }
-        body.classList.remove('admin-sidebar-sorting');
-        const end = linkOf(item).getBoundingClientRect();
-        const start = ghost.getBoundingClientRect();
-        const finish = () => {
-            ghost.remove();
-            item.classList.remove('admin-sidebar-sort-source');
-        };
-        if (reducedMotion.matches || !item.isConnected) finish();
-        else {
-            ghost.animate([{ left: start.left + 'px', top: start.top + 'px' },
-                { left: end.left + 'px', top: end.top + 'px' }],
-            { duration: 170, easing: 'ease-out', fill: 'forwards' }).finished.then(finish, finish);
-        }
-        if (grip.isConnected) grip.focus({ preventScroll: true });
-        announcement.textContent = cancel ? '已取消菜单排序' : nameOf(linkOf(item)) + '已调整顺序';
-    }
-
-    function scrollWhileSorting() {
-        if (!sort) return;
-        const pane = sidebar.querySelector('.sidebar');
-        const { top, bottom } = pane.getBoundingClientRect();
-        const y = sort.lastY;
-        const step = y < top + 28 ? -8 : y > bottom - 28 ? 8 : 0;
-        const previous = pane.scrollTop;
-        if (step) pane.scrollTop += step;
-        if (pane.scrollTop !== previous) reorderAt(y);
-        sort.scrollFrame = requestAnimationFrame(scrollWhileSorting);
-    }
-
-    menu.addEventListener('pointerdown', event => {
-        const grip = event.target.closest('.admin-sidebar-grip');
-        if (!grip || event.button !== 0 || event.isPrimary === false || sort || resize) return;
-        const item = grip.parentElement;
-        if (item.classList.contains('admin-sidebar-sort-source')) return;
-        event.preventDefault();
-        grip.focus({ preventScroll: true });
-        const link = linkOf(item);
-        const rect = link.getBoundingClientRect();
-        const ghost = document.createElement('div');
-        ghost.className = 'admin-sidebar-ghost';
-        ghost.setAttribute('aria-hidden', 'true');
-        const icon = link.querySelector(':scope > i')?.cloneNode();
-        if (icon) ghost.append(icon);
-        ghost.append(nameOf(link));
-        Object.assign(ghost.style, { left: rect.left + 'px', top: rect.top + 'px',
-            width: rect.width + 'px', height: rect.height + 'px' });
-        body.append(ghost);
-        const list = item.parentElement;
-        sort = { id: event.pointerId, item, list, grip, ghost, original: itemsOf(list),
-            offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top, lastY: event.clientY,
-            scrollFrame: requestAnimationFrame(scrollWhileSorting) };
-        body.classList.add('admin-sidebar-sorting');
-        item.classList.add('admin-sidebar-sort-source');
-        menu.setPointerCapture(event.pointerId);
-    });
-
-    menu.addEventListener('keydown', event => {
-        const grip = event.target.closest('.admin-sidebar-grip');
-        if (!grip || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
-        event.preventDefault();
-        const item = grip.parentElement;
-        const list = item.parentElement;
-        const siblings = itemsOf(list);
-        const up = event.key === 'ArrowUp';
-        const neighbor = siblings[siblings.indexOf(item) + (up ? -1 : 1)];
-        if (!neighbor) return;
-        animateReorder(list, null, () => up ? neighbor.before(item) : neighbor.after(item));
-        grip.focus({ preventScroll: true });
-        announcement.textContent = nameOf(linkOf(item)) + '已调整顺序';
-    });
-
     resizeHandle.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || event.isPrimary === false || resize || sort) return;
+        if (event.button !== 0 || event.isPrimary === false || resize) return;
         event.preventDefault();
         resizeHandle.focus({ preventScroll: true });
         resize = { id: event.pointerId, start: event.clientX, width: sidebar.offsetWidth };
@@ -343,11 +219,6 @@
 
     document.addEventListener('pointermove', event => {
         if (resize?.id === event.pointerId) setWidth(resize.width + event.clientX - resize.start);
-        if (sort?.id !== event.pointerId) return;
-        sort.lastY = event.clientY;
-        sort.ghost.style.left = event.clientX - sort.offsetX + 'px';
-        sort.ghost.style.top = event.clientY - sort.offsetY + 'px';
-        reorderAt(event.clientY);
     });
 
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
@@ -358,10 +229,6 @@
                 resize = null;
                 body.classList.remove('admin-sidebar-resizing');
                 schedule();
-            }
-            if (sort?.id === event.pointerId) {
-                if (type === 'pointerup') reorderAt(event.clientY);
-                stopSort(type !== 'pointerup');
             }
         });
     }
@@ -386,15 +253,12 @@
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
         if (anchor) closeFlyout(true);
-        if (sort) stopSort(true);
     });
     document.addEventListener('scroll', () => { if (anchor) positionFlyout(); }, true);
 
     new MutationObserver(records => {
         if (records.some(record => record.type === 'childList')) {
-            if (sort && !sort.item.isConnected) stopSort(true);
             if (!indicator.isConnected) menu.prepend(indicator);
-            decorate();
         }
         updateGroups();
         const changedGroup = records.some(record => record.attributeName === 'class' && record.target.matches('li, ul'));
@@ -407,10 +271,15 @@
         schedule(true);
     }).observe(body, { attributes: true, attributeFilter: ['class'] });
 
-    const tabs = document.querySelector('.nav-addtabs');
-    if (tabs) new MutationObserver(() => schedule()).observe(tabs, {
-        subtree: true, childList: true, attributes: true, attributeFilter: ['class']
+    const tabChanges = new MutationObserver(records => {
+        if (records.some(({ target }) => target === panes || target.parentElement === panes
+            || target.closest?.('.nav-addtabs'))) schedule();
     });
+    for (const container of [panes, header]) {
+        if (container) tabChanges.observe(container, {
+            subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'node-id']
+        });
+    }
     new ResizeObserver(() => schedule()).observe(sidebar);
     desktop.addEventListener('change', () => {
         if (anchor && !isCollapsed()) closeFlyout();
@@ -419,7 +288,6 @@
     });
     flyout.id = 'admin-sidebar-flyout';
     setWidth(expandedWidth);
-    decorate();
     updateGroups();
     sidebar.classList.add('admin-sidebar-enhanced');
     schedule();
