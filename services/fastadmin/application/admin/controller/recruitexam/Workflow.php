@@ -241,6 +241,11 @@ class Workflow extends \app\common\controller\Backend
  }
  public function fees()
  {
+  $applicationId = $this->request->get('application_id/d',0);
+  $feeStates = [''=>'全部','paid'=>'已缴费','pending'=>'待缴费','refunding'=>'待退款','refunded'=>'已退款'];
+  $state = $this->request->get('state/s','');
+  if (!array_key_exists($state, $feeStates)) $state = '';
+  $filters = ['addtabs'=>1,'application_id'=>$applicationId,'state'=>$state];
   if($this->request->isPost()){
    $this->token();$id=$this->request->post('id/d');$row=Db::name('recruitexam_fee')->find($id);if(!$row)$this->error('订单不存在');
    try{
@@ -250,20 +255,37 @@ class Workflow extends \app\common\controller\Backend
      \addons\recruitexam\library\Fee::refund($id,$this->request->post('reason/s',''),$this->auth->id);
     }else throw new \InvalidArgumentException('无效操作');
    }catch(\RuntimeException|\InvalidArgumentException$e){$this->error($e->getMessage());}
-   $this->success('已处理，请查看实际订单状态。退款受理不等于退款到账');
+   $this->success('已处理，请查看实际订单状态。退款受理不等于退款到账',url('recruitexam.workflow/fees',$filters));
   }
-  $applicationId=$this->request->get('application_id/d');
-  $query=Db::name('recruitexam_fee')->alias('f')->join('__RECRUITEXAM_EXAM_APPLY__ a','a.id=f.application_id')->field('f.*,a.candidate_name,a.exam_id');
+  // 财务待办和已发起退款都属于「待退款」。按报名号去重，避免多条申请重复显示同一订单。
+  $handedOff = Db::name('recruitexam_appeal')->field('application_id')
+   ->where(['category'=>'refund','state'=>'finance_pending'])->group('application_id')->buildSql();
+  $query=Db::name('recruitexam_fee')->alias('f')
+   ->join('__RECRUITEXAM_EXAM_APPLY__ a','a.id=f.application_id')
+   ->join([$handedOff=>'r'],'r.application_id=f.application_id','LEFT')
+   ->field('f.id,f.application_id,f.trade_no,f.fee_cents,f.state,a.candidate_name,r.application_id AS refund_pending');
   if ($applicationId) $query->where('f.application_id',$applicationId);
-  $this->view->assign('applicationId',$applicationId);
-  $fees=$query->order('f.id desc')->paginate(30,false,['query'=>['application_id'=>$applicationId]]);
-  $fees->each(function($row){
-   $labels=['pending'=>'待缴费','paid'=>'已缴费','refunding'=>'退款处理中','refunded'=>'已退款到账'];
-   $row['state_label']=$labels[$row['state']] ?? $row['state'];
-   $row['tone']=in_array($row['state'],['paid','refunded'],true) ? 'is-ready' : 'is-pending';
+  if ($state === 'refunding') {
+   $query->where(function ($status) {
+    $status->where('f.state','refunding')->whereOr(function ($pending) {
+     $pending->where('f.state','paid')->whereNotNull('r.application_id');
+    });
+   });
+  } elseif ($state !== '') {
+   $query->where('f.state',$state);
+   if ($state === 'paid') $query->whereNull('r.application_id');
+  }
+  $fees=$query->order('f.id desc')->paginate(30,false,['query'=>$filters]);
+  $fees->each(function($row) use ($feeStates){
+   $displayState = $row['state'] === 'paid' && $row['refund_pending'] ? 'refunding' : $row['state'];
+   $row['state_label']=$feeStates[$displayState] ?? $displayState;
+   $row['status_note']=$row['state'] === 'refunding' ? '退款处理中' : '';
+   $row['tone']=in_array($displayState,['paid','refunded'],true) ? 'is-ready' : 'is-pending';
    return $row;
   });
-  $this->view->assign('rows',$fees);return $this->view->fetch();
+  $this->view->assign(['rows'=>$fees,'feeStates'=>$feeStates,'state'=>$state,'applicationId'=>$applicationId,
+   'feeUrl'=>url('recruitexam.workflow/fees',$filters)]);
+  return $this->view->fetch();
  }
  public function importscores()
  {
@@ -307,7 +329,22 @@ class Workflow extends \app\common\controller\Backend
    }catch(\RuntimeException|\InvalidArgumentException$e){$this->error($e->getMessage());}
   }
   $previewTitle=$preview ? Db::name('recruitexam_exam')->where('id',$preview['exam_id'])->value('title') : '';
-  $this->view->assign(['previewTitle'=>$previewTitle,'exams'=>$project ? [] : $this->exams(),'preview'=>$preview,'examId'=>$examId,'message'=>$message,'project'=>$project,'tokenName'=>$tokenName]);return $this->view->fetch();
+  // 仅显示事务内保存的批次审计记录，预览和单人录分均不计入导入历史。
+  $history = Db::name('recruitexam_audit')->alias('l')
+   ->join('__RECRUITEXAM_EXAM__ e','e.id=l.exam_id','LEFT')
+   ->join('__ADMIN__ u','u.id=l.actor_id','LEFT')
+   ->where(['l.operation'=>'score_import','l.actor_type'=>'admin'])
+   ->field('l.id,l.exam_id,l.actor_id,l.created_at,l.detail,e.title,e.position,u.username');
+  $historyFilters = ['addtabs'=>1];
+  if ($project) {
+   $history->where('l.exam_id',$project['id']);
+   $historyFilters += ['exam_id'=>$project['id'],'dialog'=>1];
+  }
+  $history = $history->order('l.id desc')->paginate(20,false,[
+   'var_page'=>'history_page','query'=>$historyFilters,'fragment'=>'score-import-history',
+  ]);
+  $this->view->assign(['previewTitle'=>$previewTitle,'exams'=>$project ? [] : $this->exams(),'preview'=>$preview,'examId'=>$examId,
+   'message'=>$message,'project'=>$project,'tokenName'=>$tokenName,'history'=>$history]);return $this->view->fetch();
  }
  public function export()
  {

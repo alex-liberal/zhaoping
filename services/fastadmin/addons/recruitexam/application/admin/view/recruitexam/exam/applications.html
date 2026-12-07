@@ -1,0 +1,154 @@
+<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261205a">
+<div class="ops-page exam-applications">
+    <section class="ops-card">
+        <form method="get" class="exam-filters">
+            {foreach $context as $key => $value}
+            <input type="hidden" name="{$key|htmlentities}" value="{$value|intval}">
+            {/foreach}
+            <div class="exam-filter exam-filter-notice">
+                <label for="exam-id">招考公告</label>
+                <select name="exam_id" id="exam-id" class="form-control">
+                    <option value="">全部公告</option>
+                    {foreach $exams as $exam}
+                    <option value="{$exam.id|intval}" {if $examId == $exam.id}selected{/if}>{$exam.title|htmlentities}</option>
+                    {/foreach}
+                </select>
+            </div>
+            <div class="exam-filter">
+                <label for="exam-keyword">姓名、岗位或报名号</label><input class="form-control" id="exam-keyword" name="keyword" value="{$keyword|htmlentities}"></div><div class="exam-filter"><label for="exam-state">报名状态</label>
+                <select name="state" id="exam-state" class="form-control">
+                    <option value="">全部状态</option>
+                    {foreach $states as $key => $label}
+                    <option value="{$key|htmlentities}" {if $state == $key}selected{/if}>{$label|htmlentities}</option>
+                    {/foreach}
+                </select>
+            </div>
+            {if $canManage}
+            <div class="exam-filter">
+                <label for="exam-visibility">列表显示</label>
+                <select name="visibility" id="exam-visibility" class="form-control">
+                    {foreach $visibilityOptions as $key => $label}
+                    <option value="{$key|htmlentities}" {if $visibility == $key}selected{/if}>{$label|htmlentities}</option>
+                    {/foreach}
+                </select>
+            </div>
+            {/if}
+            <button type="submit" class="btn btn-primary">查询</button>
+        </form>
+
+        <p class="exam-summary">当前范围共 {$summary|array_sum} 条报名，待审核 {$summary.pending|default=0} 条，已通过 {$summary.approved|default=0} 条，未通过 {$summary.rejected|default=0} 条，已录入综合成绩 {$summary.scored|default=0} 条，已录用 {$summary.hired|default=0} 条。</p>
+        <form method="post" id="exam-batch-form">
+            {if $canManage && $visibility != 'deleted'}
+            {:token()}
+            {foreach $filters as $key => $value}
+            <input type="hidden" name="{$key|htmlentities}" value="{$value|htmlentities}">
+            {/foreach}
+            <div class="exam-batch">
+                <div class="exam-reason">
+                    <label for="exam-batch-reason">处理原因</label>
+                    <input class="form-control" id="exam-batch-reason" name="reason" maxlength="500" required
+                           placeholder="填写本次处理原因">
+                </div>
+                <div class="exam-operations" aria-label="报名批量操作">
+                    {if $visibility == 'visible'}
+                    <button type="submit" class="btn btn-primary" name="operation" value="approve" disabled>审核通过</button>
+                    <button type="submit" class="btn btn-warning" name="operation" value="reject" disabled>审核未通过</button>
+                    <button type="submit" class="btn btn-default" name="operation" value="hide" disabled>隐藏</button>
+                    {else /}
+                    <button type="submit" class="btn btn-primary" name="operation" value="show" disabled>恢复显示</button>
+                    {/if}
+                    <button type="submit" class="btn btn-danger" name="operation" value="delete" disabled>删除</button>
+                    <span id="exam-selected-count" class="text-muted" aria-live="polite">已选 0 条</span>
+                </div>
+            </div>
+            {/if}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead><tr>
+                        {if $canManage && $visibility != 'deleted'}
+                        <th class="exam-select"><label><input type="checkbox" id="exam-select-page" aria-label="全选本页报名"></label></th>
+                        {/if}
+                        <th>报名号</th><th>姓名</th><th>公告与岗位</th><th>联系电话</th><th>学历 / 学校 / 专业</th>
+                        <th>报考地区</th><th>状态</th><th>笔试 / 面试</th><th>用户资料</th>
+                    </tr></thead>
+                    <tbody>
+                    {foreach $rows as $row}
+                    <tr>
+                        {if $canManage && $visibility != 'deleted'}
+                        <td class="exam-select"><label><input type="checkbox" name="ids[]" value="{$row.id|intval}"
+                            data-state="{$row.state|htmlentities}" aria-label="选择报名 {$row.id|intval}"></label></td>
+                        {/if}
+                        <td>{if $canManage}<a class="btn-addtabs" data-title="分阶段考务" href="{:url('recruitexam.workflow/process',['application_id'=>$row.id,'exam_id'=>$row.exam_id])}">{$row.id|intval}</a>{else /}{$row.id|intval}{/if}</td>
+                        <td>{$row.candidate_name|htmlentities}</td>
+                        <td>{$row.title|htmlentities}<br>{$row.position|htmlentities}</td>
+                        <td>{$row.phone|htmlentities}</td>
+                        <td>{$row.education|htmlentities}<br>{$row.school|htmlentities}<br>{$row.major|htmlentities}</td>
+                        <td>{$row.region|htmlentities}</td>
+                        <td>
+                            <span class="exam-state exam-badge">{$row.stage_label|htmlentities}</span>
+                            {if $row.list_reason}<div class="text-muted">{$row.list_reason|htmlentities}</div>{/if}
+                        </td>
+                        <td>{$row.written_score} {$row.written_label}<br>{$row.interview_score} {$row.interview_label}</td>
+                        <td>
+                            <a class="btn btn-default btn-sm btn-dialog" data-title="报名表" data-area='["92%","92%"]' data-shade="0.27" href="{:url('recruitexam.exam/document',['id'=>$row.id])}">报名表</a>
+                            {if $row.ticket_available}
+                            <a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="{:url('recruitexam.exam/document',['id'=>$row.id,'type'=>'ticket','ref'=>'addtabs'])}">准考证</a>
+                            {/if}
+                        </td>
+                    </tr>
+                    {/foreach}
+                    {if !$rows->total()}<tr><td colspan="10" class="text-center text-muted">当前条件下暂无报名记录。</td></tr>{/if}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+        {$rows->render()}
+    </section>
+</div>
+{if $canManage && $visibility != 'deleted'}
+<script>
+    (function () {
+        var form = document.getElementById('exam-batch-form');
+        var selectPage = document.getElementById('exam-select-page');
+        var count = document.getElementById('exam-selected-count');
+        var choices = Array.from(form.querySelectorAll('input[name="ids[]"]'));
+        var buttons = form.querySelectorAll('button[name="operation"]');
+
+        function selected() {
+            return choices.filter(function (choice) { return choice.checked; });
+        }
+        function sync() {
+            var rows = selected();
+            var pending = rows.every(function (row) { return row.dataset.state === 'pending'; });
+            var removable = rows.every(function (row) { return ['pending', 'rejected'].includes(row.dataset.state); });
+            selectPage.disabled = choices.length === 0;
+            selectPage.checked = choices.length > 0 && rows.length === choices.length;
+            selectPage.indeterminate = rows.length > 0 && rows.length < choices.length;
+            count.textContent = '已选 ' + rows.length + ' 条';
+            buttons.forEach(function (button) {
+                var review = button.value === 'approve' || button.value === 'reject';
+                button.disabled = !rows.length || (review && !pending) || (button.value === 'delete' && !removable);
+            });
+        }
+
+        selectPage.addEventListener('change', function () {
+            choices.forEach(function (choice) { choice.checked = selectPage.checked; });
+            sync();
+        });
+        choices.forEach(function (choice) { choice.addEventListener('change', sync); });
+        form.addEventListener('submit', function (event) {
+            var button = event.submitter;
+            var rows = selected();
+            if (!button || !rows.length) {
+                event.preventDefault();
+                return;
+            }
+            var message = '确认' + button.textContent.trim() + '选中的 ' + rows.length + ' 条报名？';
+            if (button.value === 'delete') message += '\n删除会取消报名资格，并保留处理记录。';
+            if (button.value === 'hide') message += '\n隐藏仅影响此管理列表。';
+            AdminConfirm.submit(event, message);
+        });
+        sync();
+    })();
+</script>
+{/if}

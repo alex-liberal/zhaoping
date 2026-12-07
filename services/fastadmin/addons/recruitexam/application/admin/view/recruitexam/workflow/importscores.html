@@ -1,0 +1,43 @@
+<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261205o">
+<div class="ops-page">{if $message}<p class="alert alert-info">{$message|htmlentities}</p>{/if}<section class="ops-card"><div class="integration-guide">请下载所选场次的模板，保留报名号和姓名，每人一行。未设置科目的岗位填写「笔试成绩」，已设置科目的岗位在对应的「笔试：科目名」列填齐各科原始分，系统相加后校验笔试满分。仅导入面试时可将笔试各列留空。Excel 读取第一张工作表，每次最多更新 1000 人，文件上限 1 MB。</div><form class="score-upload" method="post" enctype="multipart/form-data">{:token($tokenName)}{if $project}<p><strong>所属招考</strong>　{$project.title|htmlentities}</p><input type="hidden" name="exam_id" value="{$project.id}">{else /}<label class="score-project">招考场次<select required name="exam_id" class="form-control"><option value="">请选择招考项目</option>{foreach $exams as $exam}<option value="{$exam.id}" {if $examId==$exam.id}selected{/if}>{$exam.title|htmlentities} · {$exam.position|htmlentities}</option>{/foreach}</select></label>{/if}<div class="score-fields"><div class="score-file">
+    <label for="score-import-file">成绩文件</label>
+    <button type="submit" name="operation" value="template" formnovalidate
+            formenctype="application/x-www-form-urlencoded" class="btn-link"
+            style="font-size:12px;margin-left:6px;padding:0">下载模板</button>
+    <input id="score-import-file" type="file" name="file" class="form-control" accept=".csv,.xls,.xlsx" required>
+</div><label class="score-reason">导入或更正依据<input name="reason" class="form-control" required maxlength="1000"></label></div>
+<div class="score-upload-actions"><button class="btn btn-primary" name="operation" value="preview">上传并预览</button></div></form></section>{if $preview}<dialog id="score-confirm" class="admin-confirm-dialog" aria-labelledby="score-confirm-title">
+<h2 id="score-confirm-title">确认导入成绩</h2>
+<p class="admin-confirm-record">请务必仔细核对成绩数据与对应的招考项目！</p>
+<p>{$previewTitle|htmlentities}（场次 #{$preview.exam_id}） · {$preview.reason|htmlentities}</p><div class="table-responsive"><table class="table"><thead><tr><th>报名号</th><th>姓名</th><th>笔试</th><th>面试</th></tr></thead><tbody>{foreach $preview.rows as $row}<tr><td>{$row.id}</td><td>{$row.name|htmlentities}</td><td>{$row.written|htmlentities}{if !empty($row.marks)}{foreach $row.marks as $subject=>$mark}<div>{$subject|htmlentities}：{$mark|htmlentities}</div>{/foreach}{/if}</td><td>{$row.interview|htmlentities}</td></tr>{/foreach}</tbody></table></div><form method="post">{:token($tokenName)}<input type="hidden" name="nonce" value="{$preview.nonce|htmlentities}">
+<input type="hidden" name="confirmation" value="确认导入成绩">
+<footer><button type="submit" class="btn btn-default" name="operation" value="cancel" autofocus>取消导入</button>
+<button type="submit" class="btn btn-danger" name="operation" value="apply">确定导入</button></footer>
+</form></dialog>
+<script>
+(function () {
+    var dialog = document.getElementById('score-confirm');
+    dialog.addEventListener('cancel', function (event) {
+        event.preventDefault();
+        dialog.querySelector('[value="cancel"]').click();
+    });
+    dialog.showModal();
+}());
+</script>{/if}
+<section class="ops-card" id="score-import-history">
+    <h3>导入记录</h3>
+    {if !$history->total()}<p class="ops-empty">暂无成绩导入记录</p>{/if}
+    {foreach $history as $entry}
+    <div class="bulletin-record">
+        <details>
+            <summary>{$entry.created_at|date='Y-m-d H:i:s',###} · {if $entry.username}{$entry.username|htmlentities}{else /}管理员 #{$entry.actor_id|intval}{/if} · {if $entry.title}{$entry.title|htmlentities}{else /}招考项目 #{$entry.exam_id|intval}{/if}</summary>
+            <div class="notice-content">
+                <p>项目编号：{$entry.exam_id|intval}{if $entry.position} · {$entry.position|htmlentities}{/if}</p>
+                <p>{$entry.detail|htmlentities}</p>
+            </div>
+        </details>
+    </div>
+    {/foreach}
+    {$history->render()}
+</section>
+</div>
