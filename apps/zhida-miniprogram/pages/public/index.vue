@@ -15,24 +15,26 @@
 			</hx-navbar>
 			<swiper v-if="banners.length" class="bg_img" circular :autoplay="true" :interval="3000" :duration="1000">
 				<swiper-item v-for="banner in banners" :key="banner.id" @click="bindBannerJump(banner.minapp_url)">
-					<image :src="cdnurl(banner.image)" mode="aspectFill" class="bg_img"></image>
+					<image :src="banner.displayImage" mode="aspectFill" class="bg_img" @error="restoreBanner(banner)"></image>
 				</swiper-item>
 			</swiper>
+			<!-- 首次等待轮播配置时预留相同高度，避免搜索和导航在用户点击时下移。 -->
+			<view v-else-if="!bannersLoaded" class="bg_img"></view>
 			<view class="pt30"></view>
 			<view class="pr z2  plr30 pb30">
 				<view class="flex-box search_nav">
 					<!-- 城市切换 -->
-					<view class="flex-box" @click="jumpLoacte">
+					<navigator class="flex-box" url="/pages/public/locate" hover-class="none">
 						<image :src="iconPath('icon_address.png')" mode="widthFix" class="ico25"></image>
 						<view class="address_nav fwb fs24 col2 m-ellipsis">
 							{{currentCity?currentCity.name:''}}
 						</view>
-					</view>
-					<image src="@/static/public/arrow_down.png" mode="widthFix" class="ico17"></image>
-					<input type="text" placeholder="请输入职位或公司"
-						:disabled="true" @click="bindSearch" class="inp_nav flex-grow-1" placeholder-class="colnor" />
-					<image src="@/static/public/icon_search.png" mode="aspectFill" class="ico28" @click="search">
-					</image>
+						<image src="@/static/public/arrow_down.png" mode="widthFix" class="ico17"></image>
+					</navigator>
+					<navigator class="flex-box flex-grow-1" url="/pages/public/search_result" hover-class="none">
+						<text class="inp_nav flex-grow-1 colnor">请输入职位或公司</text>
+						<image src="@/static/public/icon_search.png" mode="aspectFill" class="ico28"></image>
+					</navigator>
 				</view>
 				<!-- 金刚区 -->
 				<view class="home-shortcuts clearfix col6 fs24 pt20">
@@ -116,6 +118,12 @@
 	import jobList from '../../components/job-list/job-list.vue';
 	import resumeList from '../../components/resume-list/resume-list.vue';
 	import businessList from '../../components/business-list/business-list.vue';
+	// 仅替换这三张内容已核对的原图。后台更换轮播或使用外部图片时直接显示新地址。
+	const mobileCovers = {
+		'/uploads/20261202/d5b7bc64b0f4dda5e8b2656a425b3e67.png': '/assets/img/miniapp-banners/d5b7bc64b0f4dda5e8b2656a425b3e67.jpg',
+		'/uploads/20261202/73786384da633e0a7986fc4793febd84.png': '/assets/img/miniapp-banners/73786384da633e0a7986fc4793febd84.jpg',
+		'/uploads/20261202/f2c0aedff7cc4e82762299ee11059bac.png': '/assets/img/miniapp-banners/f2c0aedff7cc4e82762299ee11059bac.jpg',
+	};
 	const app = getApp();
 	export default {
 		components: {
@@ -148,8 +156,10 @@
 				platform_name: '',
 				currentCity: null,
 				banners: [],
+				bannersLoaded: false,
 				navigation: [],
 				newsBanners: [],
+				text_current: 0,
 				userinfo: null,
 				companies: [],
 				resumes: [],
@@ -238,13 +248,12 @@
 		},
 		methods: {
 			bindTabChange(e) {
+				if (this.tabIndex === e) return;
 				this.tabIndex = e;
-				this.refresh()
+				this.refreshJobs();
 			},
-			jumpLoacte() {
-				uni.navigateTo({
-					url: '/pages/public/locate'
-				})
+			swiperTextchange(event) {
+				this.text_current = event.detail.current;
 			},
 			bindBannerJump(url) {
 				if (url) {
@@ -258,11 +267,6 @@
 				this.platform_name = config.platform_name
 			},
 
-			bindSearch() {
-				uni.navigateTo({
-					url: '/pages/public/search_result'
-				})
-			},
 			//刷新
 			refreshPage() {
 				let page = this;
@@ -296,9 +300,19 @@
 					},
 					loading: false,
 					success: ret => {
-						this.banners = ret.data;
+						this.banners = ret.data.map(banner => ({
+							...banner, displayImage: this.cdnurl(mobileCovers[banner.image] || banner.image)
+						}));
+						this.bannersLoaded = true;
+					},
+					fail: () => {
+						this.bannersLoaded = true;
 					}
 				});
+			},
+			restoreBanner(banner) {
+				const original = this.cdnurl(banner.image);
+				if (banner.displayImage !== original) banner.displayImage = original;
 			},
 			isOriginalOrangeIcon(url) {
 				// 只给内置的橙色入口图标着色，后台换图后按新图原色显示。
@@ -406,12 +420,13 @@
 					};
 					this.fetchResume();
 				} else {
-					this.jobs = [];
-					this.jobsMore = {
-						page: 1
-					};
-					this.tabIndex == 0 ? this.fetchJobRecommend() : this.fetchJob();
+					this.refreshJobs();
 				}
+			},
+			refreshJobs() {
+				this.jobs = [];
+				this.jobsMore = {page: 1};
+				this.tabIndex == 0 ? this.fetchJobRecommend() : this.fetchJob();
 			},
 
 			fetchJobRecommend() {
@@ -525,6 +540,10 @@
 			margin-left: auto;
 			margin-right: auto;
 			padding: 0 30rpx;
+
+			> navigator {
+				height: 100%;
+			}
 
 			.address_nav {
 				max-width: 112rpx;

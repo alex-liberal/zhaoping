@@ -25,7 +25,10 @@ global.Page = global.Component = definition => { page = definition; };
 const navigation = [{name:'地图找工作',url:'/pages/user/map',type:1,jump_type:1}];
 const responses = new Map([
     ['xilujob.common/navigation', navigation],
-    ['xilujob.banner/banners/group/index', [{id:1}]],
+    ['xilujob.banner/banners/group/index', [
+        {id:1, image:'/uploads/20261202/d5b7bc64b0f4dda5e8b2656a425b3e67.png'},
+        {id:2, image:'https://fixture.invalid/new-banner.png'},
+    ]],
     ['xilujob.company/lists', {data:[{id:1}]}],
     ['xilujob.news/announcement', {data:[{title:'测试招聘公告'}]}],
     ['xilujob.job/recommend_jobs', {jobs:[{id:1}]}],
@@ -87,6 +90,28 @@ async function verify() {
     // 每个招考路由都必须关闭原生白色顶栏，否则单独进入内页会多出一排空白。
     const readAsset = name => fs.readFileSync(path.resolve(process.argv[2],name),'utf8');
     const appConfig = JSON.parse(readAsset('app.json'));
+    // 点击图标或文字都应由完整的微信导航区域响应，避免禁用输入框或遗漏箭头。
+    const home = readAsset('pages/public/index.wxml');
+    const links = home.match(/<navigator\b[^>]*>[\s\S]*?<\/navigator>/g) || [];
+    for (const [route, contents] of [
+        ['pages/public/locate', ['address_nav', 'arrow_down.png']],
+        ['pages/public/search_result', ['请输入职位或公司', 'icon_search.png']],
+    ]) {
+        const link = links.find(tag => tag.includes('url="/' + route + '"'));
+        assert.ok(link && contents.every(part => link.includes(part)), route);
+        assert.ok(appConfig.pages.includes(route));
+    }
+    const [optimized, custom] = context.$vm.banners;
+    assert.match(optimized.displayImage, /miniapp-banners\/d5b7bc64b0f4dda5e8b2656a425b3e67\.jpg$/);
+    assert.equal(custom.displayImage, custom.image);
+    context.$vm.restoreBanner(optimized);
+    assert.equal(optimized.displayImage, context.$vm.cdnurl(optimized.image));
+    // 只切换职位分类，其他首屏资源不应重复请求。
+    const before = requests.length;
+    context.$vm.bindTabChange(1);
+    context.$vm.bindTabChange(1);
+    context.$vm.bindTabChange(0);
+    assert.deepEqual(requests.slice(before), ['xilujob.job/lists', 'xilujob.job/recommend_jobs']);
     const exam = appConfig.subPackages.find(pack => pack.root === 'pages/recruitexam');
     for (const page of exam.pages) {
         const config = JSON.parse(readAsset(exam.root+'/'+page+'.json'));
