@@ -16,6 +16,7 @@
     <input type="hidden" name="revision" value="{$form.notice_revision}">
     <div id="announcement" role="tabpanel" aria-labelledby="tab-announcement">
     <label class="ops-field notice-heading-field">公告标题<input class="form-control" name="title" value="{$form.title|htmlentities}" placeholder="例如 2026 年公开招聘公告" required maxlength="150"></label>
+    <label class="ops-field notice-heading-field">所属地区<input class="form-control" name="region" value="{$form.region|htmlentities}" placeholder="例如 曲靖市麒麟区" maxlength="100"></label>
     <fieldset class="notice-positions" aria-label="招考岗位">
         <div class="notice-position-list">
             {foreach name="form.positions" item="position" key="positionIndex"}

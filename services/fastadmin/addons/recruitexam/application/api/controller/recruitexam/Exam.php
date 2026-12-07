@@ -15,6 +15,17 @@ class Exam extends Api
     protected $noNeedLogin = ['public_lists', 'public_detail', 'notice_media'];
     protected $noNeedRight = ['*'];
 
+    /** 登录考生从招考首页提交反馈，当前账号由会话提供。 */
+    public function feedback()
+    {
+        if (!$this->request->isPost()) $this->error('请使用提交按钮发送反馈');
+        try {
+            \addons\recruitexam\library\AnnouncementFeedback::submit((int)$this->auth->id,
+                $this->request->post('content/s','','trim'), $this->request->post('request_key/s',''));
+        } catch (\InvalidArgumentException $error) { $this->error($error->getMessage()); }
+        $this->success('反馈已提交');
+    }
+
     public function schools()
     {
         if (!$this->request->isGet()) $this->error('请求方式不正确');
@@ -35,19 +46,30 @@ class Exam extends Api
 
     private function announcementList(bool $includeApplication)
     {
-        $query = Db::name('recruitexam_exam')->where('visibility', 'published')->field('id,title,position,published_at,opens,closes,cover_url');
+        $query = Db::name('recruitexam_exam')->alias('e')
+            ->join('__RECRUITEXAM_POLICY__ p','p.exam_id=e.id','LEFT')
+            ->join('__RECRUITEXAM_NOTICE_REGION__ r','r.exam_id=e.id','LEFT')
+            ->where('e.visibility','published')
+            ->field('e.id,e.title,e.position,e.published_at,e.opens,e.closes,e.cover_url,r.region,p.settings');
         $keyword = $this->request->get('keyword/s', '');
-        if ($keyword !== '') {
-            Positions::search($query, mb_substr($keyword, 0, 80));
+        if (trim($keyword) !== '') {
+            // 公开范围和分类在分页之前生效。LOCATE 按字面包含匹配，% 和 _ 也可正常检索。
+            $term = mb_substr(trim($keyword),0,80);
+            $positionsTable = Db::name('recruitexam_position')->getTable();
+            $query->whereRaw("(
+                LOCATE(:announcement_term, CONCAT_WS(CHAR(10),e.title,e.notice,e.position,r.region,CONCAT('公告 #',e.id),
+                    JSON_UNQUOTE(JSON_EXTRACT(p.settings,'$.organization'))) COLLATE utf8mb4_general_ci)>0
+                OR EXISTS (SELECT 1 FROM {$positionsTable} pos WHERE pos.exam_id=e.id AND LOCATE(:position_term,pos.name)>0)
+            )",['announcement_term'=>$term,'position_term'=>$term]);
         }
         $filter=$this->request->get('filter/s','all');
         if($filter==='future')$query->where('opens','>',time());
         elseif($filter==='open')$query->where('opens','<=',time())->where('closes','>',time());
         elseif($filter==='closed')$query->where('closes','<=',time());
-        if($filter!=='all'){$cancelled=Db::name('recruitexam_policy')->where('settings','like','%"cancelled":1%')->column('exam_id');if($cancelled)$query->where('id','not in',$cancelled);}
+        if ($filter !== 'all') $query->whereRaw("COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.settings,'$.cancelled')),'0') NOT IN ('1','true')");
         // 小程序传入 8，其他入口继续使用默认页长。只查询本页公告的岗位和报名状态。
         $pageSize = max(1, min(20, $this->request->get('pagesize/d', 20)));
-        $page = $query->order('id desc')->paginate($pageSize)->toArray();
+        $page = $query->order('e.id desc')->paginate($pageSize)->toArray();
         $drafts = $applications = [];
         $examIds = array_column($page['data'], 'id');
         if ($includeApplication && $examIds && $this->auth->id) {
@@ -64,7 +86,21 @@ class Exam extends Api
         $positions = Positions::listing($page['data']);
         foreach ($page['data'] as &$row) {
             $row['position_count'] = count($positions[$row['id']]);
-            $policy = \addons\recruitexam\library\Workflow::policy($row['id']);
+            $settings = json_decode($row['settings'] ?? '',true) ?: [];
+            unset($row['settings']);
+            $policy = $settings + \addons\recruitexam\library\Workflow::DEFAULTS;
+            $row['region'] = (string)$row['region'];
+            $row['recruit_count'] = isset($settings['quota']) ? (int)$settings['quota'] : null;
+            if (isset($settings['position_quotas'])) {
+                // 旧岗位可能为历史报名保留名额，只合计本次仍列出的岗位。
+                $total = 0;
+                foreach ($positions[$row['id']] as $position) {
+                    $key = hash('sha256',$position['name']);
+                    if (!isset($settings['position_quotas'][$key])) { $total = null; break; }
+                    $total += (int)$settings['position_quotas'][$key];
+                }
+                $row['recruit_count'] = $total;
+            }
             $row['cover_url'] = Notices::publicMedia($row['cover_url'], $this->request->domain());
             $row['cancelled'] = $policy['cancelled'];
             $row['fee_cents'] = $policy['fee_cents'];

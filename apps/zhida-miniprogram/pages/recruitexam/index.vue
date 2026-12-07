@@ -25,6 +25,14 @@
       <image class="quick_icon" src="/static/public/exam-registration.png" mode="aspectFill"/>
       <view class="mt15">{{ item.label }}</view>
     </view>
+    <view v-else-if="item.key==='feedback'" class="quick_link1">
+      <button class="feedback-shortcut" @tap="openFeedback">
+        <view class="quick_icon exam-icon-face">
+          <image src="/pages/recruitexam/static/menu-feedback.png" mode="aspectFit"/>
+        </view>
+        <view class="mt15">{{ item.label }}</view>
+      </button>
+    </view>
     <navigator v-else class="quick_link1" :url="'/pages/recruitexam/'+item.key" open-type="navigate" hover-class="none">
       <view class="quick_icon exam-icon-face">
         <image :src="'/pages/recruitexam/static/menu-'+item.key+'.png'" mode="aspectFit"/>
@@ -43,8 +51,10 @@
 </view>
 <swiper v-if="slides.length" class="portal-banner" circular autoplay :interval="5000" indicator-dots><swiper-item v-for="slide in slides" :key="slide.id"><navigator :url="'/pages/recruitexam/detail?id='+slide.id"><image :src="slide.cover_url" mode="aspectFill"/><view class="banner-title">{{slide.title}}</view></navigator></swiper-item></swiper>
 <!-- #endif -->
+<!-- #ifndef MP-WEIXIN -->
 <view class="section-title">招考公告</view>
-<view class="search-row"><input v-model="keyword" placeholder="搜索公告或岗位" placeholder-style="color:#596579" confirm-type="search" @confirm="search"/><button size="mini" @tap="search">搜索</button></view>
+<!-- #endif -->
+<view class="search-row"><input v-model="keyword" maxlength="80" placeholder="输入公告关键词/岗位/招考单位" placeholder-style="color:#596579" confirm-type="search" @confirm="search"/><button size="mini" @tap="search">搜索</button></view>
 <view class="status-tabs"><view v-for="tab in tabs" :key="tab.value" :class="['status-'+tab.value,{active:filter===tab.value}]" @tap="selectFilter(tab.value)">{{tab.label}}</view></view>
 <view class="announcement-list">
   <view v-for="row in visibleRows" :key="row.id" class="announcement" :class="{'announcement-unavailable':row.unavailable}">
@@ -56,7 +66,8 @@
         <text class="announcement-number">公告 #{{row.id}}</text>
       </view>
       <view class="announcement-title">{{row.title}}</view>
-      <view>{{row.position}}{{row.position_count > 1 ? ' 等 ' + row.position_count + ' 个岗位' : ''}}</view>
+      <view class="announcement-meta">{{ row.recruit_count == null ? '招聘人数待公布' : '招聘 ' + row.recruit_count + ' 人' }} · {{row.position_count}} 个岗位</view>
+      <view class="announcement-meta">所属地区：{{row.region || '待公布'}}</view>
     </navigator>
     <view class="announcement-footer">
       <navigator v-if="row.action && row.action.url" class="announcement-action" :class="row.action.style"
@@ -90,8 +101,25 @@
 </view>
 <!-- #endif -->
 <view v-if="videos.length" class="section-title">招考视频</view><view v-for="media in videos" :key="media.id" class="video-card"><video :src="media.video_url" :poster="media.cover_url" controls :autoplay="false"/><view>{{media.title}}</view></view>
+<!-- #ifndef MP-WEIXIN -->
 <navigator class="public-link" url="/pages/recruitexam/results">查看录用公示 ›</navigator>
-</view></scroll-view></view>
+<!-- #endif -->
+</view></scroll-view>
+<!-- #ifdef MP-WEIXIN -->
+<view v-if="feedbackOpen" class="exam-feedback-overlay">
+  <view class="exam-feedback-card" role="dialog" aria-label="意见反馈">
+    <view class="exam-feedback-head">
+      <text>意见反馈</text>
+      <button class="exam-feedback-close" aria-label="关闭意见反馈" :disabled="feedbackSending" @tap="closeFeedback">×</button>
+    </view>
+    <textarea v-model="feedbackContent" maxlength="1000" :disabled="feedbackSending"
+      aria-label="反馈内容" placeholder="请描述你在招考报名中遇到的问题或建议"/>
+    <text class="exam-feedback-count">{{feedbackContent.length}} / 1000</text>
+    <button class="exam-feedback-send" :disabled="feedbackSending || !feedbackContent.trim()" @tap="submitFeedback">{{feedbackSending ? '提交中…' : '提交反馈'}}</button>
+  </view>
+</view>
+<!-- #endif -->
+</view>
 </template>
 <script>
 import exam from './exam.js';
@@ -103,12 +131,12 @@ export default {
  mixins:[exam],
  data(){return {
   // #ifdef MP-WEIXIN
-  examMenu, examBarColor, filter:'open', defaultCover:'/pages/recruitexam/static/exam-hall.jpg', failedCovers:{},
+  examMenu, examBarColor, feedbackOpen:false, feedbackSending:false, feedbackContent:'', filter:'open', defaultCover:'/pages/recruitexam/static/exam-hall.jpg', failedCovers:{},
   // #endif
   // #ifndef MP-WEIXIN
   filter:'all',
   // #endif
-  keyword:'',visibleRows:[],listFailed:false,page:0,last:0,media:[],bulletins:[],noticeStatus:'正在加载通知与日程…',tabs:[{value:'all',label:'全部'},{value:'future',label:'即将开始'},{value:'open',label:'正在报名'},{value:'closed',label:'报名结束'}]}},
+  keyword:'',visibleRows:[],listFailed:false,page:0,last:0,media:[],bulletins:[],noticeStatus:'正在加载通知与日程…',tabs:[{value:'open',label:'正在报名'},{value:'future',label:'即将开始'},{value:'closed',label:'报名结束'},{value:'all',label:'全部'}]}},
  computed:{
   slides(){return this.media.filter(row=>row.cover_url)},
   videos(){return this.media.filter(row=>row.video_url)},
@@ -149,6 +177,25 @@ export default {
  onUnload(){clearInterval(this.statusClock);this.stopListObserver();this.listRequest++},
  methods:{
   // #ifdef MP-WEIXIN
+  openFeedback(){this.feedbackOpen=true;},
+  closeFeedback(){if(!this.feedbackSending)this.feedbackOpen=false;},
+  submitFeedback(){
+   const content=this.feedbackContent.trim();
+   if(!this.examAccess || !this.feedbackOpen || this.feedbackSending || !content) return;
+   // 失败重试沿用请求标识，避免网络丢失响应后重复提交。
+   if(!this.feedbackRequestKey || this.feedbackLastContent!==content) {
+    this.feedbackRequestKey=Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
+    this.feedbackLastContent=content;
+   }
+   this.feedbackSending=true;
+   this.call('feedback',{content,request_key:this.feedbackRequestKey},()=>{
+    this.feedbackSending=false;
+    this.feedbackOpen=false;
+    this.feedbackContent='';
+    this.feedbackRequestKey='';
+    uni.showToast({title:'反馈已提交',icon:'success'});
+   },'post',()=>{this.feedbackSending=false;});
+  },
   coverFailed(url){if(!this.failedCovers[url]) this.$set(this.failedCovers,url,true);},
   // #endif
   updateVisibleRows(){
@@ -162,7 +209,7 @@ export default {
     if(this.filter!=='all' && this.filter!==stage)continue;
     const detailUrl='/pages/recruitexam/detail?id='+row.id;
     visible.push({
-     id:row.id,title:row.title,position:row.position,position_count:row.position_count,
+     id:row.id,title:row.title,recruit_count:row.recruit_count,position_count:row.position_count,region:row.region,
      deadline:this.formatDate(row.closes),detailUrl,
      unavailable:stage==='closed'||stage==='cancelled',
      // #ifndef MP-WEIXIN
@@ -216,7 +263,8 @@ export default {
    if(!this.listFailed)this.more();
    // #endif
   },
-  selectFilter(value){this.filter=value;this.load(1)},search(){this.load(1)},
+  selectFilter(value){this.filter=value;this.load(1)},
+  search(){this.keyword=this.keyword.trim();this.filter=this.keyword?'all':'open';this.load(1)},
   retryList(){if(!this.listLoading)this.load(this.page+1)},
   more(){if(!this.listLoading&&this.page<this.last)this.load(this.page+1)},
   load(page){
@@ -294,6 +342,8 @@ export default {
 .exam-portal{box-sizing:border-box;padding-bottom:calc(98rpx + env(safe-area-inset-bottom))}
 .announcement .announcement-link,.announcement .announcement-top,.announcement .deadline{color:#000}
 .announcement-number{margin-left:auto}
+.announcement-meta{font-size:26rpx;color:#333;line-height:1.65}
+.status-tabs{color:#111}
 /* 报名按钮与选中的分类共用同一组状态色。用文字同时说明状态。 */
 .status-tabs .active.status-all,.status-tabs .active.status-open,.announcement .announcement-action.status-open{
  background:var(--exam-blue,#1c42cb);color:#fff;
@@ -332,6 +382,16 @@ export default {
   line-height:normal;
 }
 .exam-cover{position:relative;display:block;width:100%;height:var(--exam-cover-height);overflow:hidden;border-radius:18rpx;background:#dbe7f5}
+.feedback-shortcut{display:block;width:100%;padding:0;margin:0;border:0;background:transparent;color:inherit;font-size:inherit;font-weight:inherit;line-height:inherit}
+.feedback-shortcut::after,.exam-feedback-card button::after{border:0}
+.exam-feedback-overlay{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;padding:28rpx;background:rgba(15,28,52,.58);box-sizing:border-box}
+.exam-feedback-card{width:100%;max-width:560px;padding:28rpx;background:#fff;color:#161616;border-radius:24rpx;box-sizing:border-box}
+.exam-feedback-head{display:flex;align-items:center;justify-content:space-between;font-size:34rpx;font-weight:600}
+.exam-feedback-close{width:44px;height:44px;margin:0;padding:0;background:#f1f4f9;color:#313a49;line-height:44px;font-size:25px}
+.exam-feedback-card textarea{width:100%;height:230rpx;box-sizing:border-box;margin-top:16rpx;padding:18rpx;border:1px solid #bfcade;border-radius:12rpx;font-size:28rpx;color:#161616}
+.exam-feedback-count{display:block;text-align:right;margin:10rpx 0 20rpx;font-size:24rpx;color:#505967}
+.exam-feedback-send{min-height:44px;line-height:44px;margin:0;background:var(--exam-blue,#1c42cb);color:#fff;font-size:30rpx}
+.exam-feedback-send[disabled]{background:#e4e7ed;color:#505967}
 .exam-cover navigator,.exam-cover image{display:block;width:100%;height:100%}
 .exam-cover-caption{position:absolute;bottom:0;left:0;right:0;padding:34rpx 22rpx 22rpx;background:linear-gradient(transparent,rgba(var(--exam-blue-rgb,14,37,68),.85));color:white;font-size:28rpx;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exam-cover-band {

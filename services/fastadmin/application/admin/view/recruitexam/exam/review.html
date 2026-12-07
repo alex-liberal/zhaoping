@@ -1,0 +1,186 @@
+<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261205n">
+<div class="ops-page">
+<header class="ops-hero"><div><h2>招考工作台</h2><p>选择项目查看待办，按报名号进入考生办理记录</p></div></header>
+<section class="ops-card"><div class="feedback-trigger-row"><button type="button" data-open-feedback class="btn btn-default" aria-haspopup="dialog" aria-controls="exam-feedback-drawer"><i class="fa fa-bell-o" aria-hidden="true"></i> 消息通知 <span class="feedback-badge" data-feedback-count {if !$feedbackUnread}hidden{/if}>{$feedbackUnread}</span></button></div><form method="get" action="{:url('recruitexam.exam/review')}"><input type="hidden" name="addtabs" value="1"><input type="hidden" name="keyword" value="{$keyword|htmlentities}"><div class="fields review-filters">
+<label class="review-project">招考项目<select class="form-control" name="exam_id"><option value="">全部项目</option>{foreach $exams as $exam}<option value="{$exam.id}" {if $examId==$exam.id}selected{/if}>{$exam.title|htmlentities}</option>{/foreach}</select></label>
+<label>报名状态<select class="form-control" name="state"><option value="">全部</option>{foreach ['pending'=>'待审核','approved'=>'已通过','rejected'=>'未通过','scored'=>'已录分','hired'=>'已聘用'] as $key=>$label}<option value="{$key}" {if $state==$key}selected{/if}>{$label}</option>{/foreach}</select></label><button type="submit" class="btn btn-primary">查询</button></div></form>
+<div class="ops-actions review-queues">{foreach ['submitted'=>'待初审','correction'=>'待补正','conflict'=>'历史状态待核对','unseated'=>'待排座','score'=>'待完成录分','refund'=>'待办退款'] as $key=>$label}
+    {if isset($counts[$key])}<a class="btn btn-default" aria-pressed="{if $queue==$key}true{else /}false{/if}" href="{:url('recruitexam.exam/review',['exam_id'=>$examId,'queue'=>$key,'addtabs'=>1])}">{$label} <span {if $counts[$key]>0}class="review-alert-count"{/if}>{$counts[$key]}</span></a>{/if}
+{/foreach}</div><span id="review-load-status" role="status"></span>{if $deadline}<p class="ops-hint">下一项日程　{$deadline|htmlentities}</p>{/if}
+</section><section class="ops-card" id="review-tasks"><h3>待办事项</h3>
+<div class="review-toolbar"><form method="get" action="{:url('recruitexam.exam/review')}#review-tasks" class="ops-actions review-search" role="search" aria-label="待办事项检索">
+    <input type="hidden" name="addtabs" value="1">
+    <input type="hidden" name="exam_id" value="{$examId}">
+    <input type="hidden" name="queue" value="{$queue|htmlentities}">
+    <input type="hidden" name="state" value="{$state|htmlentities}">
+    <input type="search" name="keyword" class="form-control" maxlength="150" placeholder="输入完整报名号、岗位或姓名" aria-label="报名号、岗位或姓名" value="{$keyword|htmlentities}">
+    <button type="submit" class="btn btn-primary">检索</button>
+    {if $keyword !== ''}<a class="btn btn-default" href="{:url('recruitexam.exam/review',$filterQuery)}#review-tasks">清空</a>{/if}
+</form>
+
+{if $canManage && $applications->total()}
+<form method="post" id="review-batch" action="{:url('recruitexam.exam/review',$pageQuery)}">
+    {:token()}
+    <input type="hidden" name="reason">
+    <div class="ops-actions review-batch-controls">
+        <select name="operation" class="form-control" aria-label="选择办理操作" required>
+            <option value="">请选择办理操作</option>
+            {foreach $batchActions as $key=>$label}<option value="{$key}" {if in_array($key,$reasonActions,true)}data-requires-note{/if}>{$label|htmlentities}</option>{/foreach}
+        </select>
+        <button type="submit" class="btn btn-primary" disabled>确认</button>
+        <span id="review-batch-status" class="ops-hint" role="status">已选 0 条</span>
+    </div>
+</form>
+{/if}</div>
+<p>当前筛选共有 {$applications->total()} 条记录</p>
+{if $canManage && $applications->total()}
+<dialog id="review-note-dialog" class="admin-confirm-dialog" aria-labelledby="review-note-title" aria-describedby="review-note-message">
+    <form method="dialog">
+        <h2 id="review-note-title">确认办理</h2>
+        <p id="review-note-message"></p>
+        <label class="review-note-field" for="review-note">办理说明</label>
+        <input id="review-note" class="form-control" maxlength="500" required autocomplete="off">
+        <footer>
+            <button type="button" class="btn btn-default" data-cancel autofocus>取消</button>
+            <button type="submit" class="btn btn-danger" value="confirm">确定</button>
+        </footer>
+    </form>
+</dialog>
+{/if}
+<div class="ops-table"><table class="table"><thead><tr>
+{if $canManage && $applications->total()}<th><input type="checkbox" id="review-select-page" aria-label="全选本页可办理报名"></th>{/if}
+<th>报名号</th><th>招考项目</th><th>姓名</th><th>报考岗位</th><th>状态</th><th>操作</th></tr></thead><tbody>
+{foreach name="applications" item="row"}
+<tr>{if $canManage}<td>{if $row.batch_actions}<input type="checkbox" name="ids[]" form="review-batch" value="{$row.id}" data-actions="{$row.batch_actions|htmlentities}" aria-label="选择报名 {$row.id}">{else /}<span aria-label="不可批量办理">—</span>{/if}</td>{/if}<td>{$row.id}</td><td>{$row.title|htmlentities}</td><td>{$row.candidate_name|htmlentities}</td><td>{$row.position|htmlentities}</td><td><span class="exam-badge">{$row.stage_label|htmlentities}</span></td><td>
+<a class="btn btn-default btn-sm btn-addtabs" data-title="分阶段考务" href="{:url('recruitexam.workflow/process',['exam_id'=>$row.exam_id,'application_id'=>$row.id])}">办理该报名</a>
+</td></tr>
+{/foreach}
+{if !$applications->total()}<tr><td colspan="6" class="ops-empty">没有符合条件的待办事项</td></tr>{/if}
+</tbody></table></div>
+{$applications->render()}
+</section></div>
+
+<dialog id="exam-feedback-drawer" aria-labelledby="feedback-title" data-endpoint="{:url('recruitexam.exam/review')}" data-csrf="{$feedbackCsrf|htmlentities}" data-manage="{if $canManage}1{else /}0{/if}">
+    <header><h3 id="feedback-title">意见反馈</h3><button type="button" class="btn btn-default" data-close aria-label="关闭意见反馈">关闭</button></header>
+    <label>显示 <select class="form-control" data-scope><option value="all">全部反馈</option><option value="unread">未读反馈</option></select></label>
+    <p role="status" data-status></p><div data-rows></div>
+    <button type="button" class="btn btn-default" data-more hidden>加载更多</button>
+    <button type="button" class="btn btn-default" data-retry hidden>重新加载</button>
+</dialog>
+<style>
+.feedback-trigger-row{display:flex;justify-content:flex-end;margin-bottom:6px}
+.feedback-badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:12px;background:#bc2738;color:white;font-size:12px}
+.feedback-badge[hidden],#exam-feedback-drawer [hidden]{display:none}
+#exam-feedback-drawer{box-sizing:border-box;margin:0 0 0 auto;position:fixed;inset:0 0 0 auto;height:100%;max-height:100%;width:min(440px,100%);max-width:100%;padding:22px;border:0;background:white;box-shadow:-8px 0 32px #172b4724;overflow-y:auto}
+#exam-feedback-drawer[open]{animation:exam-drawer-in .2s ease-out}#exam-feedback-drawer::backdrop{background:#15223b55}
+#exam-feedback-drawer header,.feedback-item footer{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#exam-feedback-drawer h3{margin:0}#exam-feedback-drawer label{display:flex;gap:10px;align-items:center;margin:20px 0}
+#exam-feedback-drawer select{width:auto}.feedback-item{padding:14px 0;border-top:1px solid #e2e7ef}
+.feedback-item p{white-space:pre-wrap;overflow-wrap:anywhere}.feedback-item footer{font-size:13px;color:#526073}
+@keyframes exam-drawer-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){#exam-feedback-drawer[open]{animation:none}}
+</style>
+<script src="__CDN__/assets/js/backend/recruitexam/feedback-drawer.js?v=20261208a" defer></script>
+<script>
+(function () {
+    document.addEventListener('click', async function (event) {
+        var link = event.target.closest('.review-queues a');
+        if (!link) return;
+        event.preventDefault();
+        var group = link.parentElement;
+        if (group.getAttribute('aria-busy') === 'true') return;
+        group.setAttribute('aria-busy','true');
+        var status = document.getElementById('review-load-status');
+        status.textContent = '正在筛选…';
+        try {
+            var response = await fetch(link.href, {credentials:'same-origin'});
+            if (!response.ok) throw new Error();
+            var page = new DOMParser().parseFromString(await response.text(),'text/html');
+            var tasks = page.getElementById('review-tasks');
+            if (!tasks) throw new Error();
+            document.getElementById('review-tasks').replaceWith(tasks);
+            group.closest('section').replaceWith(page.querySelector('.review-queues').closest('section'));
+            history.replaceState(null,'',link.href);
+            bindBatch();
+        } catch (error) {
+            status.textContent = '筛选失败，请刷新后重试';
+        } finally { group.removeAttribute('aria-busy'); }
+    });
+    bindBatch();
+    function bindBatch() {
+    var form = document.getElementById('review-batch');
+    if (!form) return;
+    var selectPage = document.getElementById('review-select-page');
+    var rows = Array.from(document.querySelectorAll('input[form="review-batch"]'));
+    var action = form.elements.operation;
+    var submit = form.querySelector('button[type="submit"]');
+    var status = document.getElementById('review-batch-status');
+    var dialog = document.getElementById('review-note-dialog');
+    var note = document.getElementById('review-note');
+    var reason = form.elements.reason;
+
+    function update() {
+        var selected = rows.filter(function (row) { return row.checked; });
+        var hasCommonAction = false;
+        Array.from(action.options).slice(1).forEach(function (option) {
+            option.disabled = !selected.length || !selected.every(function (row) {
+                return row.dataset.actions.split(',').includes(option.value);
+            });
+            if (!option.disabled) hasCommonAction = true;
+        });
+        if (action.selectedOptions[0].disabled) action.value = '';
+        submit.disabled = !action.value;
+        selectPage.disabled = !rows.length;
+        selectPage.checked = rows.length > 0 && rows.length === selected.length;
+        selectPage.indeterminate = selected.length > 0 && !selectPage.checked;
+        status.textContent = '已选 ' + selected.length + ' 条' +
+            (selected.length && !hasCommonAction ? '，所选报名没有共同操作' : '');
+    }
+
+    selectPage.addEventListener('change', function () {
+        rows.forEach(function (row) { row.checked = selectPage.checked; });
+        update();
+    });
+    rows.forEach(function (row) { row.addEventListener('change', update); });
+    action.addEventListener('change', update);
+    dialog.querySelector('[data-cancel]').addEventListener('click', function () { dialog.close(); });
+    note.addEventListener('input', function () { note.setCustomValidity(''); });
+    dialog.querySelector('form').addEventListener('submit', function (event) {
+        if (!note.value.trim()) {
+            event.preventDefault();
+            note.setCustomValidity('请填写办理说明');
+            note.reportValidity();
+        }
+    });
+    dialog.addEventListener('close', function () {
+        if (dialog.returnValue !== 'confirm') return;
+        reason.value = note.value.trim();
+        try {
+            form.requestSubmit(submit);
+        } finally {
+            reason.value = '';
+        }
+    });
+    form.addEventListener('submit', function (event) {
+        if (submit.disabled) {
+            event.preventDefault();
+            return;
+        }
+        var option = action.selectedOptions[0];
+        var message = '确定对所选报名执行「' + option.textContent + '」？';
+        if (!option.hasAttribute('data-requires-note')) {
+            AdminConfirm.submit(event, message);
+            return;
+        }
+        if (reason.value) return;
+        event.preventDefault();
+        dialog.returnValue = '';
+        note.value = '';
+        note.setCustomValidity('');
+        document.getElementById('review-note-message').textContent = message;
+        dialog.showModal();
+    });
+    update();
+    }
+}());
+</script>

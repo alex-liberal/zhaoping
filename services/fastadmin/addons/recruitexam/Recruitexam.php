@@ -40,6 +40,7 @@ class Recruitexam extends Addons
 
     private function workflowMigration()
     {
+        (require __DIR__.'/announcement-desk.php')();
         $sql=preg_replace('/^\s*--[^\r\n]*(?:\r?\n|$)/m','',file_get_contents(__DIR__.'/workflow.sql'));
         $sql .= "\n" . (require __DIR__.'/personal-profile.php');
         foreach(explode(';',$sql) as $statement) if(trim($statement)!=='') \think\Db::execute(str_replace('__PREFIX__',config('database.prefix'),$statement));

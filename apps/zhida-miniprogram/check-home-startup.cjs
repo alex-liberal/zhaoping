@@ -233,6 +233,42 @@ async function verify() {
     Object.assign(examContext, definition.methods);
     definition.lifetimes.attached.call(examContext);
     const portal = examContext.$vm;
+    assert.equal(portal.filter,'open');
+    assert.deepEqual(portal.tabs.map(tab=>tab.value),['open','future','closed','all']);
+    assert.equal(portal.examMenu[0].label,'招考公告');
+    assert.equal(portal.examMenu.at(-1).label,'意见反馈');
+    // 意见反馈在已有页面打开，避免热编译仍以旧的页面清单解析跳转。
+    const feedbackTemplate = readAsset(exam.root+'/index.wxml');
+    assert.ok(feedbackTemplate.includes('openFeedback') && feedbackTemplate.includes('提交反馈'));
+    assert.ok(!exam.pages.includes('feedback'));
+    assert.ok(fs.existsSync(path.resolve(process.argv[2],exam.root,'static/menu-feedback.png')));
+    const submissions = [];
+    portal.examAccess = true;
+    portal.call = (action, params, succeed, method, fail) => submissions.push({action,params,succeed,method,fail});
+    portal.openFeedback();
+    assert.equal(portal.feedbackOpen,true);
+    portal.feedbackContent = '   ';
+    portal.submitFeedback();
+    assert.equal(submissions.length,0);
+    portal.feedbackContent = ' 合成意见反馈 ';
+    portal.submitFeedback();
+    portal.submitFeedback();
+    assert.equal(submissions.length,1);
+    assert.equal(submissions[0].action,'feedback');
+    assert.equal(submissions[0].method,'post');
+    assert.equal(submissions[0].params.content,'合成意见反馈');
+    portal.closeFeedback();
+    assert.equal(portal.feedbackOpen,true);
+    submissions[0].fail();
+    assert.equal(portal.feedbackContent,' 合成意见反馈 ');
+    portal.submitFeedback();
+    assert.deepEqual(submissions[1].params,submissions[0].params);
+    submissions[1].succeed();
+    assert.equal(portal.feedbackOpen,false);
+    assert.equal(portal.feedbackContent,'');
+    if (process.env.EXAM_FEEDBACK_FIXTURE_FILE) {
+        fs.writeFileSync(process.env.EXAM_FEEDBACK_FIXTURE_FILE,JSON.stringify(submissions[1].params));
+    }
     const queries = [];
     portal.call = (action, params, success) => queries.push(success);
     const now = Math.floor(Date.now()/1000);
@@ -278,6 +314,9 @@ async function verify() {
     portal.call = (action,params,success,method,fail) => examCalls.push({params,success,fail});
     portal.keyword='岗位';
     portal.search();
+    assert.equal(examCalls[0].params.filter,'all');
+    assert.ok(!listTemplate.includes('查看录用公示') && !listTemplate.includes('>招考公告</view>'));
+    assert.ok(listTemplate.includes('输入公告关键词/岗位/招考单位'));
     const announcements = fixtures.map(job=>({...open, id:job.id}));
     const completeExamPage = call => {
         const {page,pagesize,keyword} = call.params;
