@@ -93,7 +93,7 @@
 						</view>
 					</view>
 					<job-list v-if="jobs.length" :jobs="jobs" style="--job-card-shadow: 0 6rpx 18rpx rgba(17, 45, 84, 0.14), 0 2rpx 6rpx rgba(17, 45, 84, 0.06);"></job-list>
-					<template v-if="tabIndex!=0">
+					<template v-if="tabIndex!=0 || jobsMore.retry">
 						<view class="nothing" v-if="jobsMore.nothing">
 							<image src="@/static/public/icon_nothing.png" mode="aspectFit"></image>
 							<text>暂无职位</text>
@@ -189,9 +189,7 @@
 					lng: ''
 				},
 				jobs: [],
-				jobsMore: {
-					page: 1
-				}
+				jobsMore: {text:'', nothing:false, retry:false}
 			}
 		},
 		onLoad() {
@@ -215,6 +213,7 @@
 		},
 		onUnload() {
 			clearTimeout(this.homeListTimer);
+			this.jobPaging=null;
 			uni.$off(app.globalData.Events.ConfigChange, this.eventOnConfigChange);
 			uni.$off(app.globalData.Events.CurrentCityChange, this.eventOnCurrentCityChange);
 			uni.$off(app.globalData.Events.UserLogin, this.eventOnUserLogin);
@@ -228,9 +227,7 @@
 			if (userinfo && userinfo.group_id != 1) {
 				this.fetchResume();
 			} else {
-				if (this.tabIndex != 0) {
-					this.fetchJob();
-				}
+				this.fetchJob();
 			}
 		},
 		onPullDownRefresh() {
@@ -270,10 +267,7 @@
 			//刷新
 			refreshPage(firstLoad = false) {
 				clearTimeout(this.homeListTimer);
-				this.jobs = [];
-				this.jobsMore = {
-					page: 1
-				};
+				this.resetJobPaging();
 				this.resumes = [];
 				this.resumesMore = {
 					text: '加载中',
@@ -290,7 +284,6 @@
 			fetchHomeLists() {
 				this.fetchCompany();
 				if (this.userinfo && this.userinfo.group_id != 1) this.fetchResume();
-				else if (this.tabIndex == 0) this.fetchJobRecommend();
 				else this.fetchJob();
 			},
 			fetchBanners() {
@@ -424,6 +417,7 @@
 				this.fetchCompany();
 				this.fetchNews();
 				if (userinfo && userinfo.group_id != 1) {
+					this.resetJobPaging();
 					this.resumes = [];
 					this.resumesMore = {
 						page: 1
@@ -433,27 +427,46 @@
 					this.refreshJobs();
 				}
 			},
-			refreshJobs() {
+			resetJobPaging() {
+				// 换城市、账号或标签时替换分页对象。旧请求即使返回，也不能写入新列表。
+				this.jobPaging = {page: 1, busy: false, done: false};
 				this.jobs = [];
-				this.jobsMore = {page: 1};
-				this.tabIndex == 0 ? this.fetchJobRecommend() : this.fetchJob();
+				this.jobsMore = {text: '', nothing: false, retry: false};
 			},
-
-			fetchJobRecommend() {
-				this.$core.get({
-					url: 'xilujob.job/recommend_jobs',
-					loading: false,
-					success: ret => {
-						this.jobs = (ret.data.jobs || []).map(recommendedJobCard);
-					}
-				});
+			refreshJobs() {
+				this.resetJobPaging();
+				this.fetchJob();
 			},
 			fetchJob() {
-				let query = this.query;
-				query.pagesize = 10;
-				this.$util.fetch(this, 'xilujob.job/lists', query, 'jobsMore', 'jobs', 'data', data => {
-
-				})
+				const paging = this.jobPaging;
+				if (!paging || paging.busy || paging.done) return;
+				const recommended = this.tabIndex === 0;
+				const pagesize = recommended ? 8 : 10;
+				const page = paging.page;
+				const data = recommended ? {page, pagesize} : {...this.query, page, pagesize};
+				paging.busy = true;
+				this.jobsMore = {text: '正在加载…', nothing: false, retry: false};
+				this.$core.get({
+					url: recommended ? 'xilujob.job/recommend_jobs' : 'xilujob.job/lists',
+					data, loading: false,
+					success: ret => {
+						if (paging !== this.jobPaging) return;
+						const batch = recommended ? ret.data.jobs : ret.data.data;
+						const existing = new Set(this.jobs.map(job => job.id));
+						const fresh = batch.filter(job => !existing.has(job.id));
+						this.jobs = this.jobs.concat(recommended ? fresh.map(recommendedJobCard) : fresh);
+						paging.done = batch.length < pagesize || page * pagesize >= ret.data.total;
+						paging.page = page + 1;
+						paging.busy = false;
+						this.jobsMore = {text: paging.done ? '—— 没有更多了 ——' : '加载更多',
+							nothing: !this.jobs.length, retry: false};
+					},
+					fail: () => {
+						if (paging !== this.jobPaging) return;
+						paging.busy = false;
+						this.jobsMore = {text: '重新加载', nothing: false, retry: true};
+					}
+				});
 			},
 			fetchResume() {
 				let query = this.query;

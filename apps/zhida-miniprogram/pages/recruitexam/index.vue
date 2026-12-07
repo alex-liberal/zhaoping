@@ -1,7 +1,7 @@
 <template>
 <view v-if="examAccess" class="exam-portal" :class="{'exam-desktop':examDesktop}">
 <exam-header :desktop="examDesktop" :account-name="examAccountName" @logout="examWechatLogout" active="index"/>
-<scroll-view scroll-y class="portal-scroll">
+<scroll-view scroll-y class="portal-scroll" @scrolltolower="onPortalBottom">
 <!-- #ifdef MP-WEIXIN -->
 <view class="exam-cover-band" :style="'--exam-bar-color:'+examBarColor">
 <swiper v-if="slides.length" class="exam-cover" :circular="slides.length>1" :autoplay="slides.length>1"
@@ -65,7 +65,10 @@
       <view class="deadline">报名截止 {{row.deadline}}</view>
     </view>
   </view>
-</view><view v-if="!visibleRows.length" class="empty">当前暂无符合条件的公告</view><button v-if="page<last" @tap="more">加载更多公告</button>
+</view><view v-if="page && !visibleRows.length" class="empty">当前暂无符合条件的公告</view><view class="announcement-end">
+  <button v-if="listFailed" @tap="retryList">重新加载公告</button>
+  <button v-else-if="page<last" @tap="more">加载更多公告</button>
+</view>
 <!-- #ifndef MP-WEIXIN -->
 <view class="portal-notices" role="region" aria-labelledby="portal-notices-title">
   <view class="portal-notices-heading">
@@ -105,7 +108,7 @@ export default {
   // #ifndef MP-WEIXIN
   filter:'all',
   // #endif
-  keyword:'',visibleRows:[],page:1,last:1,media:[],bulletins:[],noticeStatus:'正在加载通知与日程…',tabs:[{value:'all',label:'全部'},{value:'future',label:'即将开始'},{value:'open',label:'正在报名'},{value:'closed',label:'报名结束'}]}},
+  keyword:'',visibleRows:[],listFailed:false,page:0,last:0,media:[],bulletins:[],noticeStatus:'正在加载通知与日程…',tabs:[{value:'all',label:'全部'},{value:'future',label:'即将开始'},{value:'open',label:'正在报名'},{value:'closed',label:'报名结束'}]}},
  computed:{
   slides(){return this.media.filter(row=>row.cover_url)},
   videos(){return this.media.filter(row=>row.video_url)},
@@ -128,7 +131,7 @@ export default {
   // 这些值仅用于分页、防止旧请求覆盖和计算状态，不经 setData 发送。
   this.rows=[]; this.listRequest=0; this.listLoading=false; this.nextStageChange=Infinity;
  },
- onLoad(){this.call('portal',{},data=>{this.media=data})},
+ onLoad(){this.call('portal',{},data=>{this.media=data;if(this.page)this.$nextTick(this.observeListEnd)})},
  onShow(){
   this.updateVisibleRows();
   clearInterval(this.statusClock);
@@ -142,8 +145,8 @@ export default {
   },'get',()=>{this.noticeStatus='通知与日程暂不可用，请稍后重试';});
   // #endif
  },
- onHide(){clearInterval(this.statusClock)},
- onUnload(){clearInterval(this.statusClock)},
+ onHide(){clearInterval(this.statusClock);this.stopListObserver();this.listRequest++},
+ onUnload(){clearInterval(this.statusClock);this.stopListObserver();this.listRequest++},
  methods:{
   // #ifdef MP-WEIXIN
   coverFailed(url){if(!this.failedCovers[url]) this.$set(this.failedCovers,url,true);},
@@ -197,17 +200,46 @@ export default {
    return null;
    // #endif
   },
-  selectFilter(value){this.filter=value;this.updateVisibleRows();this.load(1)},search(){this.load(1)},
+  // 在有视频的页面，公告列表末尾可能距离整个滚动区域底部很远。
+  observeListEnd(){
+   // #ifdef MP-WEIXIN
+   if(this.listObserver || !this.videos.length || this.page>=this.last)return;
+   this.listObserver=uni.createIntersectionObserver(this,{initialRatio:1});
+   this.listObserver.relativeTo('.portal-scroll').observe('.announcement-end',entry=>{
+    if(entry.intersectionRatio>0 && !this.listFailed)this.more();
+   });
+   // #endif
+  },
+  stopListObserver(){if(this.listObserver){this.listObserver.disconnect();this.listObserver=null}},
+  onPortalBottom(){
+   // #ifdef MP-WEIXIN
+   if(!this.listFailed)this.more();
+   // #endif
+  },
+  selectFilter(value){this.filter=value;this.load(1)},search(){this.load(1)},
+  retryList(){if(!this.listLoading)this.load(this.page+1)},
   more(){if(!this.listLoading&&this.page<this.last)this.load(this.page+1)},
   load(page){
+   if(page===1){
+    this.stopListObserver();
+    this.rows=[];this.visibleRows=[];this.page=0;this.last=0;
+    this.listKeyword=this.keyword;
+   }
    const request=++this.listRequest;
-   this.listLoading=true;
-   this.call('lists',{keyword:this.keyword,page,filter:this.filter},data=>{
+   this.listLoading=true;this.listFailed=false;
+   const params={keyword:this.listKeyword,page,filter:this.filter};
+   // #ifdef MP-WEIXIN
+   params.pagesize=8;
+   // #endif
+   this.call('lists',params,data=>{
     if(request!==this.listRequest)return;
-    this.rows=page===1?data.data:this.rows.concat(data.data);
+    // 翻页期间发布新公告时，上一页的最后一项可能再次出现。
+    const seen=new Set(this.rows.map(row=>row.id));
+    this.rows=this.rows.concat(data.data.filter(row=>!seen.has(row.id)));
     this.updateVisibleRows();
     this.page=page;this.last=data.last_page;this.listLoading=false;
-   },'get',()=>{if(request===this.listRequest)this.listLoading=false});
+    this.$nextTick(this.observeListEnd);
+   },'get',()=>{if(request===this.listRequest){this.listLoading=false;this.listFailed=true}});
   }
  }
 };

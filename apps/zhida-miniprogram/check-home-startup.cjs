@@ -147,6 +147,40 @@ async function verify() {
     context.$vm.bindTabChange(1);
     context.$vm.bindTabChange(0);
     assert.deepEqual(requests.slice(before), ['xilujob.job/lists', 'xilujob.job/recommend_jobs']);
+    // 推荐职位只在触底后追加。失败重试同一页，切换标签后丢弃迟到的数据。
+    const jobCalls = [];
+    const originalGet = core.get;
+    core.get = options => jobCalls.push(options);
+    const homePage = context.$vm;
+    const fixtures = Array.from({length:19}, (_,i) => ({id:i+1, job_name:'合成岗位'}));
+    const completeJobPage = call => {
+        const {page, pagesize} = call.data;
+        assert.equal(pagesize,8);
+        call.success({data:{jobs:fixtures.slice((page-1)*pagesize,page*pagesize),total:19}});
+    };
+    homePage.refreshJobs();
+    completeJobPage(jobCalls[0]);
+    assert.equal(homePage.jobs.length,8);
+    assert.equal(jobCalls.length,1);
+    context.onReachBottom();
+    context.onReachBottom();
+    assert.equal(jobCalls.length,2);
+    jobCalls[1].fail();
+    context.onReachBottom();
+    assert.equal(jobCalls[2].data.page,2);
+    completeJobPage(jobCalls[2]);
+    context.onReachBottom();
+    completeJobPage(jobCalls[3]);
+    context.onReachBottom();
+    assert.equal(jobCalls.length,4);
+    assert.deepEqual(homePage.jobs.map(job => job.id),fixtures.map(job => job.id));
+    homePage.bindTabChange(1);
+    homePage.bindTabChange(0);
+    jobCalls[4].success({data:{data:[{id:999}],total:1}});
+    assert.equal(homePage.jobs.length,0);
+    completeJobPage(jobCalls[5]);
+    assert.equal(homePage.jobs.length,8);
+    core.get = originalGet;
     // 挂载独立顶栏，回归高度、屏宽和占位共用一次同步测量。改变配置不应再次读取设备信息。
     load('./uni_modules/hx-navbar/components/hx-navbar/hx-navbar.js');
     const navbarDefinition = page;
@@ -232,6 +266,34 @@ async function verify() {
     const listTemplate = readAsset('pages/recruitexam/index.wxml');
     assert.ok(!listTemplate.includes('row.badge'));
     assert.match(listTemplate,/<button\b[^>]*disabled[^>]*>/);
+    assert.match(listTemplate,/scrolltolower/);
+    const examCalls = [];
+    portal.call = (action,params,success,method,fail) => examCalls.push({params,success,fail});
+    portal.keyword='岗位';
+    portal.search();
+    const announcements = fixtures.map(job=>({...open, id:job.id}));
+    const completeExamPage = call => {
+        const {page,pagesize,keyword} = call.params;
+        assert.equal(pagesize,8);
+        assert.equal(keyword,'岗位');
+        call.success({data:announcements.slice((page-1)*8,page*8),last_page:3});
+    };
+    completeExamPage(examCalls[0]);
+    assert.equal(portal.visibleRows.length,8);
+    assert.equal(examCalls.length,1);
+    portal.keyword='未提交的新关键词';
+    portal.onPortalBottom();
+    portal.onPortalBottom();
+    assert.equal(examCalls.length,2);
+    examCalls[1].fail();
+    portal.retryList();
+    assert.equal(examCalls[2].params.page,2);
+    completeExamPage(examCalls[2]);
+    portal.onPortalBottom();
+    completeExamPage(examCalls[3]);
+    portal.onPortalBottom();
+    assert.equal(examCalls.length,4);
+    assert.deepEqual(portal.visibleRows.map(row=>row.id),fixtures.map(job=>job.id));
     await new Promise(resolve => setTimeout(resolve,20));
     for (const key of ['rows','now','listRequest','listLoading','$u','bem']) {
         assert.equal(Object.hasOwn(examContext.data,key),false,key);
