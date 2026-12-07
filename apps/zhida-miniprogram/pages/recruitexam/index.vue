@@ -252,14 +252,24 @@ export default {
   font-size:15px;
   line-height:normal;
 }
-.exam-cover{position:relative;display:block;width:100%;height:232rpx;overflow:hidden;border-radius:18rpx;background:#dbe7f5}
+.exam-cover{position:relative;display:block;width:100%;height:var(--exam-cover-height);overflow:hidden;border-radius:18rpx;background:#dbe7f5}
 .exam-cover navigator,.exam-cover image{display:block;width:100%;height:100%}
 .exam-cover-caption{position:absolute;bottom:0;left:0;right:0;padding:34rpx 22rpx 22rpx;background:linear-gradient(transparent,rgba(var(--exam-blue-rgb,14,37,68),.85));color:white;font-size:28rpx;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 渐变在横幅内容区对半分色，顶部留白单独着色，与状态栏连成一片。 */
 .exam-cover-band {
-  border-top:26rpx solid var(--exam-bar-color);
-  padding:0 28rpx;
-  background:linear-gradient(to bottom,var(--exam-bar-color) 50%,transparent 50%) padding-box;
+  --exam-cover-height:232rpx;
+  position:relative;
+  padding:26rpx 28rpx 0;
+}
+/* 让顶栏到图片中线共用一整块底色，避免取整时在图片上下边缘留下细线。 */
+.exam-cover-band::before {
+  content:'';
+  position:absolute;
+  top:0;
+  right:0;
+  bottom:calc(var(--exam-cover-height) / 2);
+  left:0;
+  background:var(--exam-bar-color);
+  pointer-events:none;
 }
 .portal-inner { padding-top:0; }
 .exam-shortcuts { margin:0 2rpx 20rpx; }
