@@ -45,13 +45,15 @@
 <!-- #endif -->
 <view class="section-title">招考公告</view>
 <view class="search-row"><input v-model="keyword" placeholder="搜索公告或岗位" placeholder-style="color:#596579" confirm-type="search" @confirm="search"/><button size="mini" @tap="search">搜索</button></view>
-<view class="status-tabs"><view v-for="tab in tabs" :key="tab.value" :class="{active:filter===tab.value}" @tap="selectFilter(tab.value)">{{tab.label}}</view></view>
+<view class="status-tabs"><view v-for="tab in tabs" :key="tab.value" :class="['status-'+tab.value,{active:filter===tab.value}]" @tap="selectFilter(tab.value)">{{tab.label}}</view></view>
 <view class="announcement-list">
   <view v-for="row in visibleRows" :key="row.id" class="announcement" :class="{'announcement-unavailable':row.unavailable}">
     <navigator class="announcement-link" :url="row.detailUrl">
       <view class="announcement-top">
+        <!-- #ifndef MP-WEIXIN -->
         <text class="badge" :class="{'badge-applied':row.applied,'badge-closed':row.unavailable}">{{row.badge}}</text>
-        <text>公告 #{{row.id}}</text>
+        <!-- #endif -->
+        <text class="announcement-number">公告 #{{row.id}}</text>
       </view>
       <view class="announcement-title">{{row.title}}</view>
       <view>{{row.position}}{{row.position_count > 1 ? ' 等 ' + row.position_count + ' 个岗位' : ''}}</view>
@@ -59,7 +61,7 @@
     <view class="announcement-footer">
       <navigator v-if="row.action && row.action.url" class="announcement-action" :class="row.action.style"
         :url="row.action.url" :aria-label="row.action.label + '，' + row.title">{{row.action.label}}</navigator>
-      <button v-else-if="row.action" class="announcement-action" disabled>{{row.action.label}}</button>
+      <button v-else-if="row.action" class="announcement-action" :class="row.action.style" disabled>{{row.action.label}}</button>
       <view class="deadline">报名截止 {{row.deadline}}</view>
     </view>
   </view>
@@ -156,18 +158,34 @@ export default {
     if(stage==='open')this.nextStageChange=Math.min(this.nextStageChange,row.closes);
     if(this.filter!=='all' && this.filter!==stage)continue;
     const detailUrl='/pages/recruitexam/detail?id='+row.id;
-    const applied=stage==='open' && row.is_applied===true;
     visible.push({
      id:row.id,title:row.title,position:row.position,position_count:row.position_count,
-     deadline:this.formatDate(row.closes),detailUrl,applied,
+     deadline:this.formatDate(row.closes),detailUrl,
      unavailable:stage==='closed'||stage==='cancelled',
-     badge:applied?'已报名':{future:'即将开始',open:'正在报名',closed:'报名结束',cancelled:'场次已取消'}[stage],
+     // #ifndef MP-WEIXIN
+     applied:stage==='open' && row.is_applied===true,
+     badge:stage==='open' && row.is_applied===true?'已报名':{future:'即将开始',open:'正在报名',closed:'报名结束',cancelled:'场次已取消'}[stage],
+     // #endif
      action:this.applicationAction(row,stage,detailUrl)
     });
    }
    this.visibleRows=visible;
   },
   applicationAction(row,stage,detailUrl){
+   // #ifdef MP-WEIXIN
+   // 提交记录仍可在截止后查看。草稿只在受理期间提供续填入口。
+   const record=row.application;
+   const recordUrl=record?.id ? '/pages/recruitexam/ticket?id='+record.id : '';
+   if(stage==='cancelled') return {label:'场次已取消',style:'status-closed',url:recordUrl};
+   if(record || row.is_applied===true){
+    const ended={withdrawn:'已撤回',disqualified:'资格已取消'}[record?.stage];
+    return {label:ended || '已报名',style:ended?'status-closed':'status-applied',url:recordUrl || '/pages/recruitexam/mine'};
+   }
+   if(stage==='future') return {label:'即将开始',style:'status-future'};
+   if(stage==='closed') return {label:'报名结束',style:'status-closed'};
+   return {label:'立即报名',style:'status-open',url:row.has_draft?'/pages/recruitexam/apply?id='+row.id:detailUrl+'&apply=1'};
+   // #endif
+   // #ifndef MP-WEIXIN
    if(row.application){
     const labels={withdrawn:'已撤回',disqualified:'资格已取消'};
     return {label:labels[row.application.stage]||'已报名',url:'/pages/recruitexam/ticket?id='+row.application.id,style:'action-record'};
@@ -177,6 +195,7 @@ export default {
    }
    if(stage==='open') return {label:'报名',url:detailUrl+'&apply=1',style:'action-apply'};
    return null;
+   // #endif
   },
   selectFilter(value){this.filter=value;this.updateVisibleRows();this.load(1)},search(){this.load(1)},
   more(){if(!this.listLoading&&this.page<this.last)this.load(this.page+1)},
@@ -241,6 +260,15 @@ export default {
 .portal-notice-empty{padding:24px 20px;background:#fff;border-radius:10px;color:#536278;font-size:14px}
 /* #ifdef MP-WEIXIN */
 .exam-portal{box-sizing:border-box;padding-bottom:calc(98rpx + env(safe-area-inset-bottom))}
+.announcement .announcement-link,.announcement .announcement-top,.announcement .deadline{color:#000}
+.announcement-number{margin-left:auto}
+/* 报名按钮与选中的分类共用同一组状态色。用文字同时说明状态。 */
+.status-tabs .active.status-all,.status-tabs .active.status-open,.announcement .announcement-action.status-open{
+ background:var(--exam-blue,#1c42cb);color:#fff;
+}
+.announcement .announcement-action.status-applied{background:#147348;color:#fff}
+.status-tabs .active.status-future,.announcement .announcement-action.status-future{background:#e8e3dc;color:#514940}
+.status-tabs .active.status-closed,.announcement .announcement-action.status-closed{background:#59616b;color:#fff}
 /* 垂直留白由外框承担，避免原生 input 的默认高度被上下内边距占满。 */
 .search-row {
   padding:4px 4px 4px 14px;

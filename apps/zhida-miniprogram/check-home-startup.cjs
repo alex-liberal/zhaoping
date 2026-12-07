@@ -202,6 +202,8 @@ async function verify() {
     queries[0]({data:[], last_page:1});
     assert.deepEqual(portal.visibleRows.map(row => row.id),[7]);
     assert.equal(portal.visibleRows[0].action.url,'/pages/recruitexam/ticket?id=12');
+    assert.equal(portal.visibleRows[0].action.label,'已报名');
+    assert.equal(portal.visibleRows[0].action.style,'status-applied');
     assert.equal(portal.visibleRows[0].deadline,portal.formatDate(sample.closes));
     portal.more();
     queries[2]({data:[{...sample,id:8,application:null}], last_page:2});
@@ -210,6 +212,26 @@ async function verify() {
     sample.closes=now-1;
     portal.updateVisibleRows();
     assert.deepEqual(portal.visibleRows.map(row => row.id),[8]);
+    // 直接使用列表实际生成的操作，验证草稿可续填、截止后的提交记录可查、未开放的按钮无法进入报名。
+    portal.filter='all';
+    const open = {id:8, opens:now-60, closes:now+90};
+    portal.rows = [open, {...open, has_draft:true}, {...open, opens:now+60},
+        {...open, has_draft:true, closes:now-1}, sample, {...open, is_applied:true},
+        {...open, application:{id:12,stage:'withdrawn'}}, {...open, cancelled:1}];
+    portal.updateVisibleRows();
+    assert.deepEqual(portal.visibleRows.map(({action})=>[action.label, action.style, action.url || '']), [
+        ['立即报名','status-open','/pages/recruitexam/detail?id=8&apply=1'],
+        ['立即报名','status-open','/pages/recruitexam/apply?id=8'],
+        ['即将开始','status-future',''],
+        ['报名结束','status-closed',''],
+        ['已报名','status-applied','/pages/recruitexam/ticket?id=12'],
+        ['已报名','status-applied','/pages/recruitexam/mine'],
+        ['已撤回','status-closed','/pages/recruitexam/ticket?id=12'],
+        ['场次已取消','status-closed','']
+    ]);
+    const listTemplate = readAsset('pages/recruitexam/index.wxml');
+    assert.ok(!listTemplate.includes('row.badge'));
+    assert.match(listTemplate,/<button\b[^>]*disabled[^>]*>/);
     await new Promise(resolve => setTimeout(resolve,20));
     for (const key of ['rows','now','listRequest','listLoading','$u','bem']) {
         assert.equal(Object.hasOwn(examContext.data,key),false,key);
