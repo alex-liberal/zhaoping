@@ -30,8 +30,13 @@
   </navigator>
 </view>
 <!-- #endif -->
-<view v-if="!examDesktop" class="exam-auth-state"><text>{{ examAccountName ? examAccountName + "，" : "" }}欢迎登录招考报名系统</text><!-- #ifdef H5 --><button v-if="examWebUser" size="mini" @tap="examWechatLogout">安全退出</button><!-- #endif --></view>
 <!-- #ifndef MP-WEIXIN -->
+<view v-if="!examDesktop" class="exam-auth-state">
+  <text>{{ examAccountName ? examAccountName + "，" : "" }}欢迎登录招考报名系统</text>
+  <!-- #ifdef H5 -->
+  <button v-if="examWebUser" size="mini" @tap="examWechatLogout">安全退出</button>
+  <!-- #endif -->
+</view>
 <swiper v-if="slides.length" class="portal-banner" circular autoplay :interval="5000" indicator-dots><swiper-item v-for="slide in slides" :key="slide.id"><navigator :url="'/pages/recruitexam/detail?id='+slide.id"><image :src="slide.cover_url" mode="aspectFill"/><view class="banner-title">{{slide.title}}</view></navigator></swiper-item></swiper>
 <!-- #endif -->
 <view class="section-title">招考公告</view>
