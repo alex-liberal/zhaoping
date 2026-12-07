@@ -1,9 +1,10 @@
 #tabs {
     --admin-sidebar-width: 264px;
+    --admin-menu-font: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     --admin-sidebar-ink: #162441;
     --admin-sidebar-muted: #576780;
-    --admin-sidebar-hover: #f3f2ff;
-    --admin-sidebar-accent: #4842c8;
+    --admin-sidebar-hover: #eeeefe80;
+    --admin-sidebar-accent: #3832bb;
     --admin-sidebar-ease: cubic-bezier(.22, .8, .28, 1);
 }
 
@@ -33,10 +34,13 @@
 #tabs #admin-sidebar .sidebar-menu {
     position: relative;
     isolation: isolate;
-    padding: 6px 11px 16px;
+    display: grid;
+    gap: 5px;
+    padding: 7px 11px;
+    font: 400 16px/normal var(--admin-menu-font);
 }
 
-#admin-sidebar .sidebar-menu li { position: relative; }
+#tabs #admin-sidebar .sidebar-menu li { position: relative; margin: 0; }
 
 /* 展开的一级分组共用一块浅灰底，置于选中指示器下方。 */
 #tabs #admin-sidebar .sidebar-menu > li:has(> a[aria-expanded="true"]:not([aria-controls="admin-sidebar-flyout"]))::before {
@@ -49,7 +53,9 @@
     pointer-events: none;
 }
 
-#admin-sidebar .sidebar-menu .treeview-menu { position: relative; padding-inline-start: 12px; }
+/* 二级文字与一级标签对齐；额外的菜单层级再缩进一个字。 */
+#tabs #admin-sidebar .sidebar-menu .treeview-menu { position: relative; margin: 0; padding: 0; }
+#tabs #admin-sidebar .treeview-menu .treeview-menu { padding-inline-start: 16px; }
 #admin-sidebar .sidebar-menu li.header { background: transparent; color: var(--admin-sidebar-muted); }
 
 #tabs #admin-sidebar .sidebar-menu li > a {
@@ -57,10 +63,12 @@
     z-index: 1;
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 43px;
-    margin: 4px 0;
-    padding: 8px 12px;
+    gap: 12px;
+    height: 45px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 15px;
+    font: inherit;
     border: 0;
     border-radius: 10px;
     background: transparent !important;
@@ -70,8 +78,9 @@
 }
 
 #tabs #admin-sidebar .sidebar-menu .treeview-menu li > a {
-    min-height: 40px;
-    font-size: 14px;
+    height: 39px;
+    border-radius: 9px;
+    color: var(--admin-sidebar-muted) !important;
 }
 
 #tabs #admin-sidebar .sidebar-menu li > a:hover { background: var(--admin-sidebar-hover) !important; }
@@ -81,7 +90,16 @@
     outline-offset: -2px;
 }
 
-#tabs #admin-sidebar .sidebar-menu li > a > i { width: 20px; flex: 0 0 20px; text-align: center; margin: 0; }
+#tabs #admin-sidebar .sidebar-menu li > a > i,
+#tabs .admin-sidebar-flyout button > i {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    font-size: 20px;
+    line-height: 20px;
+    text-align: center;
+}
 #tabs #admin-sidebar .sidebar-menu li > a > span:first-of-type:not(.pull-right-container) {
     display: block;
     flex: 1 1 auto;
@@ -89,20 +107,21 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 14px;
-    font-weight: 400;
+    font: inherit;
     transition: opacity 150ms ease, translate 230ms var(--admin-sidebar-ease);
 }
 
-#tabs #admin-sidebar .sidebar-menu > li > a > span:first-of-type:not(.pull-right-container) { font-weight: 650; }
-#tabs #admin-sidebar .sidebar-menu li > a.admin-sidebar-current {
+#tabs #admin-sidebar .sidebar-menu a.admin-sidebar-current,
+#tabs #admin-sidebar .sidebar-menu .treeview-menu a.admin-sidebar-current {
     color: var(--admin-sidebar-accent) !important;
     background: transparent !important;
+    font-weight: 650;
 }
 
 #tabs #admin-sidebar:not(.admin-sidebar-enhanced) .sidebar-menu li.active:not(.treeview) > a {
     background: #eeecff !important;
     color: var(--admin-sidebar-accent) !important;
+    font-weight: 650;
 }
 
 #tabs #admin-sidebar .sidebar-menu li > a > .pull-right-container {
@@ -128,9 +147,9 @@
     left: 0;
     margin: 0;
     padding: 0;
-    height: 43px;
+    height: 45px;
     background: #eeecff;
-    box-shadow: inset 3px 0 #6b65eb;
+    box-shadow: inset 3px 0 #6660ea;
     border-radius: 10px;
     opacity: 0;
     pointer-events: none;
@@ -157,37 +176,38 @@
 .admin-sidebar-flyout {
     position: fixed;
     z-index: 1055;
-    width: min(260px, calc(100vw - 16px));
+    width: min(210px, calc(100vw - 16px));
     max-height: calc(100vh - 16px);
     overflow: auto;
-    padding: 8px;
+    padding: 9px;
     border: 1px solid #dfe5f0;
     border-radius: 13px;
     background: #fff;
     color: var(--admin-sidebar-ink);
+    font: 400 14px/normal var(--admin-menu-font);
     box-shadow: 0 14px 38px #21306328;
     animation: admin-sidebar-flyout-in 180ms var(--admin-sidebar-ease);
 }
 .admin-sidebar-flyout[hidden] { display: none; }
-.admin-sidebar-flyout h2 { margin: 7px 10px 8px; color: var(--admin-sidebar-muted); font-size: 13px; font-weight: 650; }
+.admin-sidebar-flyout h2 { margin: 6px 9px 8px; color: var(--admin-sidebar-muted); font-size: 13px; }
 .admin-sidebar-flyout ul { list-style: none; margin: 0; padding: 0; }
 .admin-sidebar-flyout ul ul { padding-inline-start: 13px; }
 .admin-sidebar-flyout button {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     width: 100%;
-    min-height: 39px;
-    padding: 7px 11px;
+    padding: 10px;
     border: 0;
-    border-radius: 9px;
+    border-radius: 7px;
     background: transparent;
     color: inherit;
-    font-weight: 400;
+    font: inherit;
     text-align: start;
 }
 .admin-sidebar-flyout button:hover,
 .admin-sidebar-flyout button[aria-current="page"] { color: var(--admin-sidebar-accent); background: #eeecff; }
+.admin-sidebar-flyout button[aria-current="page"] { font-weight: 650; }
 .admin-sidebar-flyout button[aria-expanded]::after {
     content: "";
     width: 7px;
