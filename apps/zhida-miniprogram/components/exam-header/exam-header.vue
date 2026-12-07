@@ -5,8 +5,11 @@
       <text slot="max" class="mini-title">{{ miniTitle }}</text>
     </hx-navbar>
     <view v-if="inset" class="mini-links" :style="{backgroundColor:miniNavbar.backgroundColor[1]}">
-      <navigator v-for="item in items" :key="item.key" :class="{'mini-current':active===item.key}"
-        :url="'/pages/recruitexam/'+item.key" open-type="redirect">{{ item.label }}</navigator>
+      <block v-for="item in items" :key="item.key">
+        <view v-if="currentMenuRoute==='pages/recruitexam/'+item.key" class="mini-link mini-current">{{ item.label }}</view>
+        <navigator v-else class="mini-link" :class="{'mini-current':active===item.key}"
+          :url="'/pages/recruitexam/'+item.key" open-type="navigate">{{ item.label }}</navigator>
+      </block>
     </view>
     <view class="page-foot">
       <Footer :identity="identity" :footState="0" :num="messageCount"/>
@@ -47,7 +50,7 @@ export default {
   data() {
     return {collapsed:false, items:examMenu,
       // #ifdef MP-WEIXIN
-      identity:1, messageCount:0,
+      identity:1, messageCount:0, currentMenuRoute:'',
       miniNavbar:{back:true, maxSlot:true, color:'#ffffff', backgroundColor:[1,examBarColor],
         slideBackgroundColor:[1,examBarColor], statusBarFontColor:['#ffffff','#ffffff']},
       // #endif
@@ -63,6 +66,10 @@ export default {
     }
   },
   mounted() {
+    const pages = getCurrentPages();
+    const current = pages[pages.length - 1];
+    // 带参数的通知、准考证明细仍可打开对应的总览；总览本身无需重复入栈。
+    if (current && !Object.keys(current.options || {}).length) this.currentMenuRoute = current.route;
     const user = this.$core.getUserinfo();
     this.identity = Number(user && user.group_id) === 2 ? 2 : 1;
     const app = getApp();
@@ -131,7 +138,7 @@ export default {
 .mini-inset{margin:-28rpx -28rpx 22rpx}
 .mini-title{font-size:34rpx;font-weight:600;color:#fff}
 .mini-links{display:flex;flex-wrap:wrap;gap:8rpx 24rpx;padding:14rpx 28rpx;color:#d7e6ff;font-size:25rpx}
-.mini-links navigator{padding:6rpx 0}
+.mini-link{padding:6rpx 0}
 .mini-current{color:#fff;font-weight:600;border-bottom:2rpx solid #b7d5ff}
 /* #endif */
 .exam-header{position:sticky;top:0;z-index:9;flex-shrink:0;padding:22px 20px 16px;background:linear-gradient(115deg,#112b50,#235293);color:#fff;line-height:1.4;box-sizing:border-box}

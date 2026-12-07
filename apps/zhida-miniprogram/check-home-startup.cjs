@@ -98,6 +98,12 @@ async function verify() {
     }
     const header = readAsset('components/exam-header/exam-header.wxml');
     assert.ok(header.includes('<hx-navbar') && header.includes('<footer'));
+    // 首页图标和内页菜单都要保留来源页，左上角和系统侧滑才有同一个返回目标。
+    for (const template of [readAsset(exam.root+'/index.wxml'), header]) {
+        const menuLink = template.match(/<navigator\b[^>]*url="[^"]*item\.key[^"]*"[^>]*>/);
+        assert.ok(menuLink, '缺少招考菜单入口');
+        assert.match(menuLink[0], /open-type="navigate"/, '招考菜单应逐级打开');
+    }
     assert.equal(appConfig.usingComponents.footer,'/components/footer/footer');
     for (const page of ['index','mine','ticket','scores','results','bulletins','account']) {
         assert.ok(exam.pages.includes(page) && fs.existsSync(path.resolve(process.argv[2],exam.root,'static','menu-'+page+'.png')),page);

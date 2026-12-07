@@ -20,14 +20,18 @@
 <view class="portal-inner">
 <!-- #ifdef MP-WEIXIN -->
 <view class="home-shortcuts exam-shortcuts clearfix col6 fs24 pt20">
-  <navigator v-for="item in examMenu" :key="item.key" class="quick_link1"
-    :url="'/pages/recruitexam/'+item.key" open-type="redirect" hover-class="none">
-    <image v-if="item.key==='index'" class="quick_icon" src="/static/public/exam-registration.png" mode="aspectFill"/>
-    <view v-else class="quick_icon exam-icon-face">
-      <image :src="'/pages/recruitexam/static/menu-'+item.key+'.png'" mode="aspectFit"/>
+  <block v-for="item in examMenu" :key="item.key">
+    <view v-if="item.key==='index'" class="quick_link1">
+      <image class="quick_icon" src="/static/public/exam-registration.png" mode="aspectFill"/>
+      <view class="mt15">{{ item.label }}</view>
     </view>
-    <view class="mt15">{{ item.label }}</view>
-  </navigator>
+    <navigator v-else class="quick_link1" :url="'/pages/recruitexam/'+item.key" open-type="navigate" hover-class="none">
+      <view class="quick_icon exam-icon-face">
+        <image :src="'/pages/recruitexam/static/menu-'+item.key+'.png'" mode="aspectFit"/>
+      </view>
+      <view class="mt15">{{ item.label }}</view>
+    </navigator>
+  </block>
 </view>
 <!-- #endif -->
 <!-- #ifndef MP-WEIXIN -->
