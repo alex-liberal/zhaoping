@@ -4,8 +4,6 @@
     const panel = document.getElementById('admin-system-health');
     if (!panel) return;
 
-    const trigger = document.querySelector('[data-health-toggle]');
-    const badge = document.querySelector('[data-health-alert]');
     const clock = document.querySelector('[data-admin-clock]');
     const refresh = panel.querySelector('[data-health-refresh]');
     const summary = panel.querySelector('[data-health-summary]');
@@ -75,10 +73,6 @@
             panel.dataset.state = alerts ? 'warning' : 'ok';
             summary.textContent = alerts ? alerts + ' 项需关注' : '已接入项正常';
             checkedAt.textContent = timeFormatter.format(new Date());
-            if (badge) {
-                badge.hidden = alerts === 0;
-                badge.textContent = alerts ? String(alerts) : '';
-            }
             lastRun = Date.now();
             window.dispatchEvent(new Event('admin-health:updated'));
         } finally {
@@ -87,8 +81,6 @@
         }
     }
 
-    trigger?.addEventListener('click', () => { panel.open = !panel.open; });
-    panel.addEventListener('toggle', () => trigger?.setAttribute('aria-expanded', String(panel.open)));
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && panel.open) panel.open = false;
     });

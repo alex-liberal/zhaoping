@@ -8,7 +8,7 @@
     <!--第一级菜单-->
     <div id="firstnav">
         <!-- 边栏切换按钮-->
-        <a href="#" class="sidebar-toggle" data-toggle="offcanvas" role="button">
+        <a href="#" class="sidebar-toggle admin-shell-tool" data-toggle="offcanvas" role="button">
             <span class="sr-only">{:__('Toggle navigation')}</span>
         </a>
 
@@ -21,12 +21,12 @@
             <ul class="nav navbar-nav">
 
                 <li class="hidden-xs">
-                    <a href="__PUBLIC__" target="_blank"><i class="fa fa-home" style="font-size:14px;"></i> {:__('Home')}</a>
+                    <a class="admin-shell-tool" href="__PUBLIC__" target="_blank" rel="noopener"><i class="fa fa-home" aria-hidden="true"></i> {:__('Home')}</a>
                 </li>
 
                 <!-- 清除缓存 -->
                 <li class="hidden-xs">
-                    <a href="javascript:;" data-toggle="dropdown" title="{:__('Wipe cache')}">
+                    <a class="admin-shell-tool" href="javascript:;" data-toggle="dropdown" title="{:__('Wipe cache')}">
                         <i class="fa fa-trash"></i> {:__('Wipe cache')}
                     </a>
                     <ul class="dropdown-menu wipecache">
@@ -58,11 +58,20 @@
 
                 <!-- 全屏按钮 -->
                 <li class="hidden-xs">
-                    <a href="#" data-toggle="fullscreen"><i class="fa fa-arrows-alt"></i></a>
+                    <a class="admin-shell-tool" href="#" data-toggle="fullscreen" aria-label="切换全屏" title="切换全屏"><i class="fa fa-arrows-alt"></i></a>
                 </li>
 
                 <li class="admin-header-monitor">
-                    <button type="button" class="admin-header-pill" data-health-toggle aria-label="系统检测通知" aria-controls="admin-system-health" aria-expanded="false"><i class="fa fa-bell-o" aria-hidden="true"></i><span data-health-alert hidden></span></button>
+                    <details class="admin-task-inbox" data-endpoint="{:url('index/index')}">
+                        <summary class="admin-header-pill" aria-label="系统待办" aria-controls="admin-task-panel">
+                            <i class="fa fa-bell-o" aria-hidden="true"></i><span data-task-total hidden></span>
+                        </summary>
+                        <section class="admin-task-panel" id="admin-task-panel" aria-labelledby="admin-task-title">
+                            <header><strong id="admin-task-title">系统待办</strong><button type="button" data-task-refresh>刷新</button></header>
+                            <p data-task-status role="status">正在加载待办事项…</p>
+                            <ul data-task-items></ul>
+                        </section>
+                    </details>
                     <span class="admin-header-pill admin-header-clock hidden-xs"><i class="fa fa-calendar-o" aria-hidden="true"></i><time data-admin-clock></time></span>
                 </li>
                 <!-- 账号信息下拉框 -->
@@ -72,14 +81,14 @@
                         <span class="hidden-xs">{$admin.nickname|htmlentities}</span>
                         <i class="fa fa-angle-down" aria-hidden="true"></i>
                     </a>
-                    <ul class="dropdown-menu">
+                    <ul class="dropdown-menu admin-account-menu">
                         <!-- User image -->
                         <li class="user-header">
                             <img src="{$admin.avatar|cdnurl|htmlentities}" class="img-circle" alt="">
 
                             <p>
                                 {$admin.nickname|htmlentities}
-                                <small>{$admin.logintime|date="Y-m-d H:i:s",###}</small>
+                                <small>最近登录 {$admin.logintime|date="Y-m-d H:i:s",###}</small>
                             </p>
                         </li>
                         <li class="user-body">
@@ -104,10 +113,6 @@
                             </div>
                         </li>
                     </ul>
-                </li>
-                <!-- 控制栏切换按钮 -->
-                <li class="hidden-xs">
-                    <a href="javascript:;" data-toggle="control-sidebar"><i class="fa fa-gears"></i></a>
                 </li>
             </ul>
         </div>

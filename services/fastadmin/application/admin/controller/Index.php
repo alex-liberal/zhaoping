@@ -36,6 +36,10 @@ class Index extends Backend
         if ($this->request->isGet() && $this->request->get('system_health/d', 0) === 1) {
             return $this->systemHealth();
         }
+        if ($this->request->isGet() && $this->request->get('task_inbox/d', 0) === 1) {
+            return json(\app\admin\library\AdminTaskInbox::snapshot($this->auth))
+                ->header('Cache-Control', 'private, no-store');
+        }
         $cookieArr = ['adminskin' => "/^skin\-([a-z\-]+)\$/i", 'multiplenav' => "/^(0|1)\$/", 'multipletab' => "/^(0|1)\$/", 'show_submenu' => "/^(0|1)\$/"];
         foreach ($cookieArr as $key => $regex) {
             $cookieValue = $this->request->cookie($key);

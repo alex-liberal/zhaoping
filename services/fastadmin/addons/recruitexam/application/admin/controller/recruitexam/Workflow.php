@@ -217,8 +217,10 @@ class Workflow extends \app\common\controller\Backend
   $pendingOnly=$this->request->get('pending/d',0);
   $appeals=Db::name('recruitexam_appeal')->alias('r')->join('__RECRUITEXAM_EXAM_APPLY__ a','a.id=r.application_id')->field('r.*,a.candidate_name,a.exam_id');
   if($pendingOnly)$appeals->where(['r.state'=>'finance_pending'])->whereNotIn('r.application_id',function($q){$q->name('recruitexam_fee')->field('application_id')->where('state','refunded');});
+  $todoState=$this->request->get('todo_state/s','');
+  if (in_array($todoState,['pending','score_pending'],true)) $appeals->where('r.state',$todoState);
   $financeExam=$this->request->get('exam_id/d',0);if($financeExam)$appeals->where('a.exam_id',$financeExam);
-  $appeals=$appeals->order('r.id desc')->paginate(30,false,['query'=>['exam_id'=>$financeExam,'pending'=>$pendingOnly]]);
+  $appeals=$appeals->order('r.id desc')->paginate(30,false,['query'=>['exam_id'=>$financeExam,'pending'=>$pendingOnly,'todo_state'=>$todoState]]);
   $appeals->each(function($row){
    $states=['pending'=>'待答复','replied'=>'已答复','finance_pending'=>'待财务办理','score_pending'=>'待成绩复核','score_closed'=>'成绩已复核'];
    $row['handling']=$states[$row['state']] ?? $row['state'];

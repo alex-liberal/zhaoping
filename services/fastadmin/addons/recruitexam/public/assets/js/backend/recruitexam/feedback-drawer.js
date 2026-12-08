@@ -83,6 +83,12 @@
     drawer.addEventListener('close',function () { generation++; });
     scope.onchange = function () { load(false); };
     more.onclick = function () { load(true); }; retry.onclick = function () { load(cursor>0); };
+    // 从全局待办打开此标签时直接定位未读反馈。
+    if (new URLSearchParams(location.search).get('open_feedback') === '1') {
+        scope.value = 'unread';
+        drawer.showModal();
+        load(false);
+    }
     window.addEventListener('focus',refreshBadge);
     window.setInterval(function () { if (!document.hidden) refreshBadge(); },30000);
 })();

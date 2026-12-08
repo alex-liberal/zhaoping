@@ -7,7 +7,66 @@
 #header .admin-account-pill {margin:8px 7px;padding:4px 10px}
 #header .admin-account-pill .user-image {width:24px;height:24px;margin:0;border:1px solid #d9e3f0;object-fit:cover}
 #header .admin-header-clock {font-size:12px;font-variant-numeric:tabular-nums}
-#header [data-health-alert] {background:#ad3d32;color:#fff;border-radius:10px;padding:0 4px;font-size:10px;position:absolute;top:-4px;right:-3px}
+/* 顶部工具、账号和待办共用同一套浅色控件。 */
+#header .admin-shell-tool,
+#header .nav-addtabs > li[role="presentation"] > a {
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    min-height:34px;margin:8px 2px;padding:5px 9px;line-height:22px;
+    color:#253853;background:#f3f7fd;border:1px solid #dfe7f4;border-radius:24px;
+}
+#header .sidebar-toggle.admin-shell-tool {width:34px;margin-inline:6px;padding:0}
+#header .nav-addtabs > li > a {white-space:nowrap}
+#header .nav-addtabs > li:has(> .close-tab) > a {padding-right:22px}
+#header .nav-addtabs > li > .close-tab {top:12px;right:8px}
+#header .nav-addtabs > li.active[role="presentation"] > a,
+#header .admin-shell-tool:hover,#header .admin-header-pill:hover,#header .admin-account-pill:hover {
+    color:#284d90;border-color:#cbdaf1;background:#e8f0ff;
+}
+#header :is(.admin-shell-tool,.admin-header-pill,.admin-account-pill):focus-visible {
+    outline:2px solid #376bce;outline-offset:2px;
+}
+#header .admin-task-inbox {position:relative}
+#header .admin-task-inbox > summary {cursor:pointer;list-style:none;min-width:34px;justify-content:center}
+#header .admin-task-inbox > summary::-webkit-details-marker {display:none}
+#header [data-task-total] {
+    position:absolute;top:-5px;right:-5px;min-width:16px;padding:0 4px;border-radius:10px;
+    color:#fff;background:#b0373c;font-size:10px;line-height:16px;text-align:center;
+}
+#header .admin-task-panel,
+#header .navbar-nav > .user-menu > .admin-account-menu {
+    position:absolute;top:calc(100% + 8px);right:0;
+    border:1px solid #dce7f6;border-radius:15px;background:#fff;color:#253853;
+    box-shadow:0 12px 30px #253d6426;
+}
+#header .admin-task-panel {z-index:1035;width:310px;max-height:min(70vh,520px);overflow:auto;padding:12px}
+#header .admin-task-panel header {display:flex;justify-content:space-between;align-items:center;gap:8px}
+#header .admin-task-panel [data-task-refresh] {
+    border:1px solid #dce7f6;border-radius:8px;background:#edf4ff;color:#28528d;padding:3px 9px;font-size:12px;
+}
+#header .admin-task-panel [data-task-status] {color:#536982;font-size:12px;margin:8px 0}
+#header .admin-task-panel ul {list-style:none;margin:0;padding:0}
+#header .admin-task-panel li + li {border-top:1px solid #edf1f8}
+#header .admin-task-panel li a {
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:7px;border-radius:8px;color:#253853;font-size:13px;
+}
+#header .admin-task-panel li a:hover,#header .admin-task-panel li a:focus-visible {background:#eef4ff}
+#header .admin-task-panel li a strong {color:#28528d;white-space:nowrap}
+#header .navbar-nav > .user-menu > .admin-account-menu {top:calc(100% + 2px);right:6px;width:252px;padding:0;overflow:hidden}
+#header .admin-account-menu > li.user-header {
+    height:auto;min-height:76px;display:flex;align-items:center;gap:11px;text-align:left;
+    padding:12px;background:linear-gradient(145deg,#eef4ff,#f8fbff);
+}
+#header .admin-account-menu > li.user-header > img {width:44px;height:44px;border:1px solid #d8e4f4;background:#fff;object-fit:cover;flex:none}
+#header .admin-account-menu > li.user-header > p {margin:0;min-width:0;overflow-wrap:anywhere;color:#203656;font-size:15px;font-weight:600}
+#header .admin-account-menu > li.user-header > p > small {display:block;margin-top:3px;color:#536982;font-size:11px;font-weight:400}
+#header .admin-account-menu > li.user-footer {padding:10px 12px;border-top:1px solid #e9eff8;background:#fff}
+#header .admin-account-menu > li.user-footer .btn {
+    border:1px solid #dbe6f8;border-radius:9px;background:#eef4ff;color:#28528d;box-shadow:none;
+}
+#header .admin-account-menu > li.user-footer .btn-danger {border-color:#f4dedd;background:#fff2f1;color:#a0373c}
+@media (min-width:768px) {#header .admin-account-menu > li.user-body {display:none}}
+@media (max-width:767px) {#header .admin-task-panel {position:fixed;inset:auto 10px auto auto;width:min(310px,calc(100vw - 20px))}}
 /* AdminLTE 给菜单设置内联高度。把滚动区限制在视口内，给底部状态卡留出独立空间。 */
 #tabs.fixed #admin-sidebar {
     box-sizing:border-box;top:0;height:100vh;height:100dvh;min-height:0;

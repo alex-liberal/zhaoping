@@ -395,21 +395,7 @@ class Exam extends Backend
         $canManage = $this->auth->check('recruitexam/workflow/process');
         $queue = $this->request->get('queue/s','');
         $canFinance=$this->auth->check('recruitexam/workflow/appeals');
-        $queues = [
-            'submitted'=>function($q){ $q->where('a.state','pending')->where(function($q){$q->whereNull('p.stage')->whereOr('p.stage','submitted');}); },
-            'correction'=>function($q){ $q->where('p.stage','correction'); },
-            'conflict'=>function($q){ $q->where(['a.state'=>'approved','p.stage'=>'submitted']); },
-            'unseated'=>function($q){ $q->whereIn('a.state',['approved','scored'])->where('a.ticket_banned',0)->where(function($q){$q->whereNull('p.seat')->whereOr('p.seat','');})->where(function($q){$q->whereNull('p.stage')->whereOr('p.stage','<>','submitted');}); },
-            'score'=>function($q){ $q->where(['a.state'=>'approved','a.ticket_banned'=>0,'p.stage'=>'interview']); },
-        ];
-        if ($canFinance) {
-            $queues['refund']=function($q){
-                $q->whereIn('a.id',function($requests){
-                    $requests->name('recruitexam_appeal')->field('application_id')->where('state','finance_pending')
-                        ->whereNotIn('application_id',function($fees){$fees->name('recruitexam_fee')->field('application_id')->where('state','refunded');});
-                });
-            };
-        }
+        $queues = \app\admin\library\AdminTaskInbox::examQueues($canFinance);
         if (!isset($queues[$queue])) $queue='';
         $filterQuery = compact('state','queue')+['exam_id'=>$examId,'addtabs'=>1];
         $pageQuery = $filterQuery+compact('keyword');

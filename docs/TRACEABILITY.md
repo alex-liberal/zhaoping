@@ -298,4 +298,4 @@
 
 ## 管理后台控制台与系统检测
 
-REQ-SYS-002 和 REQ-SEC-002 对应的控制台样例、探测范围、权限和上线记录见[控制台与系统检测任务](../tasks/T-002-system-overview.md)。
+REQ-SYS-002 和 REQ-SEC-002 对应的控制台、探测范围、顶部系统待办、权限和上线记录见[控制台与系统检测任务](../tasks/T-002-system-overview.md)。
