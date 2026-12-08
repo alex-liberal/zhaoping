@@ -9,15 +9,25 @@
 #header .admin-header-clock {font-size:12px;font-variant-numeric:tabular-nums}
 /* 顶部工具、账号和待办共用同一套浅色控件。 */
 #header .admin-shell-tool,
-#header .nav-addtabs > li[role="presentation"] > a {
+#header .nav-addtabs > li[role="presentation"] > a,
+#header #firstnav > .nav-addtabs > .tabdrop > a {
     display:inline-flex;align-items:center;justify-content:center;gap:5px;
     min-height:34px;margin:8px 2px;padding:5px 9px;line-height:22px;
     color:#253853;background:#f3f7fd;border:1px solid #dfe7f4;border-radius:24px;
 }
-#header .sidebar-toggle.admin-shell-tool {width:34px;margin-inline:6px;padding:0}
-#header .nav-addtabs > li > a {white-space:nowrap}
-#header .nav-addtabs > li:has(> .close-tab) > a {padding-right:22px}
-#header .nav-addtabs > li > .close-tab {top:12px;right:8px}
+#header #firstnav .sidebar-toggle.admin-shell-tool {
+    width:34px;height:34px;margin-inline:6px;padding:0;line-height:1;
+}
+/* 旧页签有 50px 固定高度，加胶囊外边距后会越过顶栏。 */
+#header #firstnav > .nav-addtabs > li[role="presentation"] > a,
+#header #firstnav > .nav-addtabs > .tabdrop > a {
+    box-sizing:border-box;height:32px;min-height:32px;margin:9px 2px;
+    padding:0 8px;font-size:13px;line-height:1;white-space:nowrap;
+}
+#header #firstnav > .nav-addtabs > li:has(> .close-tab) > a {padding-right:23px}
+#header #firstnav > .nav-addtabs > li > .close-tab {
+    top:50%;right:6px;margin-top:0;transform:translateY(-50%);line-height:1;
+}
 #header .nav-addtabs > li.active[role="presentation"] > a,
 #header .admin-shell-tool:hover,#header .admin-header-pill:hover,#header .admin-account-pill:hover {
     color:#284d90;border-color:#cbdaf1;background:#e8f0ff;
