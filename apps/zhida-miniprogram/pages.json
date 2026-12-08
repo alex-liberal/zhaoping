@@ -19,7 +19,9 @@
 		}, {
 			"path": "pages/public/pc_login_confirm",
 			"style": {
-				"navigationBarTitleText": "确认电脑登录"
+				"navigationBarTitleText": "确认电脑登录",
+				"navigationBarTextStyle": "black",
+				"navigationBarBackgroundColor": "#F3F6FB"
 			}
 		}, {
 			"path": "pages/public/login",
