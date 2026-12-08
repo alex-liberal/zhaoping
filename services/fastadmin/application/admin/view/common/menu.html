@@ -1,14 +1,14 @@
 <!-- 左侧菜单栏 -->
 <section class="sidebar">
     <!-- 菜单搜索 -->
-    <form action="" method="get" class="sidebar-form" style="overflow:visible" onsubmit="var q=this.elements.q; q.focus(); jQuery(q).trigger('keyup'); return false;">
+    <form action="" method="get" class="sidebar-form" data-menu-search="{:url('index/index')}">
         <div class="input-group">
-            <input type="text" name="q" autocomplete="off" oninput="jQuery(this).trigger('keyup')" class="form-control" placeholder="{:__('Search menu')}">
+            <input type="text" name="q" autocomplete="off" maxlength="80" aria-controls="admin-menu-results" aria-expanded="false" class="form-control" placeholder="{:__('Search menu')}">
             <span class="input-group-btn">
                 <button type="submit" name="search" id="search-btn" class="btn btn-flat"><i class="fa fa-search"></i>
                 </button>
             </span>
-            <div class="menuresult list-group hide" style="top:100%;left:0;width:100%;box-sizing:border-box">
+            <div id="admin-menu-results" class="menuresult list-group hide" aria-label="菜单搜索结果">
             </div>
         </div>
     </form>

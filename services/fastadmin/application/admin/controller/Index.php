@@ -53,6 +53,14 @@ class Index extends Backend
             'addon'     => ['new', 'red', 'badge'],
             'auth/rule' => __('Menu'),
         ], $this->view->site['fixedpage']);
+        if ($this->request->isGet() && $this->request->get('menu_search/d', 0) === 1) {
+            return json(['items' => \app\admin\library\AdminMenuSearch::find(
+                $this->auth,
+                $this->request,
+                $menulist . $navlist,
+                $this->request->get('q/s', '')
+            )])->header('Cache-Control', 'private, no-store');
+        }
         $action = $this->request->request('action');
         if ($this->request->isPost()) {
             if ($action == 'refreshmenu') {

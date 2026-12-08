@@ -45,6 +45,20 @@
 }
 #tabs #admin-sidebar .sidebar-form :is(input,.btn) { color: var(--admin-sidebar-ink) !important; }
 #tabs #admin-sidebar .sidebar-form input::placeholder { color: var(--admin-sidebar-muted); }
+#tabs #admin-sidebar .sidebar-form .menuresult {
+    top: calc(100% + 6px);
+    left: 0;
+    width: 100%;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #dce5f3;
+    border-radius: 12px;
+    box-shadow: 0 9px 22px rgba(34, 59, 99, .20), 0 2px 6px rgba(34, 59, 99, .08);
+}
+#tabs #admin-sidebar .menuresult a:first-child { border-top: 0; }
+#tabs #admin-sidebar .menuresult a:last-child { border-bottom: 0; }
+#tabs #admin-sidebar .menuresult a:is(:hover,:focus-visible) { background: #edf2fb; }
+#tabs #admin-sidebar .menu-search-status { padding: 10px 15px; color: var(--admin-sidebar-muted); }
 
 #tabs #admin-sidebar .sidebar-menu {
     position: relative;
