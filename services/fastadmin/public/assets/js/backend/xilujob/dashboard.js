@@ -5,6 +5,10 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'echarts'
     var Controller = {
         index: function () {
             // 原版统计视图才请求业务数据并初始化图表。
+            if (document.getElementById('overview-trend')) {
+                Controller.api.overview();
+                return;
+            }
             if (!document.getElementById('echart_order')) return;
             // 表单绑定事件
             Form.api.bindevent($("form[role=form]"));
@@ -54,6 +58,53 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'echarts'
             });
         },
         api: {
+            overview: function () {
+                const chart = Echarts.init(document.getElementById('overview-trend'));
+                $.getJSON(document.getElementById('overview-trend').dataset.url, {type:'order',dateType:'day'}).done(function (response) {
+                    const data = response.data;
+                    if (Number(response.code) !== 1 || !data || !Array.isArray(data.series)) return;
+                    chart.setOption({
+                        color: ['#087b66','#a65a16','#2d65bd','#ae3860'],
+                        tooltip: {trigger:'axis'},
+                        legend: {type:'scroll',top:0,data:data.legend},
+                        grid: {left:10,right:12,top:43,bottom:6,containLabel:true},
+                        xAxis: {type:'category',data:data.xAxis,axisLabel:{formatter: value=>value.slice(5)}},
+                        yAxis: [{type:'value',minInterval:1},{type:'value',axisLabel:{formatter:'¥{value}'}}],
+                        series: data.legend.map(function (name,index) {
+                            return {name,type:'line',showSymbol:false,yAxisIndex:index===3?1:0,data:data.series[index]};
+                        })
+                    });
+                    $('#overview-trend-message').prop('hidden',true);
+                });
+                if (typeof ResizeObserver === 'function') {
+                    const resize = new ResizeObserver(() => chart.resize());
+                    resize.observe(chart.getDom());
+                } else {
+                    window.addEventListener('resize', () => chart.resize());
+                }
+
+                // 同一管理后台的 iframe 复用父页面检测结果，避免对前台和小程序重复发请求。
+                function showHealth() {
+                    const parentPanel = window.parent.document.getElementById('admin-system-health');
+                    if (!parentPanel) return;
+                    document.querySelectorAll('[data-overview-health]').forEach(function (node) {
+                        const check = parentPanel.querySelector('[data-check="'+node.dataset.overviewHealth+'"]');
+                        if (!check) return;
+                        node.textContent = check.textContent;
+                        node.dataset.state = check.dataset.state || 'pending';
+                    });
+                    document.getElementById('overview-health-time').textContent = parentPanel.querySelector('[data-health-time]').textContent;
+                }
+                if (window.parent !== window) {
+                    try {
+                        showHealth();
+                        window.parent.addEventListener('admin-health:updated',showHealth);
+                        window.addEventListener('pagehide',function () {window.parent.removeEventListener('admin-health:updated',showHealth);},{once:true});
+                    } catch (_) {
+                        // 独立预览时保留等待检测提示。
+                    }
+                }
+            },
             //获取表格所需数据
             getChartData: function(data){
                 Fast.api.ajax({

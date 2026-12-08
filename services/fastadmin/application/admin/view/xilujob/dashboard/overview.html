@@ -1,64 +1,91 @@
-<link href="__CDN__/assets/css/admin-overview.css?v=1" rel="stylesheet">
+<link href="__CDN__/assets/css/admin-overview.css?v=3" rel="stylesheet">
 <main class="zhida-overview" aria-label="运营控制台示例">
     <header class="overview-heading">
         <div><h1>职达运营控制台</h1><p>运营趋势、业务状态与流程概览</p></div>
-        <div class="overview-heading-actions"><span>示例数据</span><a href="{:url('index', ['view'=>'classic', 'addtabs'=>1])}">经典视图</a></div>
+        <div class="overview-heading-actions"><span>下方部分模块为示例</span><a href="{:url('index', ['view'=>'classic', 'addtabs'=>1])}">经典视图</a></div>
     </header>
 
-    <section class="overview-grid overview-metrics" aria-label="指标卡">
-    <article class="overview-card overview-metric"><span class="metric-icon metric-0"><i class="fa fa-cube" aria-hidden="true"></i></span><div><span>访问量</span><strong>12,842</strong><small>较昨日 <em>↑ 8.6%</em></small></div></article>
-    <article class="overview-card overview-metric"><span class="metric-icon metric-1"><i class="fa fa-check-circle-o" aria-hidden="true"></i></span><div><span>任务完成率</span><strong>98.7%</strong><small>较昨日 <em>↑ 1.3%</em></small></div></article>
-    <article class="overview-card overview-metric"><span class="metric-icon metric-2"><i class="fa fa-cog" aria-hidden="true"></i></span><div><span>资源利用率</span><strong>87.6%</strong><small>较昨日 <em>↑ 2.1%</em></small></div></article>
-    <article class="overview-card overview-metric"><span class="metric-icon metric-3"><i class="fa fa-shield" aria-hidden="true"></i></span><div><span>服务达标率</span><strong>99.23%</strong><small>较昨日 <em>↑ 0.7%</em></small></div></article>
-    <article class="overview-card overview-metric"><span class="metric-icon metric-4"><i class="fa fa-bolt" aria-hidden="true"></i></span><div><span>业务处理量</span><strong>23,456</strong><small>较昨日 <em>↑ 3.4%</em></small></div></article>
+    <section class="overview-grid overview-metrics overview-live-metrics" aria-label="指标卡">
+        <article class="overview-card overview-metric overview-visits"><span class="metric-icon"><i class="fa fa-eye" aria-hidden="true"></i></span>
+            <div><span>今日用户访问量</span>
+                {if $operationsVisits.available}
+                <strong>{:number_format($operationsVisits['pc'] + $operationsVisits['mini'])}</strong>
+                <small>PC {$operationsVisits.pc} · 小程序 {$operationsVisits.mini}</small>
+                <small>首页请求，统计自 {$operationsVisits.started}</small>
+                {else /}<strong>—</strong><small>访问统计不可用</small>{/if}
+            </div>
+        </article>
+        <article class="overview-card overview-metric"><span class="metric-icon metric-0"><i class="fa fa-building-o" aria-hidden="true"></i></span><div><h2>企业</h2><dl><div><dt>今日新增企业</dt><dd>{:number_format((float)$todaycompany)}</dd></div><div><dt>企业总数</dt><dd>{:number_format((float)$totalcompany)}</dd></div></dl></div></article>
+        <article class="overview-card overview-metric"><span class="metric-icon metric-1"><i class="fa fa-users" aria-hidden="true"></i></span><div><h2>求职者</h2><dl><div><dt>今日新增求职者</dt><dd>{:number_format((float)$todaymember)}</dd></div><div><dt>求职者总数</dt><dd>{:number_format((float)$totalmember)}</dd></div></dl></div></article>
+        <article class="overview-card overview-metric"><span class="metric-icon metric-2"><i class="fa fa-briefcase" aria-hidden="true"></i></span><div><h2>职位</h2><dl><div><dt>今日职位发布</dt><dd>{:number_format((float)$todayjob)}</dd></div><div><dt>职位总数</dt><dd>{:number_format((float)$totaljob)}</dd></div></dl></div></article>
+        <article class="overview-card overview-metric"><span class="metric-icon metric-3"><i class="fa fa-send" aria-hidden="true"></i></span><div><h2>投递</h2><dl><div><dt>今日投递</dt><dd>{:number_format((float)$todayapply)}</dd></div><div><dt>投递总数</dt><dd>{:number_format((float)$totalapply)}</dd></div></dl></div></article>
+        <article class="overview-card overview-metric"><span class="metric-icon metric-4"><i class="fa fa-shopping-bag" aria-hidden="true"></i></span><div><h2>套餐订单</h2><dl><div><dt>今日购买套餐数</dt><dd>{:number_format((float)$todaypackage)}</dd></div><div><dt>套餐购买总数</dt><dd>{:number_format((float)$totalpackage)}</dd></div></dl></div></article>
+        <article class="overview-card overview-metric"><span class="metric-icon metric-0"><i class="fa fa-credit-card" aria-hidden="true"></i></span><div><h2>套餐金额</h2><dl><div><dt>今日套餐购买金额</dt><dd>{:number_format((float)$todaypackagesum, 2)} 元</dd></div><div><dt>套餐购买总金额</dt><dd>{:number_format((float)$totalpackagesum, 2)} 元</dd></div></dl></div></article>
+        <article class="overview-card overview-metric"><span class="metric-icon metric-1"><i class="fa fa-download" aria-hidden="true"></i></span><div><h2>简历下载</h2><dl><div><dt>今日简历下载</dt><dd>{:number_format((float)$todaydownload)}</dd></div><div><dt>简历下载总次数</dt><dd>{:number_format((float)$totaldownload)}</dd></div></dl></div></article>
+        <article class="overview-card overview-metric"><span class="metric-icon metric-2"><i class="fa fa-refresh" aria-hidden="true"></i></span><div><h2>职位刷新</h2><dl><div><dt>今日刷新次数</dt><dd>{:number_format((float)$todayrefresh)}</dd></div><div><dt>刷新总次数</dt><dd>{:number_format((float)$totalrefresh)}</dd></div></dl></div></article>
     </section>
 
-    <div class="overview-grid overview-main">
+    <div class="overview-grid overview-main overview-live-main">
         <section class="overview-card">
-            <h2>运营趋势 <small>近 7 天</small></h2>
-            <div class="trend-legend"><span>计划量</span><span>业务量</span></div>
-            <svg class="overview-trend" viewBox="0 0 380 166" role="img" aria-label="七天示例趋势图">
-                <defs><linearGradient id="overview-area" x2="0" y2="1"><stop stop-color="#c4dcff" stop-opacity=".9"/><stop offset="1" stop-color="#eff6ff" stop-opacity="0"/></linearGradient></defs>
-                <path d="M34 19H366 M34 51H366 M34 83H366 M34 115H366 M34 147H366" fill="none" stroke="#e3eafa"/>
-                <path d="M42 117L93 96L144 88L195 102L246 80L297 93L348 69L348 147H42Z" fill="url(#overview-area)"/>
-                <polyline points="42,96 93,71 144,51 195,70 246,47 297,61 348,38" fill="none" stroke="#dd9c40" stroke-width="2"/>
-                <polyline points="42,117 93,96 144,88 195,102 246,80 297,93 348,69" fill="none" stroke="#2a66dc" stroke-width="3"/>
-                <path d="M42 117h.1M93 96h.1M144 88h.1M195 102h.1M246 80h.1M297 93h.1M348 69h.1" stroke="#2a66dc" stroke-width="7" stroke-linecap="round"/>
-                <g fill="#4a6076" font-size="10"><text x="6" y="24">20K</text><text x="6" y="88">10K</text><text x="14" y="149">0</text><text x="35" y="162">周一</text><text x="86" y="162">周二</text><text x="137" y="162">周三</text><text x="188" y="162">周四</text><text x="239" y="162">周五</text><text x="290" y="162">周六</text><text x="341" y="162">周日</text></g>
-            </svg>
+            <h2>运营趋势 <small>近 30 天</small></h2>
+            <div id="overview-trend" data-url="{:url('chart_data')}" role="img" aria-label="企业和求职者增长、套餐订单和套餐金额趋势"></div>
+            <p id="overview-trend-message">暂未取得趋势数据</p>
         </section>
-        <section class="overview-card"><h2>运行状态</h2>
-            <div class="overview-split">
-                <div class="overview-tile-scene" aria-hidden="true">
-                    <i class="fa fa-building-o"></i><i class="fa fa-cubes"></i><i class="fa fa-database"></i><i class="fa fa-sitemap"></i><i class="fa fa-server"></i><i class="fa fa-desktop"></i>
+        <section class="overview-card"><h2>系统检测 <small id="overview-health-time">—</small></h2>
+            <dl class="overview-health-grid">
+                <dt>后台服务响应</dt><dd data-overview-health="service">等待检测</dd>
+                <dt>代码运行配置</dt><dd data-overview-health="codeConfig">等待检测</dd>
+                <dt>最近代码安全扫描</dt><dd data-overview-health="codeScan">等待检测</dd>
+                <dt>数据库连通性</dt><dd data-overview-health="database">等待检测</dd>
+                <dt>数据库备份时效</dt><dd data-overview-health="backup">等待检测</dd>
+                <dt>前台页面响应</dt><dd data-overview-health="publicPage">等待检测</dd>
+                <dt>小程序招考接口</dt><dd data-overview-health="miniApi">等待检测</dd>
+                <dt>小程序真机页面</dt><dd>待接入</dd>
+            </dl>
+        </section>
+        <section class="overview-card"><h2>简历与审核</h2>
+            <div class="overview-split overview-quality">
+                <div class="overview-donut quality" style="--qualified:{$operationsQuality.percent|default=0}%">
+                    <span><strong>{if $operationsQuality.percent !== null}{$operationsQuality.percent}%{else /}—{/if}</strong><small>简历达标率</small></span>
                 </div>
-                <ul class="overview-key"><li><b></b>模块 A <small>运行中</small></li><li><b></b>模块 B <small>运行中</small></li><li><b></b>模块 C <small>待处理</small></li><li><b></b>模块 D <small>暂停</small></li></ul>
+                <ul class="overview-key">
+                    <li><b></b>{if $operationsQuality.resumeLink}<a class="addtabsit" href="{$operationsQuality.resumeLink|htmlentities}">达标</a><small>{$operationsQuality.qualified} / {$operationsQuality.resumeTotal}</small>{else /}<span>达标</span><small>—</small>{/if}</li>
+                    <li><b></b>{if $operationsQuality.identityLink}<a class="addtabsit" href="{$operationsQuality.identityLink|htmlentities}">待实名审核</a><small>{$operationsQuality.pendingIdentity} 人</small>{else /}<span>待实名审核</span><small>—</small>{/if}</li>
+                    <li><b></b>{if $operationsQuality.examLink}<a class="addtabsit" href="{$operationsQuality.examLink|htmlentities}">待招考审核</a><small>{$operationsQuality.pendingExam} 条</small>{else /}<span>待招考审核</span><small>—</small>{/if}</li>
+                </ul>
             </div>
-        </section>
-        <section class="overview-card"><h2>质量分析 <small>达标率</small></h2>
-            <div class="overview-split"><div class="overview-donut quality"><span><strong>99.23%</strong><small>达标率</small></span></div>
-                <ul class="overview-key"><li><b></b>达标 <small>99.23%</small></li><li><b></b>待复核 <small>0.51%</small></li><li><b></b>待处理 <small>0.26%</small></li></ul></div>
+            <p class="overview-footnote">达标为最新有效简历完成度超过 60%。审核量独立统计。</p>
         </section>
     </div>
 
     <div class="overview-grid overview-secondary">
-        <section class="overview-card"><h2>效率分析 <small>今日</small></h2><p class="overview-score">87.6<small>%</small></p>
+        <section class="overview-card"><h2>效率分析 <small>示例</small></h2><p class="overview-score">87.6<small>%</small></p>
             <div class="overview-bars"><div>可用率<strong>92.1%</strong><progress value="92.1" max="100"></progress></div><div>性能率<strong>90.3%</strong><progress value="90.3" max="100"></progress></div><div>达标率<strong>96.5%</strong><progress value="96.5" max="100"></progress></div></div>
         </section>
-        <section class="overview-card"><h2>状态分布</h2><div class="overview-split"><div class="overview-donut distribution"><span><strong>128</strong><small>样例总数</small></span></div><ul class="overview-key"><li><b></b>运行中 <small>98</small></li><li><b></b>待处理 <small>18</small></li><li><b></b>暂停 <small>8</small></li><li><b></b>异常 <small>4</small></li></ul></div></section>
-        <section class="overview-card"><h2>实时告警</h2><ul class="overview-feed">
+        <section class="overview-card"><h2>状态分布 <small>示例</small></h2><div class="overview-split"><div class="overview-donut distribution"><span><strong>128</strong><small>样例总数</small></span></div><ul class="overview-key"><li><b></b>运行中 <small>98</small></li><li><b></b>待处理 <small>18</small></li><li><b></b>暂停 <small>8</small></li><li><b></b>异常 <small>4</small></li></ul></div></section>
+        <section class="overview-card"><h2>告警 <small>示例</small></h2><ul class="overview-feed">
             <li><i class="fa fa-exclamation-triangle"></i><span>任务处理异常<small>示例任务 · 模块 A</small></span><time>09:28</time></li>
             <li><i class="fa fa-bell"></i><span>处理时限提醒<small>示例通知 · 模块 C</small></span><time>09:15</time></li>
             <li><i class="fa fa-info-circle"></i><span>例行检查提醒<small>示例通知 · 模块 B</small></span><time>08:47</time></li></ul>
         </section>
-        <section class="overview-card"><h2>人员与班组状态</h2><ul class="overview-feed overview-people">
+        <section class="overview-card"><h2>人员与班组状态 <small>示例</small></h2><ul class="overview-feed overview-people">
             <li><i class="fa fa-user"></i><span>业务班组 A<small>示例 · 在线</small></span><strong>98.2%</strong></li>
             <li><i class="fa fa-user"></i><span>业务班组 B<small>示例 · 在线</small></span><strong>96.7%</strong></li></ul>
         </section>
     </div>
 
     <div class="overview-grid overview-bottom">
-        <section class="overview-card"><h2>流程总览</h2><ol class="overview-steps"><li><i class="fa fa-inbox" aria-hidden="true"></i><span>受理</span></li><li><i class="fa fa-calendar" aria-hidden="true"></i><span>排期</span></li><li><i class="fa fa-cube" aria-hidden="true"></i><span>准备</span></li><li><i class="fa fa-cogs" aria-hidden="true"></i><span>执行</span></li><li><i class="fa fa-check-circle" aria-hidden="true"></i><span>核验</span></li><li><i class="fa fa-archive" aria-hidden="true"></i><span>归档</span></li><li><i class="fa fa-send" aria-hidden="true"></i><span>交付</span></li></ol></section>
-        <section class="overview-card overview-gauge-card"><div><h2>综合评分</h2><p class="overview-score">96.5<small> / 100</small></p><span>较昨日 ↑ 2.8</span></div><div class="overview-gauge" aria-hidden="true"></div></section>
+        <section class="overview-card"><h2>流程总览 <small>示例</small></h2><ol class="overview-steps"><li><i class="fa fa-inbox" aria-hidden="true"></i><span>受理</span></li><li><i class="fa fa-calendar" aria-hidden="true"></i><span>排期</span></li><li><i class="fa fa-cube" aria-hidden="true"></i><span>准备</span></li><li><i class="fa fa-cogs" aria-hidden="true"></i><span>执行</span></li><li><i class="fa fa-check-circle" aria-hidden="true"></i><span>核验</span></li><li><i class="fa fa-archive" aria-hidden="true"></i><span>归档</span></li><li><i class="fa fa-send" aria-hidden="true"></i><span>交付</span></li></ol></section>
+        <section class="overview-card overview-live-score">
+            <h2>运营综合评分</h2>
+            <div class="overview-gauge-card"><p class="overview-score">{$operationsScore.value}<small> / 100</small></p><div class="overview-gauge" style="--needle:{:$operationsScore['value'] * 1.8 - 180}deg" aria-hidden="true"></div></div>
+            <details><summary>近 7 个完整日 · 评分明细</summary>
+                <table><thead><tr><th>指标</th><th>本期</th><th>上期</th></tr></thead><tbody>
+                {foreach $operationsScore.current as $label=>$number}<tr><td>{$label|htmlentities}</td><td>{$number}</td><td>{$operationsScore.prior[$label]}</td></tr>{/foreach}
+                </tbody></table>
+                <p class="overview-footnote">四项各占 25 分。单项得分为本期占两期总量的比例乘以 25。两期均无记录计 0 分。</p>
+                <p class="overview-footnote">活跃依据每位用户最近两次登录。使用量为职位投递及招考报名。内容含公开文章新增或更新及招考公告、通知发布。</p>
+            </details>
+        </section>
     </div>
 </main>

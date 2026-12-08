@@ -23,10 +23,7 @@ class Dashboard extends Backend
      */
     public function index()
     {
-        // 预览面板使用样例数据。原统计入口可通过带权限的经典视图访问。
-        if ($this->request->get('view/s', '') !== 'classic') {
-            return $this->view->fetch('overview');
-        }
+        $classic = $this->request->get('view/s', '') === 'classic';
         try {
             \think\Db::execute("SET @@sql_mode='';");
         } catch (\Exception $e) {
@@ -48,7 +45,6 @@ class Dashboard extends Backend
             $userlist[$v['join_date']] = $v['nums'];
         }
 
-        $dbTableList = Db::query("SHOW TABLE STATUS");
         $this->view->assign([
             'todaycompany'    => \app\admin\model\xilujob\CompanyProfile::whereTime('createtime','d')->count('id'),
             'todaymember'    => \app\admin\model\xilujob\Member::whereTime('createtime','d')->count('id'),
@@ -68,6 +64,13 @@ class Dashboard extends Backend
             'totaldownload'    => \app\common\model\xilujob\ResumeDownload::count('id'),
             'totalrefresh'    => \app\common\model\xilujob\JobRefreshLog::count('id'),
 
+        ]);
+        if (!$classic) {
+            $this->view->assign(\app\admin\library\OperationsOverview::snapshot($this->auth));
+            return $this->view->fetch('overview');
+        }
+        $dbTableList = Db::query("SHOW TABLE STATUS");
+        $this->view->assign([
             'sevendau'        => User::whereTime('jointime|logintime|prevtime', '-7 days')->count(),
             'thirtydau'       => User::whereTime('jointime|logintime|prevtime', '-30 days')->count(),
             'threednu'        => User::whereTime('jointime', '-3 days')->count(),
@@ -94,6 +97,9 @@ class Dashboard extends Backend
      * @return array
      */
     public function chart_data(){
+        if (!$this->auth->check('xilujob/dashboard/index') && !$this->auth->check('xilujob/dashboard')) {
+            $this->error(__('You have no permission'));
+        }
         $param = $this->request->param();
 
         //日期类型
@@ -109,9 +115,18 @@ class Dashboard extends Backend
             $dateRange = datetime(\fast\Date::unixtime('year', -6)) . ' - ' . date('Y-m-d 23:59:59');
         }
 
-        list($start, $end) = explode(' - ', $dateRange);
+        $dates = explode(' - ', $dateRange, 2);
+        if (count($dates) !== 2) $this->error('日期范围无效');
+        [$start,$end] = $dates;
         $starttime = strtotime($start);
         $endtime = strtotime($end);
+        if ($starttime === false || $endtime === false || $endtime < $starttime || ($dateType === 'day' && $endtime - $starttime > 370 * 86400)) {
+            $this->error('日期范围无效或超过一年');
+        }
+        if ($dateType === 'day') {
+            $starttime = strtotime(date('Y-m-d',$starttime));
+            $endtime = strtotime(date('Y-m-d',$endtime)) + 86399;
+        }
 
         $xAxis = [];
         $format = '';
@@ -194,7 +209,7 @@ class Dashboard extends Backend
                 ];
                 $lists5 = $packageOrderModel->field($field4)->where($map4)->group('dates')->select();
                 foreach($lists5 as $v){
-                    $series[4][$v['dates']] = $v['num'];
+                    $series[3][$v['dates']] = $v['num'];
                 }
 
                 break;

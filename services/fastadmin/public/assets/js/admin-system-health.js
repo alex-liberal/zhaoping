@@ -80,6 +80,7 @@
                 badge.textContent = alerts ? String(alerts) : '';
             }
             lastRun = Date.now();
+            window.dispatchEvent(new Event('admin-health:updated'));
         } finally {
             refresh.disabled = false;
             refresh.textContent = '刷新';
