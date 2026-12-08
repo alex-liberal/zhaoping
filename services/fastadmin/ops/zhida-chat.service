@@ -1,0 +1,29 @@
+[Unit]
+Description=Zhida Chat GatewayWorker
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=nginx
+Group=nginx
+WorkingDirectory=/data/recruitment/current
+RuntimeDirectory=zhida-chat
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/php -d memory_limit=96M /data/recruitment/current/addons/xilujob/chatprograms/GatewayWorker/start-systemd.php start
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+KillMode=control-group
+TimeoutStopSec=10
+MemoryAccounting=yes
+MemoryLimit=512M
+MemoryMax=512M
+LimitNOFILE=4096
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
