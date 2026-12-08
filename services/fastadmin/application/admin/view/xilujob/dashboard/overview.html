@@ -1,0 +1,64 @@
+<link href="__CDN__/assets/css/admin-overview.css?v=1" rel="stylesheet">
+<main class="zhida-overview" aria-label="运营控制台示例">
+    <header class="overview-heading">
+        <div><h1>职达运营控制台</h1><p>运营趋势、业务状态与流程概览</p></div>
+        <div class="overview-heading-actions"><span>示例数据</span><a href="{:url('index', ['view'=>'classic', 'addtabs'=>1])}">经典视图</a></div>
+    </header>
+
+    <section class="overview-grid overview-metrics" aria-label="指标卡">
+    <article class="overview-card overview-metric"><span class="metric-icon metric-0"><i class="fa fa-cube" aria-hidden="true"></i></span><div><span>访问量</span><strong>12,842</strong><small>较昨日 <em>↑ 8.6%</em></small></div></article>
+    <article class="overview-card overview-metric"><span class="metric-icon metric-1"><i class="fa fa-check-circle-o" aria-hidden="true"></i></span><div><span>任务完成率</span><strong>98.7%</strong><small>较昨日 <em>↑ 1.3%</em></small></div></article>
+    <article class="overview-card overview-metric"><span class="metric-icon metric-2"><i class="fa fa-cog" aria-hidden="true"></i></span><div><span>资源利用率</span><strong>87.6%</strong><small>较昨日 <em>↑ 2.1%</em></small></div></article>
+    <article class="overview-card overview-metric"><span class="metric-icon metric-3"><i class="fa fa-shield" aria-hidden="true"></i></span><div><span>服务达标率</span><strong>99.23%</strong><small>较昨日 <em>↑ 0.7%</em></small></div></article>
+    <article class="overview-card overview-metric"><span class="metric-icon metric-4"><i class="fa fa-bolt" aria-hidden="true"></i></span><div><span>业务处理量</span><strong>23,456</strong><small>较昨日 <em>↑ 3.4%</em></small></div></article>
+    </section>
+
+    <div class="overview-grid overview-main">
+        <section class="overview-card">
+            <h2>运营趋势 <small>近 7 天</small></h2>
+            <div class="trend-legend"><span>计划量</span><span>业务量</span></div>
+            <svg class="overview-trend" viewBox="0 0 380 166" role="img" aria-label="七天示例趋势图">
+                <defs><linearGradient id="overview-area" x2="0" y2="1"><stop stop-color="#c4dcff" stop-opacity=".9"/><stop offset="1" stop-color="#eff6ff" stop-opacity="0"/></linearGradient></defs>
+                <path d="M34 19H366 M34 51H366 M34 83H366 M34 115H366 M34 147H366" fill="none" stroke="#e3eafa"/>
+                <path d="M42 117L93 96L144 88L195 102L246 80L297 93L348 69L348 147H42Z" fill="url(#overview-area)"/>
+                <polyline points="42,96 93,71 144,51 195,70 246,47 297,61 348,38" fill="none" stroke="#dd9c40" stroke-width="2"/>
+                <polyline points="42,117 93,96 144,88 195,102 246,80 297,93 348,69" fill="none" stroke="#2a66dc" stroke-width="3"/>
+                <path d="M42 117h.1M93 96h.1M144 88h.1M195 102h.1M246 80h.1M297 93h.1M348 69h.1" stroke="#2a66dc" stroke-width="7" stroke-linecap="round"/>
+                <g fill="#4a6076" font-size="10"><text x="6" y="24">20K</text><text x="6" y="88">10K</text><text x="14" y="149">0</text><text x="35" y="162">周一</text><text x="86" y="162">周二</text><text x="137" y="162">周三</text><text x="188" y="162">周四</text><text x="239" y="162">周五</text><text x="290" y="162">周六</text><text x="341" y="162">周日</text></g>
+            </svg>
+        </section>
+        <section class="overview-card"><h2>运行状态</h2>
+            <div class="overview-split">
+                <div class="overview-tile-scene" aria-hidden="true">
+                    <i class="fa fa-building-o"></i><i class="fa fa-cubes"></i><i class="fa fa-database"></i><i class="fa fa-sitemap"></i><i class="fa fa-server"></i><i class="fa fa-desktop"></i>
+                </div>
+                <ul class="overview-key"><li><b></b>模块 A <small>运行中</small></li><li><b></b>模块 B <small>运行中</small></li><li><b></b>模块 C <small>待处理</small></li><li><b></b>模块 D <small>暂停</small></li></ul>
+            </div>
+        </section>
+        <section class="overview-card"><h2>质量分析 <small>达标率</small></h2>
+            <div class="overview-split"><div class="overview-donut quality"><span><strong>99.23%</strong><small>达标率</small></span></div>
+                <ul class="overview-key"><li><b></b>达标 <small>99.23%</small></li><li><b></b>待复核 <small>0.51%</small></li><li><b></b>待处理 <small>0.26%</small></li></ul></div>
+        </section>
+    </div>
+
+    <div class="overview-grid overview-secondary">
+        <section class="overview-card"><h2>效率分析 <small>今日</small></h2><p class="overview-score">87.6<small>%</small></p>
+            <div class="overview-bars"><div>可用率<strong>92.1%</strong><progress value="92.1" max="100"></progress></div><div>性能率<strong>90.3%</strong><progress value="90.3" max="100"></progress></div><div>达标率<strong>96.5%</strong><progress value="96.5" max="100"></progress></div></div>
+        </section>
+        <section class="overview-card"><h2>状态分布</h2><div class="overview-split"><div class="overview-donut distribution"><span><strong>128</strong><small>样例总数</small></span></div><ul class="overview-key"><li><b></b>运行中 <small>98</small></li><li><b></b>待处理 <small>18</small></li><li><b></b>暂停 <small>8</small></li><li><b></b>异常 <small>4</small></li></ul></div></section>
+        <section class="overview-card"><h2>实时告警</h2><ul class="overview-feed">
+            <li><i class="fa fa-exclamation-triangle"></i><span>任务处理异常<small>示例任务 · 模块 A</small></span><time>09:28</time></li>
+            <li><i class="fa fa-bell"></i><span>处理时限提醒<small>示例通知 · 模块 C</small></span><time>09:15</time></li>
+            <li><i class="fa fa-info-circle"></i><span>例行检查提醒<small>示例通知 · 模块 B</small></span><time>08:47</time></li></ul>
+        </section>
+        <section class="overview-card"><h2>人员与班组状态</h2><ul class="overview-feed overview-people">
+            <li><i class="fa fa-user"></i><span>业务班组 A<small>示例 · 在线</small></span><strong>98.2%</strong></li>
+            <li><i class="fa fa-user"></i><span>业务班组 B<small>示例 · 在线</small></span><strong>96.7%</strong></li></ul>
+        </section>
+    </div>
+
+    <div class="overview-grid overview-bottom">
+        <section class="overview-card"><h2>流程总览</h2><ol class="overview-steps"><li><i class="fa fa-inbox" aria-hidden="true"></i><span>受理</span></li><li><i class="fa fa-calendar" aria-hidden="true"></i><span>排期</span></li><li><i class="fa fa-cube" aria-hidden="true"></i><span>准备</span></li><li><i class="fa fa-cogs" aria-hidden="true"></i><span>执行</span></li><li><i class="fa fa-check-circle" aria-hidden="true"></i><span>核验</span></li><li><i class="fa fa-archive" aria-hidden="true"></i><span>归档</span></li><li><i class="fa fa-send" aria-hidden="true"></i><span>交付</span></li></ol></section>
+        <section class="overview-card overview-gauge-card"><div><h2>综合评分</h2><p class="overview-score">96.5<small> / 100</small></p><span>较昨日 ↑ 2.8</span></div><div class="overview-gauge" aria-hidden="true"></div></section>
+    </div>
+</main>

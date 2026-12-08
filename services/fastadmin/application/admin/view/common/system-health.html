@@ -1,0 +1,22 @@
+<details id="admin-system-health" class="admin-system-health"
+    data-admin-url="{:url('index/index', ['system_health'=>1])}" data-public-url="__PUBLIC__pc/"
+    data-mini-url="__PUBLIC__index.php?s=/api/recruitexam.exam/public_lists&amp;pagesize=1">
+    <summary title="系统安全检测">
+        <span class="health-shield"><i class="fa fa-shield" aria-hidden="true"></i></span>
+        <span class="health-caption">系统安全检测<strong data-health-summary aria-live="polite">等待检测</strong></span>
+        <small class="health-updated">更新时间 <time data-health-time>—</time></small>
+    </summary>
+    <div class="health-details">
+        <div class="health-details-head"><strong>系统检测详情</strong><button type="button" data-health-refresh>刷新</button></div>
+        <dl>
+            <dt>后台服务响应</dt><dd data-check="service">等待检测</dd>
+            <dt>代码运行配置</dt><dd data-check="codeConfig">等待检测</dd>
+            <dt>最近代码安全扫描</dt><dd data-check="codeScan">等待检测</dd>
+            <dt>数据库连通性</dt><dd data-check="database">等待检测</dd>
+            <dt>数据库备份时效</dt><dd data-check="backup">等待检测</dd>
+            <dt>前台页面响应</dt><dd data-check="publicPage">等待检测</dd>
+            <dt>小程序招考接口</dt><dd data-check="miniApi">等待检测</dd>
+            <dt>小程序真机页面</dt><dd>待接入</dd>
+        </dl>
+    </div>
+</details>
