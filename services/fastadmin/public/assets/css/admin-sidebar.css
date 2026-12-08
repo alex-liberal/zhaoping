@@ -27,12 +27,9 @@
     background: transparent;
 }
 
-#tabs #admin-sidebar .user-panel .info,
 #tabs #admin-sidebar .sidebar-menu {
     font: 400 16px/normal var(--admin-menu-font);
 }
-#admin-sidebar .user-panel .info { color: var(--admin-sidebar-muted); }
-#admin-sidebar .user-panel .info p { color: var(--admin-sidebar-ink); font: inherit; }
 
 #tabs #admin-sidebar .sidebar-form {
     background: #f3f5fb;
@@ -271,7 +268,6 @@
     #tabs.sidebar-collapse #admin-sidebar .sidebar-menu > li > .treeview-menu,
     #tabs.sidebar-collapse #admin-sidebar .sidebar-menu > li > a > .pull-right-container,
     #tabs.sidebar-collapse .admin-sidebar-resize { display: none !important; }
-    #tabs.sidebar-collapse #admin-sidebar .user-panel { display: flex; justify-content: center; }
 }
 @media (max-width: 767px) {
     .admin-sidebar-resize { display: none; }
