@@ -121,8 +121,6 @@
 .overview-heading {display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px}
 .overview-heading h1 {font-size:clamp(23px,2.4vw,34px);font-weight:750;line-height:1.2;margin:0 0 5px}
 .overview-heading p {margin:0;color:#4e6380}
-.overview-heading-actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.overview-heading-actions span,.overview-heading-actions a {border:1px solid #d7e3f5;border-radius:16px;background:#f8fbff;padding:5px 10px;color:#334e72;font-size:12px}
 .overview-grid {display:grid;gap:10px;margin-bottom:10px}
 .overview-metrics {grid-template-columns:repeat(5,minmax(0,1fr))}
 .overview-main {grid-template-columns:1.22fr 1.08fr 1fr}
@@ -172,11 +170,11 @@
 .overview-steps li {position:relative;font-size:11px;min-width:0}
 .overview-steps li:not(:last-child)::after {content:"›";position:absolute;top:4px;right:-7px;color:#597295;font-size:17px}
 .overview-steps i {display:grid;place-items:center;width:31px;height:31px;margin:0 auto 3px;border-radius:9px;background:#eaf2ff;color:#3569c4;font-size:15px}
-.overview-gauge-card {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.overview-gauge-card {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .overview-gauge-card > div > span {color:#465d7c;font-size:11px}
-.overview-gauge {position:relative;width:88px;height:44px;flex:none;overflow:hidden}
-.overview-gauge::before {content:"";position:absolute;inset:0 0 auto;height:88px;border-radius:50%;background:conic-gradient(from 270deg,#365cdf,#61c6de,#eaa33c 180deg,transparent 180deg);mask:radial-gradient(transparent 52%,#000 54%)}
-.overview-gauge::after {content:"";position:absolute;bottom:1px;left:50%;width:35px;height:3px;border-radius:4px;background:#52709c;transform-origin:left;transform:rotate(-21deg)}
+.overview-gauge {position:relative;width:min(88px,100%);aspect-ratio:2;flex:none;overflow:hidden}
+.overview-gauge::before {content:"";position:absolute;inset:0 0 auto;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 270deg,#365cdf,#61c6de,#eaa33c 180deg,transparent 180deg);mask:radial-gradient(transparent 52%,#000 54%)}
+.overview-gauge::after {content:"";position:absolute;bottom:1px;left:50%;width:40%;height:3px;border-radius:4px;background:#52709c;transform-origin:left;transform:rotate(-21deg)}
 @media(max-width:850px) { .overview-main {grid-template-columns:1.2fr 1fr}.overview-main > :last-child {grid-column:1/-1}.overview-secondary {grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media(max-width:680px) { .overview-heading {align-items:start;flex-direction:column}.overview-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}.overview-main,.overview-bottom {grid-template-columns:minmax(0,1fr)} }
 @media(max-width:400px) { .overview-secondary {grid-template-columns:minmax(0,1fr)}.metric-icon {flex-basis:29px;height:29px} }
@@ -205,7 +203,7 @@
 .overview-quality .quality {background:conic-gradient(#3470e1 0 var(--qualified),#e3edf9 var(--qualified))}
 .overview-quality .overview-key li {white-space:normal}
 .overview-quality .overview-key a {color:#224f9c;text-decoration:underline}
-.overview-live-score .overview-score {white-space:nowrap}
+.overview-live-score .overview-score {min-width:0;overflow-wrap:anywhere}
 .overview-live-score .overview-gauge::after {transform:rotate(var(--needle,-90deg))}
 .overview-live-score summary {cursor:pointer;color:#214b8b;font-size:12px;margin-top:6px}
 .overview-live-score table {width:100%;font-size:12px;margin-top:5px}
@@ -234,6 +232,8 @@
 .overview-live-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
 .overview-live-metrics .overview-metric {align-items:center;gap:14px;padding:15px 16px}
 .overview-live-metrics .metric-icon {flex:0 0 44px;height:44px;color:#006eff;background:linear-gradient(135deg,#edf6ff,#dbeaff);border-radius:12px}
+/* 访问量卡片使用含边框的宽度，窄列内允许收窄。 */
+.overview-live-metrics .overview-visits {width:250px;max-width:100%;box-sizing:border-box}
 .overview-live-metrics .overview-metric h2 {margin:0 0 6px;line-height:20px}
 .overview-live-metrics dl {display:flex;gap:2px 18px;flex-wrap:wrap;font-size:12px}
 .overview-live-metrics dl > div {display:flex;align-items:baseline;gap:6px;white-space:nowrap}

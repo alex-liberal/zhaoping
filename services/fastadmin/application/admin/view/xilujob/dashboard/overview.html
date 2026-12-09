@@ -1,8 +1,7 @@
-<link href="__CDN__/assets/css/admin-overview.css?v=20261209r1" rel="stylesheet">
+<link href="__CDN__/assets/css/admin-overview.css?v=20261209r2" rel="stylesheet">
 <main class="zhida-overview" aria-label="运营控制台">
     <header class="overview-heading">
-        <div><h1>职达运营控制台</h1></div>
-        <div class="overview-heading-actions"><a href="{:url('index', ['view'=>'classic', 'addtabs'=>1])}">经典视图</a></div>
+        <h1>职达运营控制台</h1>
     </header>
 
     <section class="overview-grid overview-metrics overview-live-metrics" aria-label="指标卡">
@@ -17,7 +16,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 -->
-        <article class="overview-card overview-metric">
+        <article class="overview-card overview-metric overview-visits">
             <span class="metric-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><g><path fill="transparent" d="M11.9997 4C6.86881 4 2.52275 7.36017 1.04199 12C2.52275 16.6398 6.86881 20 11.9997 20C17.1306 20 21.4766 16.6398 22.9574 12C21.4766 7.36017 17.1306 4 11.9997 4Z"></path><path fill="transparent" d="M16 12C16 14.2091 14.2091 16 12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12Z"></path><path stroke="currentColor" d="M11.9997 4C6.86881 4 2.52275 7.36017 1.04199 12C2.52275 16.6398 6.86881 20 11.9997 20C17.1306 20 21.4766 16.6398 22.9574 12C21.4766 7.36017 17.1306 4 11.9997 4Z" stroke-linecap="square" stroke-width="2"></path><path stroke="currentColor" d="M16 12C16 14.2091 14.2091 16 12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12Z" stroke-linecap="square" stroke-width="2"></path></g></svg></span>
             <div><h2>今日访问量 {if $operationsVisits.available}<b>{:number_format($operationsVisits['pc'] + $operationsVisits['mini'])}</b></h2><dl title="首页请求，统计自 {$operationsVisits.started}"><div><dt>PC</dt><dd>{$operationsVisits.pc}</dd></div><div><dt>小程序</dt><dd>{$operationsVisits.mini}</dd></div></dl>{else /}</h2>访问统计不可用{/if}</div>
         </article>
