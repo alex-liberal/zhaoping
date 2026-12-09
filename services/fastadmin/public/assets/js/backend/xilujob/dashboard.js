@@ -63,15 +63,23 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'echarts'
                 $.getJSON(document.getElementById('overview-trend').dataset.url, {type:'order',dateType:'day'}).done(function (response) {
                     const data = response.data;
                     if (Number(response.code) !== 1 || !data || !Array.isArray(data.series)) return;
+                    const colors = ['#006eff','#0aa787','#805bd6','#df8120'];
+                    const labels = ['新增企业','新增求职者','套餐订单','套餐金额'];
+                    const axis = {type:'value',axisTick:{show:false},axisLine:{show:false}};
                     chart.setOption({
-                        color: ['#087b66','#a65a16','#2d65bd','#ae3860'],
-                        tooltip: {trigger:'axis'},
-                        legend: {type:'scroll',top:0,data:data.legend},
-                        grid: {left:10,right:12,top:43,bottom:6,containLabel:true},
-                        xAxis: {type:'category',data:data.xAxis,axisLabel:{formatter: value=>value.slice(5)}},
-                        yAxis: [{type:'value',minInterval:1},{type:'value',axisLabel:{formatter:'¥{value}'}}],
-                        series: data.legend.map(function (name,index) {
-                            return {name,type:'line',showSymbol:false,yAxisIndex:index===3?1:0,data:data.series[index]};
+                        color: colors,
+                        textStyle:{color:'#526985',fontFamily:'Microsoft YaHei, sans-serif',fontSize:11},
+                        tooltip:{trigger:'axis',confine:true,backgroundColor:'#fff',borderColor:'#dce7fa',
+                            borderWidth:1,textStyle:{color:'#193250'},axisPointer:{lineStyle:{color:'#96b9ee',type:'dashed'}}},
+                        legend:{type:'scroll',top:4,icon:'circle',itemWidth:8,itemHeight:8,itemGap:14,data:labels},
+                        grid:{left:4,right:6,top:49,bottom:8,containLabel:true},
+                        xAxis:{type:'category',data:data.xAxis,boundaryGap:false,axisTick:{show:false},
+                            axisLine:{lineStyle:{color:'#dae5f3'}},axisLabel:{margin:12,hideOverlap:true,formatter:value=>value.slice(5)}},
+                        yAxis:[Object.assign({},axis,{minInterval:1,splitLine:{lineStyle:{type:'dashed',color:'#e4ecf8'}}}),
+                            Object.assign({},axis,{axisLabel:{formatter:'¥{value}'},splitLine:{show:false}})],
+                        series: labels.map(function (name,index) {
+                            return {name,type:'line',smooth:0.18,showSymbol:false,symbol:'circle',symbolSize:6,
+                                lineStyle:{width:2.2},areaStyle:{opacity:0.055},yAxisIndex:index===3?1:0,data:data.series[index]};
                         })
                     });
                     $('#overview-trend-message').prop('hidden',true);

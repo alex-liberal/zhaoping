@@ -6,7 +6,6 @@
 }
 #header .admin-account-pill {margin:8px 7px;padding:4px 10px}
 #header .admin-account-pill .user-image {width:24px;height:24px;margin:0;border:1px solid #d9e3f0;object-fit:cover}
-#header .admin-header-clock {font-size:12px;font-variant-numeric:tabular-nums}
 /* 顶部工具、账号和待办共用同一套浅色控件。 */
 #header .admin-shell-tool,
 #header .nav-addtabs > li[role="presentation"] > a,
@@ -220,3 +219,41 @@
 .overview-resources progress {grid-column:1/-1;width:100%;height:7px;accent-color:#3470e1}
 .overview-resources div:nth-child(2) progress {accent-color:#7957cf}
 .overview-resources div:nth-child(3) progress {accent-color:#148363}
+/* 工作区页签与关闭热区 */
+#header .nav-addtabs li[role=presentation] {position:relative}
+#header .nav-addtabs li[role=presentation] > a,
+#header #firstnav > .nav-addtabs > .tabdrop > a {border-radius:0!important}
+#header .nav-addtabs li:has(> button.close-tab) > a {padding-right:30px!important}
+#header .nav-addtabs li > button.close-tab {
+    position:absolute;display:grid!important;place-items:center;top:50%;right:5px;transform:translateY(-50%);
+    opacity:1!important;visibility:visible;width:22px;height:22px;padding:0;margin:0;z-index:2;
+    font:18px/1 Arial;border:0;background:transparent;color:#536883;cursor:pointer;
+}
+#header .nav-addtabs button.close-tab::before {content:none}
+#header .nav-addtabs li > button.close-tab:is(:hover,:focus-visible) {background:#d6e6ff;color:#004cba}
+.overview-live-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+.overview-live-metrics .overview-metric {align-items:center;gap:14px;padding:15px 16px}
+.overview-live-metrics .metric-icon {flex:0 0 44px;height:44px;color:#006eff;background:linear-gradient(135deg,#edf6ff,#dbeaff);border-radius:12px}
+.overview-live-metrics .overview-metric h2 {margin:0 0 6px;line-height:20px}
+.overview-live-metrics dl {display:flex;gap:2px 18px;flex-wrap:wrap;font-size:12px}
+.overview-live-metrics dl > div {display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.overview-live-metrics dl > div + div {margin:0}
+.overview-live-metrics dd,.overview-live-metrics h2 b {margin:0;color:#006eff;font-size:16px;font-variant-numeric:tabular-nums}
+.region-rank,.login-list {list-style:none;padding:0;margin:0;font-size:13px}
+.region-rank li,.login-list li {display:flex;align-items:center;gap:8px;line-height:1.5}
+.region-rank li {counter-increment:rank;padding:4px 0}
+.region-rank li::before {content:counter(rank);color:#1266d8;background:#eaf3ff;min-width:20px;text-align:center;border-radius:5px;font-weight:600}
+.region-rank span,.login-list div {overflow-wrap:anywhere}
+.region-rank b,.login-list time {margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.region-rank b {color:#006eff}
+.login-list {max-height:158px;overflow:auto}
+.login-list li {padding:6px 0;flex-wrap:wrap;justify-content:space-between}
+.login-list li + li {border-top:1px solid #e9eff7}
+.login-list small {display:block}
+.login-list time {font-size:12px;color:#526780}
+@media(max-width:940px) {
+    .overview-live-metrics,.overview-secondary {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px) {
+    .overview-live-metrics,.overview-secondary {grid-template-columns:minmax(0,1fr)}
+}

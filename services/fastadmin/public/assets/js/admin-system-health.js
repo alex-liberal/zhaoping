@@ -4,7 +4,6 @@
     const panel = document.getElementById('admin-system-health');
     if (!panel) return;
 
-    const clock = document.querySelector('[data-admin-clock]');
     const refresh = panel.querySelector('[data-health-refresh]');
     const summary = panel.querySelector('[data-health-summary]');
     const checkedAt = panel.querySelector('[data-health-time]');
@@ -12,16 +11,9 @@
     const timeFormatter = new Intl.DateTimeFormat('zh-CN', {
         timeZone: 'Asia/Shanghai', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
     });
-    const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
-        timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', hour12: false
-    });
     const labels = {ok: '已通过', warning: '待核对', error: '异常', unknown: '未取得结果', pending: '暂无记录', restricted: '仅超级管理员'};
     let lastRun = 0;
 
-    function updateClock() {
-        if (clock) clock.textContent = dateFormatter.format(new Date());
-    }
 
     // 请求只读、限定当前站点，避免将管理员会话发给第三方。
     async function probe(value, check) {
@@ -121,8 +113,6 @@
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden && Date.now() - lastRun > 90000) run();
     });
-    updateClock();
-    setInterval(updateClock, 30000);
     setInterval(run, 90000);
     run();
 })();

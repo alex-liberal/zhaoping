@@ -56,3 +56,7 @@
 通过受控发布入口执行 ops/migrate-admin-boundaries.php，仅补登记系统运维下的清除后台缓存和企业管理下的企业工商核查。既有角色勾选值不变。工商核查同时要求企业列表权限。更新后刷新后台，按需在角色组手动勾选。回退时恢复同批次代码和模板，暂时保留节点，复核授权和菜单，注意旧版本会恢复已知漏洞。
 
 在完整 FastAdmin 本地应用的 fastadmin_local 库中执行 php ops/check-admin-boundaries.php、php ops/audit-group-roundtrip.php、php ops/check-admin-menu-acl.php 和 php ops/check-labor-acl.php。前两项只使用连接级临时账号与权限表。逐项检查 PASS 和异常输出，手工复核父级切换时禁止提交、清空回显和未授权按钮。正式库只读核对角色授权摘要、侧栏和文件版本，禁止用真实记录试删。
+
+### 2026-12-09 控制台与顶栏
+
+控制台现居地按最新有效简历、兼容字段、个人资料依次取值，空值不计，按用户去重。地域需要简历列表权限，登录列表沿用管理员管理范围。使用完整应用本地库运行 php ops/check-dashboard-rank.php。回退须同步恢复控制台、顶栏、脚本映射、页签和样式同批次文件，无数据库迁移。

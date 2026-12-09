@@ -12,8 +12,60 @@ final class OperationsOverview
         return [
             'operationsVisits' => self::visits($today->format('Y-m-d')),
             'operationsQuality' => self::quality($auth),
+            'operationsRegions' => self::regions($auth),
+            'operationsAdmins' => self::admins($auth),
             'operationsScore' => self::score($today),
         ];
+    }
+
+    private static function regions(Auth $auth)
+    {
+        if (!$auth->check('xilujob/resume/index')) return null;
+        // 与简历编辑器一致。只提取行政区域，不读取街道地址。
+        $prefix = config('database.prefix');
+        return Db::query("SELECT place, COUNT(DISTINCT uid) AS amount FROM (
+            SELECT m.user_id AS uid, TRIM(COALESCE(
+                NULLIF(JSON_UNQUOTE(JSON_EXTRACT(d.details,'$.identity.city')),''),
+                NULLIF(JSON_UNQUOTE(JSON_EXTRACT(d.details,'$.residence_city')),''),
+                JSON_UNQUOTE(JSON_EXTRACT(p.details,'$.residence'))
+            )) AS place
+            FROM {$prefix}xilujob_member m
+            LEFT JOIN (SELECT user_id, MAX(id) rid FROM {$prefix}xilujob_resume
+                WHERE deletetime IS NULL GROUP BY user_id) r ON r.user_id=m.user_id
+            LEFT JOIN {$prefix}xilujob_pc_resume_details d ON d.resume_id=r.rid AND JSON_VALID(d.details)
+            LEFT JOIN {$prefix}xilujob_pc_profile p ON p.user_id=m.user_id AND JSON_VALID(p.details)
+            WHERE m.deletetime IS NULL
+        ) locations WHERE place IS NOT NULL AND place NOT IN ('','null','未知','未填写')
+        GROUP BY place ORDER BY amount DESC, place ASC LIMIT 5");
+    }
+
+    private static function admins(Auth $auth)
+    {
+        if (!$auth->check('auth/admin/index')) return null;
+        $all = $auth->isSuperAdmin();
+        $ids = $auth->getChildrenAdminIds($all);
+        if (!$ids) return [];
+        $rows = Db::name('admin')->alias('a')
+            ->join('__AUTH_GROUP_ACCESS__ ga','ga.uid=a.id','LEFT')
+            ->join('__AUTH_GROUP__ g','g.id=ga.group_id','LEFT')
+            ->whereIn('a.id',$ids)->field('a.id,a.nickname,a.username,a.logintime,g.name AS role')
+            ->order('a.logintime desc,a.id asc,g.id asc')->select();
+        $result = [];
+        foreach ($rows as $row) {
+            $id = $row['id'];
+            if (!isset($result[$id])) {
+                $result[$id] = [
+                    'name'=>$row['nickname'] ?: $row['username'],
+                    'login'=>$row['logintime'] ? date('Y-m-d H:i',$row['logintime']) : '未登录',
+                    'roles'=>[],
+                ];
+            }
+            if ($row['role']) $result[$id]['roles'][] = $row['role'];
+        }
+        foreach ($result as $id=>$item) {
+            $result[$id]['roles'] = implode('、',array_unique($item['roles'])) ?: '未分配角色';
+        }
+        return array_values($result);
     }
 
     private static function visits(string $day): array
