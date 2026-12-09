@@ -4,6 +4,8 @@
     const panel = document.getElementById('admin-system-health');
     if (!panel) return;
 
+    const trigger = panel.querySelector('summary');
+    const drawer = panel.querySelector('.health-details');
     const refresh = panel.querySelector('[data-health-refresh]');
     const summary = panel.querySelector('[data-health-summary]');
     const checkedAt = panel.querySelector('[data-health-time]');
@@ -106,8 +108,17 @@
         }
     }
 
+    function closeDrawer() {
+        if (!panel.open) return;
+        if (drawer.contains(document.activeElement)) trigger.focus({preventScroll: true});
+        panel.open = false;
+    }
+
+    panel.addEventListener('pointerleave', event => {
+        if (event.pointerType === 'mouse') closeDrawer();
+    });
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && panel.open) panel.open = false;
+        if (event.key === 'Escape') closeDrawer();
     });
     refresh.addEventListener('click', run);
     document.addEventListener('visibilitychange', () => {

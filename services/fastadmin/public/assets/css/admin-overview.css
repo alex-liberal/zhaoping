@@ -100,7 +100,19 @@
 .admin-system-health[data-state="warning"] .health-caption strong,[data-check][data-state="warning"] {color:#915511}
 [data-check][data-state="error"] {color:#a5342c}
 .health-updated {grid-column:1/-1;color:#526780;font-variant-numeric:tabular-nums;margin-top:3px}
-.health-details {position:absolute;bottom:calc(100% + 8px);left:0;width:100%;min-width:205px;max-height:60vh;overflow:auto;padding:12px;border:1px solid #dbe6f4;border-radius:12px;background:#fff;box-shadow:0 12px 35px #253d6433}
+.health-details {position:absolute;bottom:calc(100% - 1px);left:-1px;width:calc(100% + 2px);min-width:205px;max-height:min(60vh, calc(100vh - 100px));overflow:auto;padding:12px;border:1px solid #dbe6f4;border-radius:12px;background:#fff;box-shadow:0 12px 35px #253d6433}
+/* 抽屉与入口相接，指针从入口上移时可连续操作。 */
+.admin-system-health[open] .health-details {
+    animation:health-drawer-enter 160ms ease-out both;
+    transform-origin:bottom
+}
+@keyframes health-drawer-enter {
+    from {opacity:0;transform:translateY(6px) scaleY(.96)}
+    to {opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce) {
+    .admin-system-health[open] .health-details {animation:none}
+}
 .health-details-head {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
 .health-details-head button {color:#22467a;background:#edf4ff;border:0;border-radius:6px;padding:4px 7px}
 .health-details dl {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 5px;margin:0;font-size:12px}
