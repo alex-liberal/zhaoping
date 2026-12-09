@@ -67,11 +67,24 @@
     inbox.addEventListener('toggle', () => {
         if (inbox.open && Date.now() - updatedAt >= 15000) load();
     });
-    document.addEventListener('click', event => {
-        if (inbox.open && (!inbox.contains(event.target) || event.target.closest('[data-task-items] a'))) {
-            inbox.open = false;
-        }
-    });
+    // 工作区的 iframe 有独立文档，点击不会传到后台外层。
+    const watchedDocuments = new WeakSet();
+    function watchClicks(doc) {
+        if (!doc || watchedDocuments.has(doc)) return;
+        watchedDocuments.add(doc);
+        doc.addEventListener('click', event => {
+            if (!inbox.open) return;
+            if (doc !== document || !inbox.contains(event.target) ||
+                event.target.closest?.('[data-task-items] a')) {
+                inbox.open = false;
+            }
+        }, true);
+        doc.addEventListener('load', event => {
+            if (event.target.tagName === 'IFRAME') watchClicks(event.target.contentDocument);
+        }, true);
+        doc.querySelectorAll('iframe').forEach(frame => watchClicks(frame.contentDocument));
+    }
+    watchClicks(document);
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && inbox.open) {
             inbox.open = false;
