@@ -89,7 +89,7 @@
     flyout.hidden = true;
     body.append(flyout);
 
-    let expandedWidth = 264;
+    let expandedWidth = minWidth;
     let current = null;
     let anchor = null;
     let resize = null;
