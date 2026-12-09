@@ -76,6 +76,64 @@ class Index extends Backend
         return $this->view->fetch();
     }
 
+    // 仅读取主机汇总值。采集受限时单项留空，避免显示虚假的零占用。
+    private function serverResources()
+    {
+        $resources = ['cpu' => null, 'memory' => null, 'disk' => null];
+        try {
+            $total = disk_total_space(ROOT_PATH);
+            $free = disk_free_space(ROOT_PATH);
+            if ($total > 0 && $free !== false && $free <= $total) {
+                $resources['disk'] = [$total - $free, $total];
+            }
+        } catch (\Throwable $error) {
+            // 文件系统统计不可用时，继续采集其他指标。
+        }
+        try {
+            $memory = file_get_contents('/proc/meminfo');
+            if (preg_match('/^MemTotal:\s+(\d+)/m', $memory, $total)
+                && preg_match('/^MemAvailable:\s+(\d+)/m', $memory, $available)
+                && $total[1] > 0 && $available[1] <= $total[1]) {
+                $resources['memory'] = [($total[1] - $available[1]) * 1024, $total[1] * 1024];
+            }
+        } catch (\Throwable $error) {
+            // 部分主机限制 PHP 读取内核统计。
+        }
+        try {
+            // 两次采样计算全部逻辑核的平均忙碌比例，排除 idle 与 iowait。
+            $start = $this->cpuSample();
+            if ($start) {
+                usleep(200000);
+                $end = $this->cpuSample();
+                if ($end && $end[2] === $start[2] && $end[0] > $start[0]) {
+                    $ticks = $end[0] - $start[0];
+                    $idle = $end[1] - $start[1];
+                    if ($idle >= 0 && $idle <= $ticks) {
+                        $resources['cpu'] = [round(100 * ($ticks - $idle) / $ticks, 1), $end[2]];
+                    }
+                }
+            }
+        } catch (\Throwable $error) {
+            // 读取失败时保留空值，下一轮重试。
+        }
+        return $resources;
+    }
+
+    private function cpuSample()
+    {
+        $stat = file_get_contents('/proc/stat');
+        if (!$stat || !preg_match('/^cpu\s+([0-9 ]+)/', $stat, $line)) {
+            return null;
+        }
+        $cores = preg_match_all('/^cpu\d+\s/m', $stat);
+        // guest 已经包含在 user 和 nice，不能重复累加。
+        $values = array_slice(preg_split('/\s+/', trim($line[1])), 0, 8);
+        if (!$cores || count($values) < 5) {
+            return null;
+        }
+        return [array_sum($values), $values[3] + $values[4], $cores];
+    }
+
     private function systemHealth()
     {
         try {
@@ -95,6 +153,7 @@ class Index extends Backend
         }
         return json([
             'service' => 'ok',
+            'resources' => $this->serverResources(),
             'database' => $database,
             'codeConfig' => !config('app_debug') && config('fastadmin.login_failure_retry') ? 'ok' : 'warning',
         ] + $maintenance)->header('Cache-Control', 'private, no-store');

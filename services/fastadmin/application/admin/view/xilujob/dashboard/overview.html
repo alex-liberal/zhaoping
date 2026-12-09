@@ -1,4 +1,4 @@
-<link href="__CDN__/assets/css/admin-overview.css?v=3" rel="stylesheet">
+<link href="__CDN__/assets/css/admin-overview.css?v=6" rel="stylesheet">
 <main class="zhida-overview" aria-label="运营控制台示例">
     <header class="overview-heading">
         <div><h1>职达运营控制台</h1><p>运营趋势、业务状态与流程概览</p></div>
@@ -40,7 +40,8 @@
                 <dt>数据库备份时效</dt><dd data-overview-health="backup">等待检测</dd>
                 <dt>前台页面响应</dt><dd data-overview-health="publicPage">等待检测</dd>
                 <dt>小程序招考接口</dt><dd data-overview-health="miniApi">等待检测</dd>
-                <dt>小程序真机页面</dt><dd>待接入</dd>
+                <dt>IM 即时通讯</dt><dd data-overview-health="im">等待检测</dd>
+            <dt>小程序真机页面</dt><dd>待接入</dd>
             </dl>
         </section>
         <section class="overview-card"><h2>简历与审核</h2>
@@ -59,8 +60,12 @@
     </div>
 
     <div class="overview-grid overview-secondary">
-        <section class="overview-card"><h2>效率分析 <small>示例</small></h2><p class="overview-score">87.6<small>%</small></p>
-            <div class="overview-bars"><div>可用率<strong>92.1%</strong><progress value="92.1" max="100"></progress></div><div>性能率<strong>90.3%</strong><progress value="90.3" max="100"></progress></div><div>达标率<strong>96.5%</strong><progress value="96.5" max="100"></progress></div></div>
+        <section class="overview-card"><h2>服务器运行情况 <small id="resource-time">等待检测</small></h2>
+            <div class="overview-resources">
+                <div data-resource="cpu"><span>CPU</span><small>—</small><strong>—</strong><progress hidden max="100" aria-label="CPU 使用率"></progress></div>
+                <div data-resource="memory"><span>内存</span><small>—</small><strong>—</strong><progress hidden max="100" aria-label="内存使用率"></progress></div>
+                <div data-resource="disk"><span>存储空间</span><small>—</small><strong>—</strong><progress hidden max="100" aria-label="存储使用率"></progress></div>
+            </div>
         </section>
         <section class="overview-card"><h2>状态分布 <small>示例</small></h2><div class="overview-split"><div class="overview-donut distribution"><span><strong>128</strong><small>样例总数</small></span></div><ul class="overview-key"><li><b></b>运行中 <small>98</small></li><li><b></b>待处理 <small>18</small></li><li><b></b>暂停 <small>8</small></li><li><b></b>异常 <small>4</small></li></ul></div></section>
         <section class="overview-card"><h2>告警 <small>示例</small></h2><ul class="overview-feed">
@@ -89,3 +94,4 @@
         </section>
     </div>
 </main>
+<script src="__CDN__/assets/js/admin-resources.js?v=1" defer></script>

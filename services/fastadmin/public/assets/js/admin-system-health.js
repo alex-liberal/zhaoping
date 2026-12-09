@@ -41,12 +41,43 @@
         }
     }
 
+    // 使用固定无效凭据验证公网网关和业务鉴权回执，无需管理员或用户令牌。
+    function probeChat() {
+        return new Promise(resolve => {
+            let socket;
+            const timeout = setTimeout(() => finish('error'), 5000);
+            function finish(state) {
+                clearTimeout(timeout);
+                resolve(state);
+                if (socket) {
+                    socket.onclose = socket.onerror = socket.onmessage = null;
+                    socket.close();
+                }
+            }
+            try {
+                socket = new WebSocket('wss://' + location.host + '/ws/chat?token=health-probe');
+                socket.onmessage = event => {
+                    try {
+                        const reply = JSON.parse(event.data);
+                        finish(reply.type === 'login' && reply.code === 401 ? 'ok' : 'error');
+                    } catch (_) {
+                        finish('error');
+                    }
+                };
+                socket.onerror = socket.onclose = () => finish('error');
+            } catch (_) {
+                finish('unknown');
+            }
+        });
+    }
+
     async function run() {
         if (refresh.disabled || document.hidden) return;
         refresh.disabled = true;
         refresh.textContent = '检测中';
         try {
-            const [admin, front, mini] = await Promise.all([
+            const [im, admin, front, mini] = await Promise.all([
+                probeChat(),
                 probe(panel.dataset.adminUrl, response => response.json()),
                 probe(panel.dataset.publicUrl, response => /text\/html/i.test(response.headers.get('content-type') || '') ? 'ok' : 'warning'),
                 probe(panel.dataset.miniUrl, async response => {
@@ -61,8 +92,10 @@
                 backup: admin?.backup,
                 codeConfig: admin?.codeConfig,
                 publicPage: front,
+                im,
                 miniApi: mini
             };
+            panel.dataset.resources = JSON.stringify(admin?.resources || {});
             let alerts = 0;
             for (const [key, node] of checks) {
                 const state = labels[result[key]] ? result[key] : 'unknown';

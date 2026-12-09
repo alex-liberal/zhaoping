@@ -213,3 +213,10 @@
 .overview-live-score td,.overview-live-score th {padding:2px 4px}
 @media(max-width:850px) { .overview-live-metrics {grid-template-columns:repeat(3,minmax(0,1fr))} .overview-live-main {grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media(max-width:560px) { .overview-live-metrics {grid-template-columns:repeat(2,minmax(0,1fr))} .overview-live-main {grid-template-columns:minmax(0,1fr)} }
+
+/* 窄卡片保持容量和百分比对齐。 */
+.overview-resources > div {display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:12px;font-size:12px}
+.overview-resources small {color:#526780;text-align:right;font-size:11px}
+.overview-resources progress {grid-column:1/-1;width:100%;height:7px;accent-color:#3470e1}
+.overview-resources div:nth-child(2) progress {accent-color:#7957cf}
+.overview-resources div:nth-child(3) progress {accent-color:#148363}

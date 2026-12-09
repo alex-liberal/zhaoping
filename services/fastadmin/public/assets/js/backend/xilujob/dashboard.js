@@ -93,7 +93,8 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'echarts'
                         node.textContent = check.textContent;
                         node.dataset.state = check.dataset.state || 'pending';
                     });
-                    document.getElementById('overview-health-time').textContent = parentPanel.querySelector('[data-health-time]').textContent;
+                    const time = parentPanel.querySelector('[data-health-time]').textContent;
+                    document.getElementById('overview-health-time').textContent = time;
                 }
                 if (window.parent !== window) {
                     try {
