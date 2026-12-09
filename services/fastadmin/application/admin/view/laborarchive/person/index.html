@@ -37,7 +37,7 @@
 {if !$listOnly}<section class="ops-card"><h3>档案附件</h3><p class="archive-edit-only">上传后自动提取信息，核对并保存人员档案。支持合同 DOC、DOCX、TXT、PDF 和图片；照片支持 JPG、PNG、GIF、BMP、WebP、TIFF，最长边不超过4000像素，文件不超过5MB。</p><div class="ops-grid">
 {foreach ['contract'=>'劳务合同','identity_front'=>'身份证正面','identity_back'=>'身份证反面'] as $kind=>$label}
 <form class="ops-upload js-auto-upload archive-edit-only" method="post" enctype="multipart/form-data">{:token()}<strong>{$label}</strong><input type="hidden" name="action" value="upload"><input type="hidden" name="kind" value="{$kind}"><input type="file" name="source" accept="{if $kind == 'contract'}.doc,.docx,.txt,.pdf,.jpg,.jpeg,.png,.gif,.bmp,.webp,.tif,.tiff{else /}.jpg,.jpeg,.png,.gif,.bmp,.webp,.tif,.tiff{/if}" required><p role="status"></p></form>
-{/foreach}</div><div id="archive-attachments">{foreach $attachments as $attachment}<p>{$attachment.name|htmlentities} <a target="_blank" rel="noopener" href="{:url('laborarchive.person/file',['id'=>$attachment.id,'preview'=>1])}">在线查看</a> · <a href="{:url('laborarchive.person/file',['id'=>$attachment.id])}">下载附件</a></p>{/foreach}</div></section><section class="ops-card" id="archive-editor"><h3>{if $draft.id}人员基本信息{else /}新增人员{/if}</h3>{if $draft.id}<div class="archive-readonly ops-grid">{foreach ['staff_no'=>'人员编号','contract_no'=>'合同编号','name'=>'姓名','category'=>'人员类型','unit'=>'所在单位','phone'=>'手机号码','identity_no'=>'身份证号码','registered_address'=>'户籍地址','current_address'=>'现居住地址','signing_date'=>'签约日期','contract_start'=>'合同开始','contract_end'=>'合同到期'] as $field=>$label}<div><span class="readonly-label">{$label}</span><p>{if $field == 'category'}{if $draft.category == 'dispatch'}劳务派遣{else /}外包{/if}{else /}{$draft[$field]|htmlentities}{/if}</p></div>{/foreach}</div>{/if}<form method="post" id="archive-person-form" class="archive-edit-only">
+{/foreach}</div><div id="archive-attachments">{foreach $attachments as $attachment}<p>{$attachment.name|htmlentities} {if $auth->check('laborarchive/person/file')}<a target="_blank" rel="noopener" href="{:url('laborarchive.person/file',['id'=>$attachment.id,'preview'=>1])}">在线查看</a> · <a href="{:url('laborarchive.person/file',['id'=>$attachment.id])}">下载附件</a>{/if}</p>{/foreach}</div></section><section class="ops-card" id="archive-editor"><h3>{if $draft.id}人员基本信息{else /}新增人员{/if}</h3>{if $draft.id}<div class="archive-readonly ops-grid">{foreach ['staff_no'=>'人员编号','contract_no'=>'合同编号','name'=>'姓名','category'=>'人员类型','unit'=>'所在单位','phone'=>'手机号码','identity_no'=>'身份证号码','registered_address'=>'户籍地址','current_address'=>'现居住地址','signing_date'=>'签约日期','contract_start'=>'合同开始','contract_end'=>'合同到期'] as $field=>$label}<div><span class="readonly-label">{$label}</span><p>{if $field == 'category'}{if $draft.category == 'dispatch'}劳务派遣{else /}外包{/if}{else /}{$draft[$field]|htmlentities}{/if}</p></div>{/foreach}</div>{/if}<form method="post" id="archive-person-form" class="archive-edit-only">
     {:token()}<input type="hidden" name="action" value="save"><input type="hidden" name="id" value="{$draft.id|htmlentities}">
     <div class="ops-grid"><label>人员编号 <input class="form-control" name="staff_no" placeholder="保存后由系统自动生成" maxlength="40" value="{$draft.staff_no|htmlentities}" readonly aria-readonly="true"></label>
     <label>合同编号 <input class="form-control" name="contract_no" maxlength="100" value="{$draft.contract_no|htmlentities}" placeholder="选填，可从合同自动识别"></label><label>姓名 <input class="form-control" name="name" placeholder="请输入姓名" maxlength="60" value="{$draft.name|htmlentities}" required></label>
@@ -53,13 +53,13 @@
         <button class="btn btn-default js-new-archive" type="button">新建空白档案</button>
     {/if}</div>
 </form>
-</section><section class="ops-card"><h3>薪资与保险构成导入</h3><p><a class="btn btn-default" href="{:url('laborarchive.person/template')}">导入模板下载</a></p>
+</section>{if $auth->check('laborarchive/person/template')}<section class="ops-card"><h3>薪资与保险构成导入</h3><p><a class="btn btn-default" href="{:url('laborarchive.person/template')}">导入模板下载</a></p>
 <form class="ops-grid archive-edit-only" method="post" enctype="multipart/form-data">
     {:token()}<label>数据类型 <select class="form-control" name="action"><option value="salary">薪资构成</option><option value="insurance">保险构成</option></select></label>
     <input type="file" name="source" accept=".csv,.xlsx" required>
     <button class="btn btn-default" type="submit">导入明细</button>
 </form>
-<p>单工作表，表头依次为「人员编号、月份、项目、金额」。月份示例 2026-11。相同人员、类型、月份及项目以新金额覆盖。</p></section>
+<p>单工作表，表头依次为「人员编号、月份、项目、金额」。月份示例 2026-11。相同人员、类型、月份及项目以新金额覆盖。</p></section>{/if}
 {if $draft.id}
 <section class="ops-card"><h3>人员构成明细（最近 200 条）</h3>
 <div class="ops-table"><table class="table table-striped"><thead><tr><th>月份</th><th>类型</th><th>项目</th><th>金额</th></tr></thead><tbody>
@@ -85,8 +85,8 @@
         <button type="submit" class="btn btn-primary">筛选</button>
     </form>
     <div class="ops-actions">
-        <button type="submit" class="btn btn-default" form="batch-person-form" formaction="{:url('laborarchive.person/export')}">导出</button>
-        <button type="button" class="btn btn-danger js-delete-persons">删除</button>
+        {if $auth->check('laborarchive/person/export')}<button type="submit" class="btn btn-default" form="batch-person-form" formaction="{:url('laborarchive.person/export')}">导出</button>{/if}
+        {if $auth->check('laborarchive/person/delete')}<button type="button" class="btn btn-danger js-delete-persons">删除</button>{/if}
         <span>全选仅选择当前页</span>
     </div>
 </div>
@@ -95,7 +95,7 @@
 {foreach name="records" item="row"}
 <tr><td><input type="checkbox" name="ids[]" value="{$row.id}" aria-label="选择人员"></td><td>{$row.staff_no|htmlentities}</td><td>{$row.name|htmlentities}</td><td>{if $row.category == 'dispatch'}劳务派遣{else /}外包{/if}</td><td><span class="labor-unit-name" tabindex="0" data-full-name="{$row.unit|htmlentities}">{$row.unit|htmlentities}</span></td><td>{$row.phone|htmlentities}</td><td>{$row.contract_end|htmlentities}
 {if $row.contract_end && $row.contract_end < $today}<span class="label label-danger">已到期</span>{elseif $row.contract_end && $row.contract_end <= $soon}<span class="label label-warning">即将到期</span>{/if}
-</td><td><a class="js-person-detail" title="人员档案详情" href="{:url('laborarchive.person/index',['id'=>$row.id])}">查看与编辑</a></td></tr>
+</td><td>{if $auth->check('laborarchive/person/index')}<a class="js-person-detail" title="人员档案详情" href="{:url('laborarchive.person/index',['id'=>$row.id])}">查看与编辑</a>{/if}</td></tr>
 {/foreach}
 </tbody></table></div>
 </form>{$records->render()}

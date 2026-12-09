@@ -110,6 +110,7 @@ define(['jquery','bootstrap','backend'],function($,undefined,Backend){
                  href: Backend.api.fixurl('laborarchive.person/file?id=' + id + '&preview=1')}).appendTo(attachment);
              $('<a>', {text: '下载', class: 'btn btn-default',
                  href: Backend.api.fixurl('laborarchive.person/file?id=' + id)}).appendTo(attachment);
+             if ($('#unit-files').attr('data-can-file') !== '1') attachment.find('a').remove();
              $('#unit-files').append(attachment);
          }, function (message) { uploadStatus.text(message); });
      });

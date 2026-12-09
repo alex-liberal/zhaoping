@@ -34,8 +34,7 @@ final class AdminMenuSearch
             if ($title === '' || !self::matches($terms, $query)) {
                 continue;
             }
-            $rule = self::targetRule($request, $url);
-            if ($rule === '' || !$auth->check($rule)) {
+            if (!self::canOpen($auth, $request, $url)) {
                 continue;
             }
             $results[$url] = ['title' => $title, 'url' => $url];
@@ -44,6 +43,19 @@ final class AdminMenuSearch
             }
         }
         return array_values($results);
+    }
+
+    // 侧栏和搜索统一判断最终页面，保留敏感配置的超级管理员限制。
+    public static function canOpen(Auth $auth, Request $request, string $url): bool
+    {
+        $rule = self::targetRule($request, $url);
+        if ($rule === '' || !$auth->check($rule)) {
+            return false;
+        }
+        return !in_array($rule, [
+            'auth/rule/index', 'companycheck/settings/index', 'examwechat/settings/index',
+            'resumewechat/settings/index', 'tencentsms/settings/index', 'systembackup/settings/index',
+        ], true) || $auth->isSuperAdmin();
     }
 
     private static function matches(array $terms, string $query): bool
