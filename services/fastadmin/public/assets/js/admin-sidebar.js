@@ -16,6 +16,54 @@
     const childrenOf = item => item.querySelector(':scope > .treeview-menu');
     const itemsOf = list => Array.from(list.children).filter(item => item.matches('li:not(.hidden)') && linkOf(item));
     const nameOf = link => (link.querySelector('span:first-of-type:not(.pull-right-container)')?.textContent || link.textContent).trim();
+    // 同一旧图标可能用于多个业务入口，按菜单含义细分。
+    const menuIcons = new Map([
+        ['控制台', 'dashboard'],
+        ['招聘管理', 'work'],
+        ['招考管理', 'file-edit'],
+        ['招聘会', 'calendar-event'],
+        ['培训管理', 'education'],
+        ['灵活用工', 'task'],
+        ['劳务档案', 'card'],
+        ['用户管理', 'usergroup'],
+        ['内容管理', 'file-copy'],
+        ['系统运维', 'control-platform'],
+        ['常规管理', 'setting'],
+        ['权限管理', 'key'],
+        ['企业核查', 'check-circle'],
+        ['短信配置', 'chat-message'],
+        ['微信支付配置', 'wallet'],
+        ['微信登录配置', 'chat-double'],
+        ['招考微信登录', 'chat-double'],
+        ['安全与备份', 'file-safety'],
+        ['插件管理', 'app'],
+        ['简历管理', 'file-search'],
+        ['职位管理', 'work'],
+        ['招考项目', 'folder-open'],
+        ['考生与报名', 'usergroup'],
+        ['复核与财务', 'wallet'],
+        ['招考工作台', 'dashboard'],
+        ['管理员日志', 'file-icon'],
+        ['公告与考务', 'file-edit'],
+        ['公告管理', 'book-open'],
+        ['招考通知管理', 'chat-message'],
+        ['小程序页面路径', 'desktop'],
+        ['档案新增', 'file-copy'],
+        ['报名与考务管理', 'task'],
+        ['准考证管理', 'card'],
+        ['成绩批量导入', 'cloud-upload'],
+        ['招聘会管理', 'calendar-event'],
+        ['招聘企业', 'building-1'],
+    ]);
+    function updateMenuIcons() {
+        for (const icon of menu.querySelectorAll('li > a > i:first-child')) {
+            const name = menuIcons.get(nameOf(icon.parentElement));
+            if (name) icon.dataset.menuIcon = name;
+            else delete icon.dataset.menuIcon;
+            icon.setAttribute('aria-hidden', 'true');
+        }
+    }
+
     const isCollapsed = () => desktop.matches && body.classList.contains('sidebar-collapse');
     const indicator = document.createElement('li');
     indicator.className = 'admin-sidebar-indicator';
@@ -259,6 +307,7 @@
     new MutationObserver(records => {
         if (records.some(record => record.type === 'childList')) {
             if (!indicator.isConnected) menu.prepend(indicator);
+            updateMenuIcons();
         }
         updateGroups();
         const changedGroup = records.some(record => record.attributeName === 'class' && record.target.matches('li, ul'));
@@ -288,6 +337,7 @@
     });
     flyout.id = 'admin-sidebar-flyout';
     setWidth(expandedWidth);
+    updateMenuIcons();
     updateGroups();
     sidebar.classList.add('admin-sidebar-enhanced');
     schedule();
