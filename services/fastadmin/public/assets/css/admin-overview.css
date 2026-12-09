@@ -208,6 +208,16 @@
 .overview-live-metrics dt {font-weight:400;white-space:nowrap}
 .overview-live-metrics dd {color:#183c77;font-size:14px;font-weight:700;overflow-wrap:anywhere}
 .overview-live-main {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1.05fr)}
+.overview-trend-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:7px}
+.overview-trend-head h2 {margin:0}
+.overview-trend-ranges {display:flex;flex-wrap:wrap;gap:4px}
+.overview-trend-ranges button {
+    padding:3px 7px;border:1px solid #dbe7f7;border-radius:6px;
+    background:#f5f8fd;color:#385779;font-size:12px
+}
+.overview-trend-ranges button:hover,.overview-trend-ranges button[aria-pressed="true"] {
+    background:#e6f0ff;border-color:#c8dcfa;color:#164a9a
+}
 #overview-trend {width:100%;height:215px;overflow:hidden}
 #overview-trend-message,.overview-footnote {color:#526780;font-size:11px;margin:6px 0 0}
 .overview-health-grid {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0}

@@ -59,31 +59,87 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'echarts'
         },
         api: {
             overview: function () {
-                const chart = Echarts.init(document.getElementById('overview-trend'));
-                $.getJSON(document.getElementById('overview-trend').dataset.url, {type:'order',dateType:'day'}).done(function (response) {
-                    const data = response.data;
-                    if (Number(response.code) !== 1 || !data || !Array.isArray(data.series)) return;
-                    const colors = ['#006eff','#0aa787','#805bd6','#df8120'];
-                    const labels = ['新增企业','新增求职者','套餐订单','套餐金额'];
-                    const axis = {type:'value',axisTick:{show:false},axisLine:{show:false}};
-                    chart.setOption({
-                        color: colors,
-                        textStyle:{color:'#526985',fontFamily:'Microsoft YaHei, sans-serif',fontSize:11},
-                        tooltip:{trigger:'axis',confine:true,backgroundColor:'#fff',borderColor:'#dce7fa',
-                            borderWidth:1,textStyle:{color:'#193250'},axisPointer:{lineStyle:{color:'#96b9ee',type:'dashed'}}},
-                        legend:{type:'scroll',top:4,icon:'circle',itemWidth:8,itemHeight:8,itemGap:14,data:labels},
-                        grid:{left:4,right:6,top:49,bottom:8,containLabel:true},
-                        xAxis:{type:'category',data:data.xAxis,boundaryGap:false,axisTick:{show:false},
-                            axisLine:{lineStyle:{color:'#dae5f3'}},axisLabel:{margin:12,hideOverlap:true,formatter:value=>value.slice(5)}},
-                        yAxis:[Object.assign({},axis,{minInterval:1,splitLine:{lineStyle:{type:'dashed',color:'#e4ecf8'}}}),
-                            Object.assign({},axis,{axisLabel:{formatter:'¥{value}'},splitLine:{show:false}})],
-                        series: labels.map(function (name,index) {
-                            return {name,type:'line',smooth:0.18,showSymbol:false,symbol:'circle',symbolSize:6,
-                                lineStyle:{width:2.2},areaStyle:{opacity:0.055},yAxisIndex:index===3?1:0,data:data.series[index]};
-                        })
+                const trend = document.getElementById('overview-trend');
+                const chart = Echarts.init(trend);
+                const buttons = Array.from(document.querySelectorAll('[data-trend-range]'));
+                const message = document.getElementById('overview-trend-message');
+                let pending;
+                let loadedRange;
+
+                function dateRangeFor(range) {
+                    // 用北京时间确定今天，以 UTC 日期运算避免浏览器时区和夏令时干扰。
+                    const parts = new Intl.DateTimeFormat('en', {
+                        timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric'
+                    }).formatToParts(new Date());
+                    const part = key => Number(parts.find(entry => entry.type === key).value);
+                    const today = new Date(Date.UTC(part('year'), part('month') - 1, part('day')));
+                    const start = new Date(today);
+                    if (range === 'half-year') {
+                        // 月末对齐到目标月最后一天，避免 31 日滚入下个月。
+                        start.setUTCDate(1);
+                        start.setUTCMonth(start.getUTCMonth() - 6);
+                        const lastDay = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
+                        start.setUTCDate(Math.min(today.getUTCDate(), lastDay) + 1);
+                    } else {
+                        start.setUTCDate(start.getUTCDate() - Number(range) + 1);
+                    }
+                    return start.toISOString().slice(0, 10) + ' - ' + today.toISOString().slice(0, 10);
+                }
+
+                function loadRange(button) {
+                    const range = button.dataset.trendRange;
+                    if (pending) pending.abort();
+                    message.hidden = false;
+                    message.textContent = '正在加载' + button.textContent + '趋势';
+                    trend.setAttribute('aria-busy', 'true');
+
+                    const request = $.getJSON(trend.dataset.url, {type:'order',dateType:'day',dateRange:dateRangeFor(range)});
+                    pending = request;
+                    function showFailure() {
+                        message.textContent = loadedRange
+                            ? '加载失败，仍显示' + loadedRange + '数据。点击时间范围重试。'
+                            : '暂未取得趋势数据。点击时间范围重试。';
+                    }
+                    request.done(function (response) {
+                        if (pending !== request) return;
+                        const data = response && response.data;
+                        if (Number(response?.code) !== 1 || !Array.isArray(data?.xAxis) || !Array.isArray(data?.series)) {
+                            showFailure();
+                            return;
+                        }
+                        const colors = ['#006eff','#0aa787','#805bd6','#df8120'];
+                        const labels = ['新增企业','新增求职者','套餐订单','套餐金额'];
+                        const axis = {type:'value',axisTick:{show:false},axisLine:{show:false}};
+                        chart.setOption({
+                            color: colors,
+                            textStyle:{color:'#526985',fontFamily:'Microsoft YaHei, sans-serif',fontSize:11},
+                            tooltip:{trigger:'axis',confine:true,backgroundColor:'#fff',borderColor:'#dce7fa',
+                                borderWidth:1,textStyle:{color:'#193250'},axisPointer:{lineStyle:{color:'#96b9ee',type:'dashed'}}},
+                            legend:{type:'scroll',top:4,icon:'circle',itemWidth:8,itemHeight:8,itemGap:14,data:labels},
+                            grid:{left:4,right:6,top:49,bottom:8,containLabel:true},
+                            xAxis:{type:'category',data:data.xAxis,boundaryGap:false,axisTick:{show:false},
+                                axisLine:{lineStyle:{color:'#dae5f3'}},axisLabel:{margin:12,hideOverlap:true,formatter:value=>value.slice(5)}},
+                            yAxis:[Object.assign({},axis,{minInterval:1,splitLine:{lineStyle:{type:'dashed',color:'#e4ecf8'}}}),
+                                Object.assign({},axis,{axisLabel:{formatter:'¥{value}'},splitLine:{show:false}})],
+                            series: labels.map(function (name,index) {
+                                return {name,type:'line',smooth:0.18,showSymbol:false,symbol:'circle',symbolSize:6,
+                                    lineStyle:{width:2.2},areaStyle:{opacity:0.055},yAxisIndex:index===3?1:0,data:data.series[index]};
+                            })
+                        });
+                        loadedRange = button.textContent;
+                        buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+                        message.hidden = true;
+                    }).fail(function (_, status) {
+                        if (pending === request && status !== 'abort') showFailure();
+                    }).always(function () {
+                        if (pending !== request) return;
+                        pending = null;
+                        trend.removeAttribute('aria-busy');
                     });
-                    $('#overview-trend-message').prop('hidden',true);
-                });
+                }
+                buttons.forEach(button => button.addEventListener('click', () => loadRange(button)));
+                loadRange(buttons[0]);
+
                 if (typeof ResizeObserver === 'function') {
                     const resize = new ResizeObserver(() => chart.resize());
                     resize.observe(chart.getDom());
