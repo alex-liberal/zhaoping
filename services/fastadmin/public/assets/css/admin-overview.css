@@ -112,9 +112,17 @@
     #tabs.sidebar-collapse .health-caption,#tabs.sidebar-collapse .health-updated {display:none}
 }
 
+/* 控制台背景延伸到工作区边缘，标题和卡片仍使用内部留白。 */
+#content > .row:has(> div > .content > .zhida-overview) {margin:0}
+#content > .row > div:has(> .content > .zhida-overview) {
+    display:flex;flex-direction:column;min-height:100vh;padding:0
+}
+#content .content:has(> .zhida-overview) {
+    display:flex;flex-direction:column;flex:1 0 auto;min-height:0;margin:0;padding:0
+}
 /* 控制台网格与样例图表。模块布局按可用宽度调整。 */
 .zhida-overview {
-    color:#172c49;padding:clamp(12px,2vw,28px);min-height:100%;
+    color:#172c49;padding:clamp(12px,2vw,28px);flex:1 0 auto;
     font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif;
     background:radial-gradient(ellipse at 95% 3%,#ffebdc 0,transparent 26%),radial-gradient(ellipse at 38% -5%,#dcdfff 0,transparent 38%),#eef3fb;
 }
@@ -192,7 +200,7 @@
 .overview-live-metrics dt {font-weight:400}
 .overview-live-metrics dd {color:#183c77;font-size:14px;font-weight:700;overflow-wrap:anywhere}
 .overview-live-main {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1.05fr)}
-#overview-trend {width:100%;height:215px}
+#overview-trend {width:100%;height:215px;overflow:hidden}
 #overview-trend-message,.overview-footnote {color:#526780;font-size:11px;margin:6px 0 0}
 .overview-health-grid {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:12px;margin:0}
 .overview-health-grid dt {font-weight:400}
