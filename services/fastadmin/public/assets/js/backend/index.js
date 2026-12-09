@@ -42,6 +42,7 @@ define(['jquery', 'bootstrap', 'backend', 'addtabs', 'adminlte', 'form'], functi
             $(document).on('click', "ul.wipecache li a,a.wipecache", function () {
                 $.ajax({
                     url: 'ajax/wipecache',
+                    type: 'POST',
                     dataType: 'json',
                     data: {type: $(this).data("type")},
                     cache: false,

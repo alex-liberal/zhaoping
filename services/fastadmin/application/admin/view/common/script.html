@@ -1,3 +1,17 @@
+<!-- 只限制通用按钮，业务页单独标注的跨模块按钮沿用相应规则。 -->
+{if !empty($adminButtonRules)}
+<script>
+(function (rules) {
+    document.querySelectorAll('table#table').forEach(function (table) {
+        Object.keys(rules).forEach(function (action) {
+            if (rules[action]) return;
+            var key = 'data-operate-' + action;
+            if (!table.hasAttribute(key)) table.setAttribute(key, '0');
+        });
+    });
+})({:json_encode($adminButtonRules)});
+</script>
+{/if}
 <script src="__CDN__/assets/js/admin-confirm.js?v=20261205a"></script>
 <script src="__CDN__/assets/js/admin-navigation.js?v=20261205b"></script>
 <script src="__CDN__/assets/js/require.min.js" data-main="__CDN__/assets/js/require-backend{$Think.config.app_debug?'':'.min'}.js?v={$site.version|htmlentities}"></script>
@@ -7,7 +21,10 @@
         map: {'backend/index': {addtabs: 'admin-addtabs'}},
         shim: {'admin-addtabs': {deps: ['jquery', 'bootstrap','addtabs']}},
         paths: {
-            'backend/index': '__CDN__/assets/js/backend/index.js?v=20261208search2',
+            'backend/index': '__CDN__/assets/js/backend/index.js?v=20261209acl',
+            'backend/auth/group': '__CDN__/assets/js/backend/auth/group.js?v=20261209acl',
+            'backend/xilujob/resume': '__CDN__/assets/js/backend/xilujob/resume.js?v=20261209acl',
+            'backend/xilujob/job': '__CDN__/assets/js/backend/xilujob/job.js?v=20261209acl',
             'admin-addtabs': '__CDN__/assets/libs/fastadmin-addtabs/jquery.addtabs.js?v=20261205nav',
             'backend/recruitexam/exam': '__CDN__/assets/js/backend/recruitexam/exam.js?confirm=1',
             'backend/laborarchive/person': '__CDN__/assets/js/backend/laborarchive/person.js?confirm=1',

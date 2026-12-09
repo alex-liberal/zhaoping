@@ -25,6 +25,7 @@
                 </li>
 
                 <!-- 清除缓存 -->
+                {if $auth->check('ajax/wipecache')}
                 <li class="hidden-xs">
                     <a class="admin-shell-tool" href="javascript:;" data-toggle="dropdown" title="{:__('Wipe cache')}">
                         <i class="fa fa-trash"></i> {:__('Wipe cache')}
@@ -40,6 +41,7 @@
                         </a></li>
                     </ul>
                 </li>
+                {/if}
 
                 <!-- 多语言列表 -->
                 {if $Think.config.lang_switch_on}
@@ -96,16 +98,18 @@
                                 <div class="pull-left">
                                     <a href="__PUBLIC__" target="_blank"><i class="fa fa-home" style="font-size:14px;"></i> {:__('Home')}</a>
                                 </div>
+                                {if $auth->check('ajax/wipecache')}
                                 <div class="pull-right">
                                     <a href="javascript:;" data-type="all" class="wipecache"><i class="fa fa-trash fa-fw"></i> {:__('Wipe all cache')}</a>
                                 </div>
+                                {/if}
                             </div>
                         </li>
                         <!-- Menu Footer-->
                         <li class="user-footer">
                             <div class="pull-left">
-                                <a href="general/profile" class="btn btn-primary addtabsit"><i class="fa fa-user"></i>
-                                    {:__('Profile')}</a>
+                                {if $auth->check('general/profile/index')}<a href="general/profile" class="btn btn-primary addtabsit"><i class="fa fa-user"></i>
+                                    {:__('Profile')}</a>{/if}
                             </div>
                             <div class="pull-right">
                                 <a href="{:url('index/logout')}" class="btn btn-danger"><i class="fa fa-sign-out"></i>

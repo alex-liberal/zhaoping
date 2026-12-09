@@ -45,7 +45,7 @@ class Auth extends \fast\Auth
             $this->setError('Username is incorrect');
             return false;
         }
-        if ($admin['status'] == 'hidden') {
+        if ($admin['status'] !== 'normal') {
             $this->setError('Admin is forbidden');
             return false;
         }
@@ -106,7 +106,7 @@ class Auth extends \fast\Auth
         list($id, $keeptime, $expiretime, $key) = $parts;
         if ($id && $keeptime && $expiretime && $key && $expiretime > time()) {
             $admin = Admin::get($id);
-            if (!$admin || !$admin->token) {
+            if (!$admin || $admin->status !== 'normal' || !$admin->token) {
                 return false;
             }
             //token有变更
@@ -246,15 +246,16 @@ class Auth extends \fast\Auth
      */
     public function isLogin()
     {
-        if ($this->logined) {
-            return true;
-        }
         $admin = Session::get('admin');
         if (!$admin) {
             return false;
         }
         $my = Admin::get($admin['id']);
-        if (!$my) {
+        if (!$my || $my->status !== 'normal' || !$my->token) {
+            $this->logined = false;
+            // 停用时只清理当前请求的会话，不能误清其他管理员的令牌。
+            Session::delete('admin');
+            Cookie::set(self::KEEP_LOGIN_COOKIE, '', $this->keepLoginCookieOptions(-3600));
             return false;
         }
         //校验安全码，可用于判断关键信息发生了变更需要重新登录
@@ -395,6 +396,12 @@ class Auth extends \fast\Auth
             $groupIds = $this->getChildrenGroupIds(false);
             $childrenAdminIds = \app\admin\model\AuthGroupAccess::where('group_id', 'in', $groupIds)
                 ->column('uid');
+            // 同时隶属上级或其他管理域的账号不能由下级重置密码或删除。
+            if ($childrenAdminIds) {
+                $outside = \app\admin\model\AuthGroupAccess::where('uid', 'in', $childrenAdminIds)
+                    ->where('group_id', 'not in', $groupIds)->column('uid');
+                $childrenAdminIds = array_values(array_diff($childrenAdminIds, $outside));
+            }
         } else {
             //超级管理员拥有所有人的权限
             $childrenAdminIds = Admin::column('id');
