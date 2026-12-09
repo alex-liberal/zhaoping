@@ -157,6 +157,13 @@ class Backend extends Controller
             // 普通接口和关联表单统一按实际业务权限判断。
             if (!\app\admin\library\AdminAccess::allows($this->auth, $path, $this->request)) {
                 Hook::listen('admin_nopermission', $this);
+                // 只为顶层页面导航回退。接口、弹窗和写入请求仍返回拒绝。
+                if ($this->request->isGet() && !IS_AJAX && !IS_ADDTABS && !IS_DIALOG
+                    && ($this->request->get('ref/s') === 'addtabs'
+                        || $this->request->header('sec-fetch-dest') === 'document')) {
+                    Session::delete('referer');
+                    $this->redirect('index/index');
+                }
                 $this->error(__('You have no permission'), '');
             }
         }

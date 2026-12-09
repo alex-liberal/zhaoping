@@ -45,17 +45,31 @@ final class AdminMenuSearch
         return array_values($results);
     }
 
-    // 侧栏和搜索统一判断最终页面，保留敏感配置的超级管理员限制。
+    // 侧栏和搜索统一判断最终页面，插件配置由各自的 index 权限控制。
     public static function canOpen(Auth $auth, Request $request, string $url): bool
     {
         $rule = self::targetRule($request, $url);
         if ($rule === '' || !$auth->check($rule)) {
             return false;
         }
-        return !in_array($rule, [
-            'auth/rule/index', 'companycheck/settings/index', 'examwechat/settings/index',
-            'resumewechat/settings/index', 'tencentsms/settings/index', 'systembackup/settings/index',
-        ], true) || $auth->isSuperAdmin();
+        return $rule !== 'auth/rule/index' || $auth->isSuperAdmin();
+    }
+
+    // 登录后只回到本后台有权打开的页面，不能复用其他账号的页签。
+    public static function loginTarget(Auth $auth, Request $request, string $url): string
+    {
+        $entry = rtrim($request->baseFile(), '/');
+        if ($url === '' || $url === 'index/index') return 'index/index';
+        if (strpos($url, '/') !== 0) {
+            if (!preg_match('~^[a-z0-9_]+[/.]~i', $url)) return 'index/index';
+            $url = $entry . '/' . $url;
+        }
+        if (strpos($url, $entry . '/') !== 0) return 'index/index';
+        $rule = self::targetRule($request, $url);
+        if ($rule === '' || in_array($rule, ['index/login','index/logout','index/index'], true)) {
+            return 'index/index';
+        }
+        return self::canOpen($auth, $request, $url) ? $url : 'index/index';
     }
 
     private static function matches(array $terms, string $query): bool
