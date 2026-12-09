@@ -2,6 +2,9 @@ param([string]$MiniProgramDir, [string]$AuditReport, [string[]]$AuditPages = @()
 # 从任何目录调用都以脚本所在的仓库为准。遇到文件读取等错误时立即终止，避免漏检后仍显示通过。
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+# 即使仓库未附带完整 PHP 运行时，也检查新增插件以及重新安装时使用的控制器副本。
+& node (Join-Path $root 'services/fastadmin/ops/check-plugin-access.cjs')
+if ($LASTEXITCODE -ne 0) { throw '插件权限检查未通过' }
 # 检查范围包括根目录说明、开发文档和任务卡。后续新增文档目录时在这里补充。
 $documents = Get-ChildItem -LiteralPath $root -File -Filter '*.md'
 $documents += Get-ChildItem -LiteralPath (Join-Path $root 'docs'), (Join-Path $root 'tasks') -File -Filter '*.md' -Recurse
