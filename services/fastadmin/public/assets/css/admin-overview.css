@@ -138,9 +138,6 @@
     font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif;
     background:radial-gradient(ellipse at 95% 3%,#ffebdc 0,transparent 26%),radial-gradient(ellipse at 38% -5%,#dcdfff 0,transparent 38%),#eef3fb;
 }
-.overview-heading {display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px}
-.overview-heading h1 {font-size:clamp(23px,2.4vw,34px);font-weight:750;line-height:1.2;margin:0 0 5px}
-.overview-heading p {margin:0;color:#4e6380}
 .overview-grid {display:grid;gap:10px;margin-bottom:10px}
 .overview-metrics {grid-template-columns:repeat(5,minmax(0,1fr))}
 .overview-main {grid-template-columns:1.22fr 1.08fr 1fr}
@@ -196,7 +193,7 @@
 .overview-gauge::before {content:"";position:absolute;inset:0 0 auto;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 270deg,#365cdf,#61c6de,#eaa33c 180deg,transparent 180deg);mask:radial-gradient(transparent 52%,#000 54%)}
 .overview-gauge::after {content:"";position:absolute;bottom:1px;left:50%;width:40%;height:3px;border-radius:4px;background:#52709c;transform-origin:left;transform:rotate(-21deg)}
 @media(max-width:850px) { .overview-main {grid-template-columns:1.2fr 1fr}.overview-main > :last-child {grid-column:1/-1}.overview-secondary {grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media(max-width:680px) { .overview-heading {align-items:start;flex-direction:column}.overview-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}.overview-main,.overview-bottom {grid-template-columns:minmax(0,1fr)} }
+@media(max-width:680px) { .overview-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}.overview-main,.overview-bottom {grid-template-columns:minmax(0,1fr)} }
 @media(max-width:400px) { .overview-secondary {grid-template-columns:minmax(0,1fr)}.metric-icon {flex-basis:29px;height:29px} }
 
 /* 控制台接入实际统计后的布局与状态颜色。 */
@@ -213,14 +210,20 @@
 .overview-live-main {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1.05fr)}
 #overview-trend {width:100%;height:215px;overflow:hidden}
 #overview-trend-message,.overview-footnote {color:#526780;font-size:11px;margin:6px 0 0}
-.overview-health-grid {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:12px;margin:0}
+.overview-health-grid {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0}
+.overview-health-grid,.overview-quality .overview-key li,.overview-quality .overview-key small {
+    font-family:inherit;font-size:12px;font-weight:400
+}
 .overview-health-grid dt {font-weight:400}
-.overview-health-grid dd {color:#526780;text-align:right}
+.overview-health-grid dd,.overview-quality .overview-key small {color:#526780;text-align:right}
 .overview-health-grid [data-state="ok"] {color:#136940}
 .overview-health-grid [data-state="warning"] {color:#915511}
 .overview-health-grid [data-state="error"] {color:#a5342c}
 .overview-quality .quality {background:conic-gradient(#3470e1 0 var(--qualified),#e3edf9 var(--qualified))}
-.overview-quality .overview-key li {white-space:normal}
+.overview-quality {flex-wrap:wrap}
+.overview-quality .overview-key {margin-bottom:0}
+.overview-quality .overview-key li {white-space:normal;gap:6px;margin:0 0 6px}
+.overview-quality .overview-key li:last-child {margin-bottom:0}
 .overview-quality .overview-key a {color:#224f9c;text-decoration:underline}
 .overview-live-score .overview-score {min-width:0;overflow-wrap:anywhere}
 .overview-live-score .overview-gauge::after {transform:rotate(var(--needle,-90deg))}
@@ -254,12 +257,13 @@
     grid-template-columns:repeat(auto-fit,minmax(0,min(230px,100%)))
 }
 .overview-live-metrics .overview-metric {
-    box-sizing:border-box;align-items:center;justify-content:center;gap:12px;
+    box-sizing:border-box;align-items:center;justify-content:center;
     padding:15px 12px;text-align:center
 }
 .overview-live-metrics .overview-metric > div {min-width:0;overflow-wrap:anywhere}
-.overview-live-metrics .metric-icon {flex:0 0 44px;height:44px;color:#006eff;background:linear-gradient(135deg,#edf6ff,#dbeaff);border-radius:12px}
 .overview-live-metrics .overview-metric h2 {margin:0 0 6px;line-height:20px}
+.metric-title {display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.metric-title-icon {display:inline-flex;color:#006eff}
 .overview-live-metrics dl {display:flex;justify-content:center;gap:2px 12px;flex-wrap:wrap;font-size:12px}
 .overview-live-metrics dl > div {display:flex;align-items:baseline;gap:5px;max-width:100%}
 .overview-live-metrics dl > div + div {margin:0}
