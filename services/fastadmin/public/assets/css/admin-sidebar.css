@@ -32,6 +32,9 @@
 }
 
 #tabs #admin-sidebar .sidebar-form {
+    /* 下拉结果越过输入框边缘，需要独立于菜单显示。 */
+    position: relative;
+    overflow: visible;
     background: #f3f5fb;
     border-color: #dfe5f0;
     transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
@@ -45,6 +48,7 @@
 }
 #tabs #admin-sidebar .sidebar-form :is(input,.btn) { color: var(--admin-sidebar-ink) !important; }
 #tabs #admin-sidebar .sidebar-form input::placeholder { color: var(--admin-sidebar-muted); }
+#tabs #admin-sidebar .sidebar-form:has(.menuresult:not(.hide)) { z-index: 2; }
 #tabs #admin-sidebar .sidebar-form .menuresult {
     top: calc(100% + 6px);
     left: 0;
