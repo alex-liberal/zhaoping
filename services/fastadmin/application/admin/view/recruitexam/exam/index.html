@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261210position">
+<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261210positionrow">
 <link rel="stylesheet" href="/assets/css/rich-content-editor.css?v=20261205g">
 <div class="ops-page">
 <section class="ops-card" id="notice-editor">
@@ -34,7 +34,9 @@
                 <label class="notice-position-condition notice-position-political"><span class="notice-position-caption">政治面貌</span><select class="form-control" data-position-condition="political" aria-label="政治面貌" name="position_requirements[{$positionIndex}][political]">
                     <option value="">不限</option>
                     {foreach $politicalOptions as $political}
+                    {if condition="$political !== '不便透露'"}
                     <option value="{$political|htmlentities}" {if condition="$positionRequirements[$positionIndex]['political'] === $political"}selected{/if}>{$political|htmlentities}</option>
+                    {/if}
                     {/foreach}
                 </select></label>
                 <input type="hidden" name="position_subjects[]" value="{$positionSubjects[$positionIndex]|htmlentities}">

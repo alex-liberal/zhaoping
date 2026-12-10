@@ -55,8 +55,8 @@
 .ops-page .notice-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 .notice-positions{margin:14px 0 18px}
 .notice-positions legend{font-size:inherit;font-weight:700;color:inherit;border:0;margin-bottom:8px}
-.notice-position-list{display:grid;gap:8px;max-width:740px}
-.notice-position-row{display:flex;align-items:center;gap:8px}
+.notice-position-list{display:grid;gap:8px;overflow-x:auto;padding:2px 2px 4px}
+.notice-position-row{display:flex;align-items:end;gap:8px}
 .notice-position-row .form-control{margin:0;min-width:0;flex:1}
 .notice-position-row button{flex:none}
 .notice-positions .ops-actions{margin-top:8px}
@@ -113,21 +113,18 @@
 .review-note-field { margin-top:12px; }
 @media (max-width:480px) { .ops-page .review-filters { display:grid; grid-template-columns:minmax(0,1fr); } .ops-page .review-filters > .btn { justify-self:start; } }
 
-.notice-position-limit{flex:0 1 100px;max-width:100%;margin:0}
-.notice-position-limit .form-control{width:100%}
 #stages .ops-grid{margin-bottom:16px}
-@media(max-width:520px){.notice-position-row{flex-wrap:wrap}.notice-position-row > input{flex-basis:100%}}
 
 .ops-page .bulletin-record { display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid #e5ebf3; }
 .ops-page .bulletin-record details { flex:1; min-width:0; margin:4px 0 0; overflow-wrap:anywhere; }
 
-.notice-position-row { align-items:end; flex-wrap:wrap; }
 .notice-position-row label { margin:0; min-width:0; }
-.notice-position-row .notice-position-name { flex:0 1 250px;max-width:100%; }
-.notice-position-condition { flex:0 1 106px;max-width:100%; }
+.notice-position-name { flex:0 0 250px; }
+.notice-position-limit,.notice-position-condition { flex:0 0 100px; }
 .notice-position-gender { flex-basis:80px; }
-.notice-position-political { flex-basis:138px; }
 .notice-position-row label .form-control { margin-top:6px; }
+.ops-page .notice-position-row [data-remove-position]:enabled { background:#c4352b; border-color:#c4352b; color:#fff; }
+.ops-page .notice-position-row [data-remove-position]:enabled:hover { background:#a92a22; border-color:#a92a22; }
 
 
 .ops-page .notice-heading-field,
