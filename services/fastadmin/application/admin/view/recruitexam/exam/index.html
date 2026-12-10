@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261205m">
+<link rel="stylesheet" href="__CDN__/assets/css/recruitexam-admin.css?v=20261210position">
 <link rel="stylesheet" href="/assets/css/rich-content-editor.css?v=20261205g">
 <div class="ops-page">
 <section class="ops-card" id="notice-editor">
@@ -24,6 +24,19 @@
                 <label class="notice-position-name"><span class="notice-position-caption">岗位名称</span><input class="form-control" name="positions[]" value="{$position|htmlentities}" aria-label="岗位名称" placeholder="请输入招考岗位名称" required maxlength="150"></label>
                 {if $canConfigure}
                 <label class="notice-position-limit"><span class="notice-position-caption">招聘名额</span><input class="form-control" type="number" name="position_limits[]" aria-label="招聘名额" min="0" max="100000" required value="{$positionLimits[$positionIndex]}"></label>
+                <label class="notice-position-condition"><span class="notice-position-caption">民族要求</span><input class="form-control" data-position-condition="ethnicity" aria-label="民族要求" name="position_requirements[{$positionIndex}][ethnicity]" value="{$positionRequirements[$positionIndex]['ethnicity']|htmlentities}" maxlength="50" placeholder="不限"></label>
+                <label class="notice-position-condition"><span class="notice-position-caption">年龄上限（含）</span><input class="form-control" data-position-condition="max_age" aria-label="年龄上限（含）" type="number" min="1" max="120" name="position_requirements[{$positionIndex}][max_age]" value="{$positionRequirements[$positionIndex]['max_age']|htmlentities}" placeholder="不限"></label>
+                <label class="notice-position-condition notice-position-gender"><span class="notice-position-caption">性别</span><select class="form-control" data-position-condition="gender" aria-label="性别" name="position_requirements[{$positionIndex}][gender]">
+                    <option value="">不限</option>
+                    <option value="男" {if condition="$positionRequirements[$positionIndex]['gender'] === '男'"}selected{/if}>男</option>
+                    <option value="女" {if condition="$positionRequirements[$positionIndex]['gender'] === '女'"}selected{/if}>女</option>
+                </select></label>
+                <label class="notice-position-condition notice-position-political"><span class="notice-position-caption">政治面貌</span><select class="form-control" data-position-condition="political" aria-label="政治面貌" name="position_requirements[{$positionIndex}][political]">
+                    <option value="">不限</option>
+                    {foreach $politicalOptions as $political}
+                    <option value="{$political|htmlentities}" {if condition="$positionRequirements[$positionIndex]['political'] === $political"}selected{/if}>{$political|htmlentities}</option>
+                    {/foreach}
+                </select></label>
                 <input type="hidden" name="position_subjects[]" value="{$positionSubjects[$positionIndex]|htmlentities}">
                 <button type="button" class="btn btn-default" data-edit-subjects>考试科目</button>
                 {/if}
@@ -115,5 +128,5 @@
 {/if}
 </div>
 <script type="application/json" id="notice-assets">{$assetJson}</script>
-<script src="/assets/js/backend/recruitexam/notice-positions.js?v=20261205g"></script>
+<script src="/assets/js/backend/recruitexam/notice-positions.js?v=20261210position"></script>
 <script src="/assets/js/backend/recruitexam/notice-tabs.js?v=20261205g"></script>

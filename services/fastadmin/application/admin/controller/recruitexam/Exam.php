@@ -183,6 +183,7 @@ class Exam extends Backend
                     }
                     if ($policyInput !== null) {
                         $policyInput['position_limits'] = $this->request->post('position_limits/a',[]);
+                        if (array_key_exists('position_requirements',$post)) $policyInput['position_requirements']=$post['position_requirements'];
                         if (array_key_exists('position_subjects',$post)) $policyInput['position_subjects']=$this->request->post('position_subjects/a',[]);
                     }
                     $savedId = Notices::save($post, $id, (int) $this->auth->id, !$id && !$publishNow, $policyInput);
@@ -336,7 +337,11 @@ class Exam extends Backend
         $feeYuan=number_format($policy['fee_cents']/100,2,'.','');
         $positionLimits=[];
         $positionSubjects=[];
+        $positionRequirements=[];
+        $politicalOptions=Flow::positionPoliticalOptions();
         foreach ($form['positions'] as $position) {
+            $positionRequirements[]=array_replace(Flow::POSITION_REQUIREMENT_DEFAULTS,
+                $policy['position_requirements'][hash('sha256',$position)]??[]);
             $positionSubjects[]=implode("\n",$policy['position_subjects'][hash('sha256',$position)]??[]);
             $positionLimits[]=$policy['position_quotas'][hash('sha256',$position)] ??
                 (count($form['positions'])===1 && !isset($policy['position_quotas']) ? $policy['quota'] : '');
@@ -363,7 +368,7 @@ class Exam extends Backend
             'editorHtml' => $form['notice_html'],
             'editorPlaceholder' => '填写报考资格、材料要求和注意事项',
         ]);
-        $this->view->assign(compact('form','editId','filters','assetJson','canConfigure','policy','feeYuan','policySnapshot','positionLimits','positionSubjects'));
+        $this->view->assign(compact('form','editId','filters','assetJson','canConfigure','policy','feeYuan','policySnapshot','positionLimits','positionSubjects','positionRequirements','politicalOptions'));
         return $this->fetch('index');
     }
 
