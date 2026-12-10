@@ -1,0 +1,27 @@
+<link rel="stylesheet" href="/assets/css/rich-content-editor.css?v=20261205g">
+<form data-warn-unsaved id="notice-form" class="single-page-editor" data-editor-mode="single-page" method="post">
+    {:token()}
+    <div class="form-group">
+        <label for="c-short_tag">标识</label>
+        <input id="c-short_tag" name="row[short_tag]" class="form-control" maxlength="20" required
+               value="{$article.short_tag|htmlentities}" {if $isSafety}readonly aria-describedby="safety-page-hint"{/if}>
+        {if $isSafety}<p class="help-block" id="safety-page-hint">PC 端登录后的招聘提示会读取此文章的标题和正文。</p>{/if}
+    </div>
+    <div class="form-group">
+        <label for="c-title">标题</label>
+        <input id="c-title" name="row[title]" class="form-control" maxlength="50" required value="{$article.title|htmlentities}">
+    </div>
+    <div class="form-group">
+        {include file='common/rich-content-editor' /}
+        <p class="rich-editor-hint">正文图片每张最多 5 MB，视频每个最多 20 MB。附件支持 PDF、DOCX、XLSX，每个最多 10 MB，用户登录后可下载。</p>
+        <div id="notice-documents" class="ops-actions"></div>
+        <input type="hidden" name="documents">
+    </div>
+    <input type="file" id="notice-file-picker" hidden>
+    <p id="notice-upload-status" class="help-block" role="status" aria-live="polite"></p>
+    <div class="single-page-actions">
+        <button type="submit" class="btn btn-primary" id="notice-save">保存</button>
+        <button type="reset" class="btn btn-default" id="notice-reset">重置</button>
+    </div>
+</form>
+<script type="application/json" id="notice-assets">{$assetJson}</script>
