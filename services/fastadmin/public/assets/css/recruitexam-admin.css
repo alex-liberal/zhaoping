@@ -131,8 +131,13 @@
 .ops-page .notice-position-row [data-remove-position]:enabled:hover { background:#a92a22; border-color:#a92a22; }
 
 
-.ops-page .notice-heading-field,
+.ops-page .notice-heading-fields,
 .ops-page .notice-registration-period { width:800px; max-width:100%; }
+.ops-page .notice-heading-fields {
+    grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+    column-gap:12px;
+    margin:14px 0;
+}
 
 
 .review-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin:12px 0 6px; }
