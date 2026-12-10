@@ -87,7 +87,6 @@ foreach ($cases as $case=>$grants) {
         $url='/audit.php/'.$path.'?ref=addtabs';
         $r->controller(ucfirst($plugin).'.settings')->action('index');
         ensureAcl(AdminMenuSearch::canOpen($auth,$r,$url)===$expected,'menu '.$plugin);
-        ensureAcl(AdminMenuSearch::loginTarget($auth,$r,$url)===($expected?$url:'index/index'),'login '.$plugin);
         ensureAcl(AdminAccess::allows($auth,$path.'/index',$r)===$expected,'access '.$plugin);
         $cls='app\\admin\\controller\\'.$plugin.'\\Settings';
         try {
@@ -103,8 +102,73 @@ foreach ($cases as $case=>$grants) {
             else ensureAcl($e->getResponse()->getCode()===302 && strpos($e->getResponse()->getTargetUrl(),'index/index')!==false,'redirect');
         }
     }
-    foreach(['//example.invalid','/audit.php/index/logout','/audit.php/auth/rule','/other.php/companycheck/settings','/audit.php/../companycheck/settings'] as $url) {
-        ensureAcl(AdminMenuSearch::loginTarget($auth,$r,$url)==='index/index','invalid target');
+}
+/** 使用真实登录控制器与本地临时账号，隔离自动登录凭证的读取。 */
+class LoginLandingAuth extends Auth
+{
+    public $scenario;
+
+    public function check($name, $uid = '', $relation = 'or', $mode = 'url')
+    {
+        return $name === 'companycheck/settings/index' || parent::check($name, $uid, $relation, $mode);
+    }
+
+    public function isLogin()
+    {
+        return $this->scenario === 'signed-in';
+    }
+
+    public function autologin()
+    {
+        return $this->scenario === 'remembered';
     }
 }
+
+class LoginLandingIndex extends \app\admin\controller\Index
+{
+    public function __construct(\think\Request $request, Auth $auth)
+    {
+        $this->request = $request;
+        $this->auth = $auth;
+    }
+
+    protected function redirect($url, $params = [], $code = 302, $with = [])
+    {
+        throw new \think\exception\HttpResponseException(json(['url' => $url]));
+    }
+
+    protected function success($msg = '', $url = null, $data = '', $wait = 3, array $header = [])
+    {
+        throw new \think\exception\HttpResponseException(json(['url' => $url, 'data' => $data]));
+    }
+}
+
+if (!$write) {
+    $landingAuth = new LoginLandingAuth();
+    $links = ['', '/audit.php/companycheck/settings?ref=addtabs', '/audit.php/auth/rule?ref=addtabs', '//example.invalid'];
+    foreach (['signed-in','remembered','credentials'] as $scenario) {
+        $landingAuth->scenario = $scenario;
+        foreach ($links as $link) {
+            \think\Session::set('referer', $link ?: '/audit.php/companycheck/settings');
+            \think\Session::set('__token__', 'fixture-csrf');
+            \think\Session::set('human_captcha_admin_login', ['ticket' => 'fixture-ticket', 'expires' => time()+60]);
+            $post = ['username' => 'auditfixture', 'password' => $pwd, '__token__' => 'fixture-csrf', 'captcha' => 'fixture-ticket'];
+            $request = \think\Request::create('/audit.php/index/login?url='.rawurlencode($link),
+                $scenario === 'credentials' ? 'POST' : 'GET', $scenario === 'credentials' ? $post : []);
+            try {
+                (new LoginLandingIndex($request, $landingAuth))->login();
+                ensureAcl(false, 'missing login redirect');
+            } catch (\think\exception\HttpResponseException $error) {
+                $response = $error->getResponse()->getData();
+                ensureAcl(($response['url'] ?? '') === 'index/index' && !\think\Session::has('referer'), 'login landing '.$scenario);
+                if ($scenario === 'credentials') {
+                    ensureAcl(($response['data']['url'] ?? '') === 'index/index'
+                        && !\think\Session::has('human_captcha_admin_login'), 'Ajax login landing and captcha');
+                }
+            }
+        }
+    }
+    echo 'PASS three login paths always reach admin home'.PHP_EOL;
+}
+
 echo 'PASS '.($write?'POST gate':'GET pages').' full single parent empty login sidebar search'.PHP_EOL;

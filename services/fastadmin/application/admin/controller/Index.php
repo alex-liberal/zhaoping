@@ -3,7 +3,6 @@
 namespace app\admin\controller;
 
 use app\admin\model\AdminLog;
-use app\admin\library\AdminMenuSearch;
 use app\common\controller\Backend;
 use think\Config;
 use think\Hook;
@@ -165,11 +164,11 @@ class Index extends Backend
      */
     public function login()
     {
-        $url = $this->request->get('url', '', 'url_clean');
-        $url = $url ?: 'index/index';
+        // 登录后统一打开后台首页。
+        $url = 'index/index';
         if ($this->auth->isLogin()) {
             Session::delete('referer');
-            $this->redirect(AdminMenuSearch::loginTarget($this->auth, $this->request, $url));
+            $this->redirect($url);
         }
         $captchaOperation = $this->request->get('captcha_op/s', '');
         if ($captchaOperation !== '') {
@@ -212,7 +211,6 @@ class Index extends Backend
             if ($result === true) {
                 Hook::listen("admin_login_after", $this->request);
                 Session::delete('referer');
-                $url = AdminMenuSearch::loginTarget($this->auth, $this->request, $url);
                 $this->success(__('Login successful'), $url, ['url' => $url, 'id' => $this->auth->id, 'username' => $username, 'avatar' => $this->auth->avatar]);
             } else {
                 $msg = $this->auth->getError();
@@ -224,7 +222,7 @@ class Index extends Backend
         // 根据客户端的cookie,判断是否可以自动登录
         if ($this->auth->autologin()) {
             Session::delete("referer");
-            $this->redirect(AdminMenuSearch::loginTarget($this->auth, $this->request, $url));
+            $this->redirect($url);
         }
         $background = Config::get('fastadmin.login_background');
         $background = $background ? (stripos($background, 'http') === 0 ? $background : config('site.cdnurl') . $background) : '';
