@@ -1,0 +1,26 @@
+--- a/src/request/portal-adapter.js
++++ b/src/request/portal-adapter.js
+@@ -99,4 +99,5 @@
+           id: row.id, status: 1, type: row.video ? 3 : 2,
+           cover: safeMedia(row.media), video: row.video ? safeMedia(row.media) : '',
++          poster: row.video && row.poster ? safeMedia(row.poster) : '',
+           url: row.url || '',
+         })).filter(row => row.cover);
+--- a/src/components/nav/HomeNav.vue
++++ b/src/components/nav/HomeNav.vue
+@@ -13,5 +13,5 @@
+               >
+                 <div v-if="item.type === 3" class="videoItem">
+-                  <video v-if="activeBanner === index" :src="item.video" controls playsinline preload="metadata"
++                  <video v-if="activeBanner === index" :src="item.video" :poster="item.poster || undefined" controls playsinline preload="metadata"
+                     aria-label="首页轮播视频"></video>
+                   <a v-if="item.url && activeBanner === index" class="banner-video-link" :href="item.url"
+--- a/src/components/jobFair.vue
++++ b/src/components/jobFair.vue
+@@ -14,5 +14,5 @@
+         <CarouselItem v-for="(banner, index) in banners" :key="banner.id">
+           <div v-if="banner.type === 3 && activeBanner === index" class="fair-slide">
+-            <video :src="banner.video" controls playsinline preload="metadata" aria-label="招聘会轮播视频"></video>
++            <video :src="banner.video" :poster="banner.poster || undefined" controls playsinline preload="metadata" aria-label="招聘会轮播视频"></video>
+             <a v-if="banner.url" class="banner-video-link" :href="banner.url"
+               target="_blank" rel="noopener noreferrer">查看详情</a>

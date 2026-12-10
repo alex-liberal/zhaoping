@@ -55,7 +55,7 @@ class Portal extends Api
         $this->requireGet();
         $group = $this->request->get('placement/s', 'home') === 'jobFair' ? 'pc_job_fair' : 'pc_index';
         $rows = Db::name('xilujob_banner')->where('group', $group)->where('status', 1)
-            ->whereNull('deletetime')->field('id,image,url')->order('weigh asc,id asc')->select();
+            ->whereNull('deletetime')->field('id,image,url,video_cover')->order('weigh asc,id asc')->select();
         $banners = [];
         foreach ($rows as $row) {
             $path = (string) $row['image'];
@@ -63,6 +63,8 @@ class Portal extends Api
                 $banners[] = [
                     'id' => $row['id'],
                     'media' => $path,
+                    'poster' => preg_match('#^/uploads/[a-zA-Z0-9/_-]+\.(?:jpe?g|png|webp|gif|bmp)$#iD', (string) $row['video_cover'])
+                        ? $row['video_cover'] : '',
                     'url' => PcBannerLink::normalize($row['url']) ?? '',
                     'video' => in_array(strtolower($match[1]), ['mp4', 'webm'], true),
                 ];

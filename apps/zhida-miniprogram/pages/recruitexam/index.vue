@@ -4,7 +4,20 @@
 <scroll-view scroll-y class="portal-scroll" @scrolltolower="onPortalBottom">
 <!-- #ifdef MP-WEIXIN -->
 <view class="exam-cover-band" :style="'--exam-bar-color:'+examBarColor">
-<swiper v-if="slides.length" class="exam-cover" :circular="slides.length>1" :autoplay="slides.length>1"
+<swiper v-if="managedBanners.length" class="exam-cover" :circular="managedBanners.length>1"
+  :autoplay="managedBanners.length>1 && !bannerVideoId" :interval="5000"
+  :indicator-dots="managedBanners.length>1" indicator-active-color="#ffffff" @change="bannerVideoId=0">
+  <swiper-item v-for="banner in managedBanners" :key="banner.id">
+    <video v-if="banner.video && bannerVideoId===banner.id" class="exam-banner-video"
+      :src="banner.media" :poster="banner.cover" autoplay controls object-fit="cover" aria-label="招考横幅视频"/>
+    <view v-else class="exam-banner-item" @tap="openManagedBanner(banner)">
+      <image :src="failedCovers[banner.cover] ? defaultCover : banner.cover" mode="aspectFill"
+        @error="coverFailed(banner.cover)" aria-label="招考首页横幅"/>
+      <button v-if="banner.video" class="exam-banner-play" @tap.stop="openManagedBanner(banner)">播放视频</button>
+    </view>
+  </swiper-item>
+</swiper>
+<swiper v-else-if="slides.length" class="exam-cover" :circular="slides.length>1" :autoplay="slides.length>1"
   :interval="5000" :indicator-dots="slides.length>1" indicator-active-color="#ffffff">
   <swiper-item v-for="slide in slides" :key="slide.id">
     <navigator :url="'/pages/recruitexam/detail?id='+slide.id" :aria-label="slide.title">
@@ -131,7 +144,7 @@ export default {
  mixins:[exam],
  data(){return {
   // #ifdef MP-WEIXIN
-  examMenu, examBarColor, feedbackOpen:false, feedbackSending:false, feedbackContent:'', filter:'open', defaultCover:'/pages/recruitexam/static/exam-hall.jpg', failedCovers:{},
+  examMenu, examBarColor, feedbackOpen:false, feedbackSending:false, feedbackContent:'', filter:'open', defaultCover:'/pages/recruitexam/static/exam-hall.jpg', failedCovers:{}, managedBanners:[], bannerVideoId:0,
   // #endif
   // #ifndef MP-WEIXIN
   filter:'all',
@@ -159,7 +172,12 @@ export default {
   // 这些值仅用于分页、防止旧请求覆盖和计算状态，不经 setData 发送。
   this.rows=[]; this.listRequest=0; this.listLoading=false; this.nextStageChange=Infinity;
  },
- onLoad(){this.call('portal',{},data=>{this.media=data;if(this.page)this.$nextTick(this.observeListEnd)})},
+ onLoad(){
+  // #ifdef MP-WEIXIN
+  this.fetchManagedBanners();
+  // #endif
+  this.call('portal',{},data=>{this.media=data;if(this.page)this.$nextTick(this.observeListEnd)});
+ },
  onShow(){
   this.updateVisibleRows();
   clearInterval(this.statusClock);
@@ -176,6 +194,29 @@ export default {
  onHide(){clearInterval(this.statusClock);this.stopListObserver();this.listRequest++},
  onUnload(){clearInterval(this.statusClock);this.stopListObserver();this.listRequest++},
  methods:{
+  // #ifdef MP-WEIXIN
+  fetchManagedBanners(){
+   this.$core.get({
+    url:'xilujob.banner/banners/group/exam_index', loading:false, fail:()=>{},
+    success:res=>{
+     const banners=Array.isArray(res.data)?res.data:[];
+     this.managedBanners=banners.filter(row=>row.image).map(row=>{
+      const video=/\.(mp4|webm)(?:[?#]|$)/i.test(row.image);
+      return {
+       id:Number(row.id), video, media:video?this.cdnurl(row.image):'',
+       cover:video?(row.video_cover?this.cdnurl(row.video_cover):this.defaultCover):this.cdnurl(row.image),
+       link:row.minapp_url||''
+      };
+     });
+    }
+   });
+  },
+  openManagedBanner(banner){
+   if(banner.video){this.bannerVideoId=banner.id;return;}
+   if(!/^\/pages\/[a-z0-9_/-]+(?:\?[^#]*)?$/i.test(banner.link))return;
+   uni.navigateTo({url:banner.link,fail:()=>uni.switchTab({url:banner.link})});
+  },
+  // #endif
   // #ifdef MP-WEIXIN
   openFeedback(){this.feedbackOpen=true;},
   closeFeedback(){if(!this.feedbackSending)this.feedbackOpen=false;},
@@ -392,7 +433,9 @@ export default {
 .exam-feedback-count{display:block;text-align:right;margin:10rpx 0 20rpx;font-size:24rpx;color:#505967}
 .exam-feedback-send{min-height:44px;line-height:44px;margin:0;background:var(--exam-blue,#1c42cb);color:#fff;font-size:30rpx}
 .exam-feedback-send[disabled]{background:#e4e7ed;color:#505967}
-.exam-cover navigator,.exam-cover image{display:block;width:100%;height:100%}
+.exam-cover navigator,.exam-cover image,.exam-banner-item,.exam-banner-video{display:block;width:100%;height:100%}
+.exam-banner-item{position:relative}
+.exam-banner-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:0 18rpx;border-radius:10rpx;background:rgba(15,30,58,.8);color:#fff;font-size:24rpx}
 .exam-cover-caption{position:absolute;bottom:0;left:0;right:0;padding:34rpx 22rpx 22rpx;background:linear-gradient(transparent,rgba(var(--exam-blue-rgb,14,37,68),.85));color:white;font-size:28rpx;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exam-cover-band {
   --exam-cover-height:232rpx;

@@ -181,13 +181,22 @@ class Banner extends Backend
         if (isset($params['image'])) {
             $path = (string) $params['image'];
             $suffix = strtolower(pathinfo(parse_url($path, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION));
-            if (in_array($params['group'] ?? '', ['pc_index', 'pc_job_fair'], true)) {
+            $isVideo = in_array($suffix, ['mp4', 'webm'], true);
+            if (in_array($params['group'] ?? '', ['pc_index', 'pc_job_fair', 'exam_index'], true)) {
                 if (!preg_match('#^/uploads/[a-zA-Z0-9/_-]+\.(?:jpe?g|png|webp|gif|bmp|mp4|webm)$#iD', $path)) {
                     $this->error('请上传本站图片或 MP4、WebM 视频。');
                 }
-            } elseif (in_array($suffix, ['mp4', 'webm'], true)) {
-                $this->error('视频轮播请设置为 PC 端。');
+            } elseif ($isVideo) {
+                $this->error('视频轮播仅支持 PC 端和小程序招考首页。');
             }
+            if (!$isVideo) $params['video_cover'] = '';
+        }
+        if (isset($params['video_cover'])) {
+            $poster = trim((string) $params['video_cover']);
+            if ($poster !== '' && !preg_match('#^/uploads/[a-zA-Z0-9/_-]+\.(?:jpe?g|png|webp|gif|bmp)$#iD', $poster)) {
+                $this->error('请上传或选择本站图片作为视频封面。');
+            }
+            $params['video_cover'] = $poster;
         }
         return parent::preExcludeFields($params);
     }

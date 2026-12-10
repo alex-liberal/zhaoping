@@ -225,9 +225,19 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form'], function ($, undefin
                     if (group.data('selectpicker')) group.selectpicker('refresh');
                     form.find('.banner-minapp-fields').toggle(!pc);
                     pcFields.prop('hidden', !pc).toggle(pc).find(':input').prop('disabled', !pc);
-                    form.find('#pc-banner-size').prop('hidden', platform !== 'pc');
-                    form.find('#pc-fair-banner-size').prop('hidden', platform !== 'pc_job_fair');
+                    form.find('#pc-banner-size').prop('hidden', platform !== 'pc').toggle(platform === 'pc');
+                    form.find('#pc-fair-banner-size').prop('hidden', platform !== 'pc_job_fair').toggle(platform === 'pc_job_fair');
+                    updatePoster();
                 }
+                function updatePoster() {
+                    var video = /\.(?:mp4|webm)(?:[?#].*)?$/i.test(form.find('#c-image').val().trim());
+                    var platform = platforms.filter(':checked').val();
+                    var pc = platform === 'pc' || platform === 'pc_job_fair';
+                    form.find('.banner-video-cover').prop('hidden', !video).toggle(video).find(':input').prop('disabled', !video);
+                    form.find('.banner-pc-cover-size').prop('hidden', !pc).toggle(pc)
+                        .text(platform === 'pc' ? '封面建议使用 1600 × 800 像素。' : '封面建议使用 1920 × 360 像素。');
+                }
+                form.find('#c-image').on('input change', updatePoster);
                 platforms.on('change', updatePlatform);
                 form.on('reset', function () {
                     ++requestId;

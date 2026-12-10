@@ -233,6 +233,27 @@ async function verify() {
     Object.assign(examContext, definition.methods);
     definition.lifetimes.attached.call(examContext);
     const portal = examContext.$vm;
+    // 预先加载后台配置，展示图片或封面，视频只在点击后挂载。
+    const originalBannerGet = portal.$core.get;
+    portal.$core.get = ({url, success}) => {
+        assert.equal(url,'xilujob.banner/banners/group/exam_index');
+        success({data:[
+            {id:11,image:'/uploads/fixture/banner.png'},
+            {id:12,image:'/uploads/fixture/banner.mp4',video_cover:'/uploads/fixture/poster.png'},
+        ]});
+    };
+    portal.fetchManagedBanners();
+    assert.equal(portal.managedBanners.length,2);
+    assert.equal(portal.managedBanners[0].video,false);
+    assert.equal(portal.managedBanners[1].video,true);
+    assert.equal(portal.bannerVideoId,0);
+    assert.match(portal.managedBanners[1].cover,/\/poster\.png$/);
+    portal.openManagedBanner(portal.managedBanners[1]);
+    assert.equal(portal.bannerVideoId,12);
+    portal.$core.get = ({success}) => success({data:[]});
+    portal.fetchManagedBanners();
+    assert.equal(portal.managedBanners.length,0);
+    portal.$core.get = originalBannerGet;
     assert.equal(portal.filter,'open');
     assert.deepEqual(portal.tabs.map(tab=>tab.value),['open','future','closed','all']);
     assert.equal(portal.examMenu[0].label,'招考公告');
