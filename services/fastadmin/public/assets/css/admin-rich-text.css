@@ -4,6 +4,8 @@
     border: 1px solid #dbe4ee;
     border-radius: 10px;
     background: #fff;
+    color: #202a37;
+    font: 400 15px/1.55 "Microsoft YaHei UI", system-ui, sans-serif;
     --w-e-textarea-border-color: #dbe4ee;
     --w-e-toolbar-border-color: #dbe4ee;
 }
@@ -19,31 +21,16 @@ textarea[data-rich-text-source][hidden],
     outline: 1px solid #75aef3;
 }
 
-.news-editor-toolbar,
-.ui177-editor-header {
+.news-editor-toolbar {
     border-bottom: 1px solid #dbe4ee;
     border-radius: 10px 10px 0 0;
     background: #f5f8fc;
     --w-e-toolbar-bg-color: #f5f8fc;
 }
 
-.ui177-editor-header {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.ui177-editor-header .news-editor-toolbar {
-    min-width: 0;
-    max-width: 100%;
-    border: 0;
+.news-editor-toolbar .w-e-toolbar {
     background: transparent;
-}
-
-.news-editor-toolbar .w-e-bar {
     flex-wrap: wrap;
-    border-radius: inherit;
-    background: transparent;
 }
 
 .news-editor-body {
@@ -55,35 +42,17 @@ textarea[data-rich-text-source][hidden],
 .news-editor-body [data-slate-editor][contenteditable="true"] {
     display: block;
     width: 100%;
+    min-height: 100%;
+    box-sizing: border-box;
 }
 
-.notice-editor-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 4px 8px;
-}
-
-.news-editor .notice-editor-actions > button {
-    min-height: 32px;
-    padding: 4px 8px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: #33465f;
-    font-size: 13px;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.news-editor .notice-editor-actions > button:is(:hover, [aria-pressed="true"]):enabled {
-    border-color: #c5daf3;
-    background: #e7f0fc;
+.news-editor-toolbar [aria-disabled="true"] {
+    color: var(--w-e-toolbar-disabled-color, #999);
 }
 
 .news-editor button:focus-visible {
     outline: 2px solid #0052d9;
-    outline-offset: -2px;
+    outline-offset: 2px;
 }
 
 #notice-preview-body img,

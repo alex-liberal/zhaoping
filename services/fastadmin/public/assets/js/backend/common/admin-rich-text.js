@@ -1,19 +1,38 @@
 define(['require', 'admin-wangeditor'], function (require, WangEditor) {
     'use strict';
 
+    // 直接沿用个人 UI 组件库 UI-177 的工具顺序和分隔符。
     const toolbarKeys = [
-        'headerSelect', '|', 'bold', 'italic', 'underline', 'through',
-        'color', 'bgColor', 'fontSize', 'clearStyle', '|',
-        'justifyLeft', 'justifyCenter', 'justifyRight', 'bulletedList', 'numberedList',
-        'blockquote', '|', 'insertLink', 'insertImage', 'uploadImage',
-        'insertTable', '|', 'undo', 'redo'
+        'headerSelect', '|', 'bold', 'italic', 'underline', 'through', 'color', 'bgColor',
+        'uiHtml', 'fontSize', 'clearStyle', '|',
+        'justifyLeft', 'justifyCenter', 'justifyRight', 'bulletedList', 'numberedList', 'blockquote', '|',
+        'insertLink', 'insertImage', 'uploadImage', 'insertVideo', 'uploadVideo',
+        'insertTable', 'uiAttachment', '|', 'undo', 'redo'
     ];
     const imageTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'];
+    const editorActions = new WeakMap();
+
+    function registerAction(key, title) {
+        WangEditor.Boot.registerMenu({
+            key,
+            factory: () => ({
+                title,
+                tag: 'button',
+                alwaysEnable: true,
+                getValue: () => false,
+                isActive: () => false,
+                isDisabled: () => false,
+                exec: editor => editorActions.get(editor)?.[key]?.click()
+            })
+        });
+    }
+    registerAction('uiHtml', 'HTML 源码');
+    registerAction('uiAttachment', '插入附件');
 
     function loadStyles() {
         ['admin-wang-style.css', 'admin-rich-text-style.css'].forEach(name => {
             const url = new URL(require.toUrl(name), document.baseURI);
-            if (name === 'admin-rich-text-style.css') url.searchParams.set('v', '20261210ui177');
+            if (name === 'admin-rich-text-style.css') url.searchParams.set('v', '20261210ui177original');
             const absolute = url.href;
             if (Array.from(document.querySelectorAll('link[rel=stylesheet]')).some(link => link.href === absolute)) return;
             const link = document.createElement('link');
@@ -116,8 +135,19 @@ define(['require', 'admin-wangeditor'], function (require, WangEditor) {
         const prepare = options.prepareHtml || htmlForEditor;
         const labelText = labels[0]?.textContent.trim().replace(/[:：]$/, '');
         const types = options.imageTypes || imageTypes;
-        const keys = toolbarKeys.filter(key => (key !== 'uploadImage' || options.uploadImage)
-            && !(options.managedMedia && key === 'insertImage'));
+        const toolbar = root.querySelector('.news-editor-toolbar');
+        const actions = root.querySelector('.notice-editor-actions');
+        const videoButton = actions?.querySelector('[data-pick="body-video"]');
+        const attachments = actions?.querySelector('[data-pick="document"]')
+            || source.form?.querySelector('.news-document-upload, #bulletin-file-pick');
+        const menuConfig = {};
+        if (options.uploadImage) {
+            menuConfig.uploadImage = {
+                maxNumberOfFiles: 1,
+                allowedFileTypes: types,
+                customUpload: options.uploadImage
+            };
+        }
         let original = source.value;
         let baseline;
 
@@ -130,32 +160,43 @@ define(['require', 'admin-wangeditor'], function (require, WangEditor) {
                 hoverbarKeys: options.managedMedia
                     ? { image: { menuKeys: ['deleteImage'] } }
                     : { image: { menuKeys: ['editImage', 'viewImage', 'deleteImage'] } },
-                MENU_CONF: options.uploadImage ? {
-                    uploadImage: {
-                        maxNumberOfFiles: 1,
-                        allowedFileTypes: types,
-                        customUpload: options.uploadImage
-                    }
-                } : {},
+                MENU_CONF: menuConfig,
                 onChange: function () {
                     if (baseline !== undefined) sync();
                 }
             }
         });
-        WangEditor.createToolbar({
-            editor,
-            selector: root.querySelector('.news-editor-toolbar'),
-            config: { toolbarKeys: keys }
-        });
-        // UI-177 把页面已有的视频、附件和源码操作并入工具区，沿用原按钮及其状态与事件。
-        const toolbar = root.querySelector('.news-editor-toolbar');
-        const actions = root.querySelector('.notice-editor-actions');
-        if (actions) {
-            const header = document.createElement('div');
-            header.className = 'ui177-editor-header';
-            toolbar.before(header);
-            header.append(toolbar, actions);
+        editorActions.set(editor, {uiHtml: actions?.querySelector('#notice-code-toggle'), uiAttachment: attachments});
+        WangEditor.createToolbar({editor, selector: toolbar, config: {toolbarKeys}});
+        // 原版上传图标打开后台已有的文件选择器，继续按素材编号插入和保存。
+        if (videoButton) toolbar.addEventListener('click', event => {
+            if (!event.target.closest('[data-menu-key="uploadVideo"]')) return;
+            event.stopImmediatePropagation();
+            videoButton.click();
+        }, true);
+        // 保留原版工具栏的位置和图标。页面没有相应保存能力时，停用对应的媒体入口。
+        const unavailable = ['insertVideo'];
+        if (!actions?.querySelector('#notice-code-toggle')) unavailable.push('uiHtml');
+        if (!attachments) unavailable.push('uiAttachment');
+        if (options.managedMedia) unavailable.push('insertImage');
+        if (!options.uploadImage) unavailable.push('uploadImage');
+        if (!videoButton) unavailable.push('uploadVideo');
+        function disableUnavailable() {
+            if (!toolbar.querySelector('[data-menu-key="redo"]')) return false;
+            for (const key of unavailable) {
+                const tool = toolbar.querySelector('[data-menu-key="' + key + '"]');
+                tool.inert = true;
+                tool.setAttribute('aria-disabled', 'true');
+            }
+            return true;
         }
+        if (!disableUnavailable()) {
+            const observer = new MutationObserver(() => {
+                if (disableUnavailable()) observer.disconnect();
+            });
+            observer.observe(toolbar, {childList: true, subtree: true});
+        }
+        if (actions) actions.hidden = true;
         root.dataset.uiComponent = 'UI-177';
         baseline = editor.getHtml();
 
