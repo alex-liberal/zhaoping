@@ -9,7 +9,6 @@
             {foreach name="statuses" item="label" key="status"}<option value="{$status}" {if $visibility === $status}selected{/if}>{$label}</option>{/foreach}</select></label>
         <button class="btn btn-primary" type="submit">搜索</button>
         <a class="btn btn-default" href="{:url('recruitexam.exam/index',['section'=>'list','addtabs'=>1])}#notice-list">清空</a>
-        <a class="btn btn-primary" href="{:url('recruitexam.exam/index',['addtabs'=>1])}">新建招考公告</a>
     </form>
     <form method="post" action="{:url('recruitexam.exam/index',$filters)}" id="notice-batch">
         {:token()}
