@@ -1,0 +1,93 @@
+/* UI-177 使用 wangEditor 5，工具区与正文共用容器，窄屏时工具按钮可换行。 */
+.news-editor[data-ui-component="UI-177"] {
+    min-width: 0;
+    border: 1px solid #dbe4ee;
+    border-radius: 10px;
+    background: #fff;
+    --w-e-textarea-border-color: #dbe4ee;
+    --w-e-toolbar-border-color: #dbe4ee;
+}
+
+textarea[data-rich-text-source][hidden],
+.news-editor[hidden],
+.news-editor [hidden] {
+    display: none !important;
+}
+
+.news-editor[data-ui-component="UI-177"]:focus-within {
+    border-color: #75aef3;
+    outline: 1px solid #75aef3;
+}
+
+.news-editor-toolbar,
+.ui177-editor-header {
+    border-bottom: 1px solid #dbe4ee;
+    border-radius: 10px 10px 0 0;
+    background: #f5f8fc;
+    --w-e-toolbar-bg-color: #f5f8fc;
+}
+
+.ui177-editor-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.ui177-editor-header .news-editor-toolbar {
+    min-width: 0;
+    max-width: 100%;
+    border: 0;
+    background: transparent;
+}
+
+.news-editor-toolbar .w-e-bar {
+    flex-wrap: wrap;
+    border-radius: inherit;
+    background: transparent;
+}
+
+.news-editor-body {
+    height: 270px;
+    position: relative;
+}
+
+/* 覆盖后台校验样式，确保空白正文区整块可点击。 */
+.news-editor-body [data-slate-editor][contenteditable="true"] {
+    display: block;
+    width: 100%;
+}
+
+.notice-editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px 8px;
+}
+
+.news-editor .notice-editor-actions > button {
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #33465f;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.news-editor .notice-editor-actions > button:is(:hover, [aria-pressed="true"]):enabled {
+    border-color: #c5daf3;
+    background: #e7f0fc;
+}
+
+.news-editor button:focus-visible {
+    outline: 2px solid #0052d9;
+    outline-offset: -2px;
+}
+
+#notice-preview-body img,
+#notice-preview-body video {
+    max-width: 100%;
+    height: auto;
+}
