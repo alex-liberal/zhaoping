@@ -53,10 +53,10 @@
 #notice-editor-toggle .fa-chevron-down{margin-left:4px}
 #notice-editor-toggle[aria-expanded="true"] .fa-chevron-down{transform:rotate(180deg)}
 .ops-page .notice-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
-.notice-positions{margin:14px 0 18px}
+.notice-positions{margin:14px 0 18px;min-width:0}
 .notice-positions legend{font-size:inherit;font-weight:700;color:inherit;border:0;margin-bottom:8px}
-.notice-position-list{display:grid;gap:8px;overflow-x:auto;padding:2px 2px 4px}
-.notice-position-row{display:flex;align-items:end;gap:8px}
+.notice-position-list{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;overflow-x:auto;padding:2px 2px 4px}
+.notice-position-row{display:flex;align-items:end;gap:4px}
 .notice-position-row .form-control{margin:0;min-width:0;flex:1}
 .notice-position-row button{flex:none}
 .notice-positions .ops-actions{margin-top:8px}
@@ -118,11 +118,15 @@
 .ops-page .bulletin-record { display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid #e5ebf3; }
 .ops-page .bulletin-record details { flex:1; min-width:0; margin:4px 0 0; overflow-wrap:anywhere; }
 
-.notice-position-row label { margin:0; min-width:0; }
-.notice-position-name { flex:0 0 250px; }
-.notice-position-limit,.notice-position-condition { flex:0 0 100px; }
-.notice-position-gender { flex-basis:80px; }
-.notice-position-row label .form-control { margin-top:6px; }
+.notice-position-row label { margin:0; min-width:64px; }
+.notice-position-row .notice-position-name { flex:0 1 190px; min-width:112px; }
+.notice-position-limit,.notice-position-condition { flex:0 1 82px; }
+.notice-position-row .notice-position-gender { flex-basis:60px; min-width:56px; }
+.notice-position-row .notice-position-political { flex-basis:100px; min-width:80px; }
+.notice-position-row .notice-position-caption { display:block; font-size:13px; margin-bottom:4px; }
+.notice-position-row:not(:first-child) .notice-position-caption { display:none; }
+.ops-page .notice-position-row label .form-control { margin:0; padding-inline:7px; }
+.ops-page .notice-position-row .btn { padding-inline:6px; white-space:nowrap; }
 .ops-page .notice-position-row [data-remove-position]:enabled { background:#c4352b; border-color:#c4352b; color:#fff; }
 .ops-page .notice-position-row [data-remove-position]:enabled:hover { background:#a92a22; border-color:#a92a22; }
 
