@@ -1,0 +1,1 @@
+{"name":"zhida-job-import","private":true,"type":"module","dependencies":{"cfb":"1.2.2","esbuild":"0.28.2","fflate":"0.8.4","pdfjs-dist":"6.5.438"}}
