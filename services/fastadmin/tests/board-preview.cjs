@@ -41,21 +41,12 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         await page.waitForTimeout(550);
         const after=await movement();
         after.forEach((v,i)=>assert(v<before[i],'列表没有持续上移或向左移动'));
-        await page.click('#motion');
-        // CSS 动画在下一次合成时落实暂停，等待 ready 后再对照精确位置。
-        await tracks.evaluateAll(els=>Promise.all(els.map(async el=>{
-            const anim=el.getAnimations()[0];
-            await anim.ready;
-            if(anim.playState!=='paused') throw Error('滚动没有暂停');
-        })));
-        const pausedAt=await movement();
-        const pixels=()=>page.locator('#light').evaluate(el=>el.toDataURL().slice(-30000));
-        const still=await pixels();
-        await page.waitForTimeout(180);
-        assert.equal((await pixels())===still,true,'暂停后画面仍在改变');
-        assert.deepEqual(await movement(),pausedAt);
+        assert.equal(await page.locator('#motion').count(),0);
+        assert.equal(await page.getAttribute('body','data-theme'),'blue');
+        // 用测试时钟检查接缝，页面不再提供暂停入口。
         const gaps=await tracks.evaluateAll(els=>els.map(el=>{
             const anim=el.getAnimations()[0];
+            anim.pause();
             const saved=anim.currentTime;
             const axis=el.id==='companies'?'x':'y';
             const group=el.firstElementChild, clone=el.lastElementChild;
@@ -66,7 +57,7 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
             const end=clone.getBoundingClientRect()[axis];
             anim.currentTime=0;
             const start=group.getBoundingClientRect()[axis];
-            anim.currentTime=saved;
+            anim.currentTime=saved;anim.play();
             return Math.abs(end-start);
         }));
         assert(gaps.every(g=>g<1),JSON.stringify(gaps));
@@ -74,7 +65,7 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         await page.mouse.click(rect.x+rect.width*227/900,rect.y+rect.height*172/650);
         assert.match(await page.innerText('#district'),/会泽县/);
         await page.click('[data-days="30"]');
-        assert.equal(await page.locator('.curve').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+
         await page.click('[data-mode="talent"]');
         await page.getByRole('button',{name:'宣威市'}).click();
         assert.match(await page.innerText('#district'),/宣威市/);
@@ -97,21 +88,62 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         }
         await page.setViewportSize({width:1600,height:900});
         await page.waitForTimeout(200);
-        await page.click('#motion');
-        const start=await pixels();
-        await page.waitForTimeout(450);
-        assert.notEqual((await pixels())===start,true,'没有恢复动态效果');
+        const choose=async name=>{
+            await page.click('#effects');
+            await page.click('[data-scene="'+name+'"]');
+            assert.equal(await page.getAttribute('body','data-theme'),name);
+            assert(await page.isHidden('#scenes'));
+        };
+        await page.click('#effects');
+        assert.equal(await page.locator('#scenes button').count(),6);
+        await page.waitForTimeout(250);
+        await capture('picker');
+        await page.keyboard.press('Escape');
+        assert(await page.isHidden('#scenes'));
+        await page.click('#effects');
+        await page.click('#metrics');
+        assert(await page.isHidden('#scenes'));
+        const pixels=()=>page.locator('#light').evaluate(el=>el.toDataURL().slice(0,190000));
+        for(const name of ['radar','orbit','gold','ice','pulse','blue']){
+            await choose(name);
+            await page.waitForTimeout(400);
+            assert.equal(await page.getAttribute('[data-days="30"]','aria-pressed'),'true');
+            assert.equal(await page.getAttribute('[data-mode="talent"]','aria-pressed'),'true');
+            const start=await pixels();
+            await page.waitForTimeout(300);
+            assert.notEqual((await pixels())===start,true,'没有动效 '+name);
+            await capture(name);
+            await page.getByRole('button',{name:'罗平县'}).click();
+            assert.match(await page.innerText('#district'),/罗平县/);
+        }
+        await choose('radar');
+        await page.setViewportSize({width:1094,height:951});
+        await page.click('#effects');
+        await page.waitForTimeout(260);
+        await capture('user-size');
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        assert.equal(await page.getAttribute('body','data-theme'),'orbit');
+        await page.setViewportSize({width:390,height:844});
+        await page.click('#effects');
+        await page.waitForTimeout(200);
+        const bounds=await page.locator('#scenes').boundingBox();
+        assert(bounds.x>=0 && bounds.x+bounds.width<=390 && bounds.y+bounds.height<=844);
+        await page.click('[data-scene="radar"]');
+        await page.setViewportSize({width:1600,height:900});
         await page.emulateMedia({reducedMotion:'reduce'});
-        await page.waitForSelector('body.paused');
-        // 在减弱动画模式中重新载入，避免首帧数字或曲线停在零。
         await page.reload();
-        await page.waitForSelector('body.paused');
+        await page.waitForSelector('body[data-theme="radar"]');
+        assert.equal(await page.locator('#motion').count(),0);
+        const begin=await movement();
+        await page.waitForTimeout(3000);
+        (await movement()).forEach((v,i)=>assert(v<begin[i],'减弱动效时仍应默认播放'));
         assert.equal(await page.locator('.metric strong').first().innerText(),'12,846');
         assert.equal(await page.locator('#jobs .stream-group:first-child .job').count(),10);
         assert.equal(await page.locator('.stream-group[aria-hidden=true]').count(),3);
         assert.equal(await page.locator('.curve').first().evaluate(el=>getComputedStyle(el).animationName),'none');
         assert.deepEqual(other,[]);
         assert.deepEqual(errors,[]);
-        console.log('PASS 大屏预览、九区县、指标、轮播控制、趋势、全屏、六档尺寸、四栏首尾衔接、无业务请求');
+        console.log('PASS 大屏预览、九区县、指标、轮播控制、趋势、全屏、六种效果、默认播放、六档尺寸、四栏首尾衔接、无业务请求');
     }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1});

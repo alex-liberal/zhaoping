@@ -106,8 +106,8 @@ small{font-size:.78rem;color:var(--muted)}
 .company{gap:.72rem;white-space:nowrap;font-size:1.04rem;font-weight:600;letter-spacing:.065em;color:#deedff;padding:0 2.25vw}
 .company svg{width:1.85em;height:1.85em}
 @keyframes roll{to{transform:translateX(-50%)}}
-body.paused *,body.sleeping *{animation-play-state:paused!important}
-body.paused *{transition:none!important}
+body.sleeping *{animation-play-state:paused!important}
+
 /* 中区保留地图空间。地图和标签共用 900 × 650 的逻辑坐标。 */
 #metrics{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;margin:0 1vw}
 .metric{text-align:center;position:relative;line-height:1.2}
@@ -187,9 +187,6 @@ body.paused *{transition:none!important}
  .legend span{width:3.1rem}
  .company{font-size:.88rem;padding:0 1.3rem}
 }
-/* 暂停不应把新切换的图表、列表或数值留在入场动画的第一帧。 */
-body.paused .curve{animation:none}
-body.paused #ranks i::after{animation:none}
 @media (min-width:1001px) and (max-aspect-ratio:1.42){
     .copy p,.notice time,#ranks li,#degrees button{font-size:1rem}
     .copy small,.mode button,small{font-size:.89rem}
@@ -197,3 +194,91 @@ body.paused #ranks i::after{animation:none}
     h2{font-size:1.16rem}
     #trend svg text{font-size:15px}
 }
+
+/* 下拉菜单位于大屏内部，全屏模式下仍能操作。 */
+header{z-index:6}
+.picker{position:relative;font:500 .86rem/1.4 "Microsoft YaHei",sans-serif}
+.controls #effects{width:auto;padding:0 .56rem;display:flex;gap:.4rem;align-items:center;color:var(--ink);white-space:nowrap}
+#effects svg:last-child{width:.79rem;transition:transform .2s}
+#effects[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#effects:hover,#effects[aria-expanded=true]{background:color-mix(in srgb,var(--ink) 14%,var(--sky))}
+#scenes{position:absolute;right:0;top:calc(100% + .62rem);padding:.42rem;width:13.6rem;max-height:70vh;overflow:auto;
+background:color-mix(in srgb,var(--panel) 58%,var(--sky));border:1px solid color-mix(in srgb,var(--ink) 36%,transparent);
+box-shadow:0 .68rem 2rem #0005;border-radius:.66rem;animation:unfold .16s ease-out}
+@keyframes unfold{from{opacity:0;transform:translateY(-.3rem)}}
+#scenes button{width:100%;height:auto;display:grid;grid-template-columns:2.65rem 1fr 1.2rem;align-items:center;text-align:left;
+gap:.72rem;padding:.52rem .6rem;background:none;border:0;border-radius:.4rem;font-size:.94rem;white-space:nowrap}
+#scenes button[aria-checked=true]{color:var(--ink);background:color-mix(in srgb,var(--ink) 13%,transparent)}
+#scenes button:hover,#scenes button:focus-visible{background:color-mix(in srgb,var(--ink) 19%,transparent)}
+#scenes svg{width:100%;height:1.98rem;padding:.28rem;stroke-width:1.5;border-radius:.32rem;box-shadow:0 0 0 1px #819ec440}
+#scenes .chosen{visibility:hidden;color:var(--ink);font-weight:700}
+#scenes [aria-checked=true] .chosen{visibility:visible}
+@media(min-width:1001px) and (max-width:1280px){.mast svg{mask-image:linear-gradient(to right,transparent,#000 16%,#000 81%,transparent 91%)}}
+@media(max-width:1280px){.controls{gap:.4rem}}
+@media(max-width:660px){.controls #effects span{display:none}.controls #effects{padding:0 .36rem;gap:.13rem}}
+@media(max-width:350px){#time{display:none}}
+@media(prefers-reduced-motion:reduce){
+    #companies{animation-duration:132s}
+    .stream{animation-duration:calc(var(--cycle)*1.6)}
+    .signal:before,.glint,.curve,#ranks i:after{animation:none}
+}
+
+/* 所有图表沿用同一套指标。不同场景切换面板、刻度、图表和光效的整体视觉。 */
+body[data-theme]{--aqua:var(--ink)}
+body:not([data-theme=blue]){
+    --muted:color-mix(in srgb,var(--ink) 22%,#b7bbc7);
+    --rule:color-mix(in srgb,var(--ink) 17%,transparent);
+    --wash:color-mix(in srgb,var(--ink) 10%,transparent);
+    --amber:color-mix(in srgb,var(--second) 70%,#fff);
+}
+body:not([data-theme=blue]) main{background:radial-gradient(ellipse at 50% 45%,var(--panel),transparent 67%),var(--sky)}
+body:not([data-theme=blue]) :is(.show,.panel){background:linear-gradient(115deg,var(--panel),color-mix(in srgb,var(--panel) 36%,var(--sky)));border-color:var(--rule);box-shadow:none}
+body:not([data-theme=blue]) :is(.show,.panel):before{background:linear-gradient(90deg,var(--ink),transparent 60%);opacity:.54}
+body:not([data-theme=blue]) .heading{background:linear-gradient(100deg,var(--wash),transparent 84%)}
+body:not([data-theme=blue]) h1{text-shadow:0 0 1.45rem color-mix(in srgb,var(--ink) 65%,transparent)}
+body:not([data-theme=blue]) h2:before{background:var(--ink);box-shadow:.33rem 0 var(--rule),0 0 .72rem var(--rule)}
+body:not([data-theme=blue]) .controls button,body:not([data-theme=blue]) .mode{background-color:var(--wash);border-color:var(--rule)}
+body:not([data-theme=blue]) .mode button{color:inherit}
+body:not([data-theme=blue]) .mode button[aria-pressed=true]{background:var(--ink);color:var(--sky);box-shadow:none}
+body:not([data-theme=blue]) :is(.metric strong,.signal,.focus button,.event time,#ranks em,.notice span){color:var(--ink);text-shadow:none}
+body:not([data-theme=blue]) :is(.notice .soon,.metric em,#district strong,.job b,.keys span+span:before){color:var(--second)}
+body:not([data-theme=blue]) :is(.metric span,.company,.notice time,.event time b){color:inherit}
+body:not([data-theme=blue]) :is(.notice span,.event time,.event time b,#ranks i){background:var(--wash);border-color:var(--rule)}
+body:not([data-theme=blue]) #ranks i:after{background:linear-gradient(90deg,var(--land),var(--ink));box-shadow:none}
+body:not([data-theme=blue]) #ranks li:first-child i:after{background:linear-gradient(90deg,var(--land),var(--second))}
+body:not([data-theme=blue]) .legend span{background:linear-gradient(90deg,var(--panel),var(--land),var(--ink))}
+body:not([data-theme=blue]) .focus{background:linear-gradient(90deg,transparent,var(--wash),transparent)}
+body:not([data-theme=blue]) .focus:before,body:not([data-theme=blue]) .focus:after{background:linear-gradient(90deg,transparent,var(--ink),transparent)}
+body:not([data-theme=blue]) .pin[aria-pressed=true]{background:var(--sky);color:var(--second);border-color:var(--second);box-shadow:0 0 12px var(--rule)}
+body:not([data-theme=blue]) .source{color:var(--muted)}
+body:not([data-theme=blue]) .metric+.metric:before{background:linear-gradient(transparent,var(--ink),transparent)}
+#sheen stop{stop-color:var(--land)}
+#edge stop{stop-color:var(--ink)}
+#edge stop:nth-child(3){stop-color:#fff}
+body[data-theme=radar] .panel{border-radius:0;border-left:2px solid var(--rule)}
+body[data-theme=radar] h2:before{border-radius:50%;width:.5rem;height:.5rem;transform:none;box-shadow:0 0 0 .2rem var(--rule)}
+body[data-theme=orbit] .panel{border-radius:1.25rem;overflow:hidden}
+body[data-theme=orbit] .legend{visibility:hidden}
+body[data-theme=orbit] .pin{display:grid;justify-items:center;padding:.2rem;gap:0;line-height:1.25}
+body[data-theme=orbit] .pin:after{content:attr(data-count);font:600 .92em var(--number);letter-spacing:0}
+body[data-theme=orbit] .pin[aria-pressed=true]{color:#fff;background:#673fa6ab;border-color:var(--ink);box-shadow:0 0 1rem #ba72ff}
+body[data-theme=gold] h1,body[data-theme=gold] h2{font-family:"SimSun","Songti SC",serif;color:#ffe8b9}
+body[data-theme=gold] .panel{border-radius:0}
+body[data-theme=gold] h2:before{transform:rotate(45deg);height:.49rem;width:.49rem;box-shadow:0 0 0 .2rem var(--rule)}
+body[data-theme=pulse] .panel{border-radius:0;clip-path:polygon(0 0,calc(100% - .9rem) 0,100% .9rem,100% 100%,0 100%)}
+body[data-theme=pulse] #ranks i{transform:skewX(-20deg);height:.45rem;mask-image:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px)}
+body[data-theme=ice]{color-scheme:light;color:#123555;--muted:#496785;--wash:#1370b20d;--amber:#8f5300}
+body[data-theme=ice] main{background:radial-gradient(ellipse at 50% 39%,white,#e5f3ff 70%,#d9edff)}
+body[data-theme=ice] :is(.panel,.show){background:#ffffffea;border-color:#c7deee;box-shadow:0 .25rem 1.15rem #486aa512;border-radius:.8rem;overflow:hidden}
+body[data-theme=ice] .mode button[aria-pressed=true]{color:white}
+body[data-theme=ice] h1,body[data-theme=ice] .dial b,body[data-theme=ice] .pin{color:#083763;text-shadow:none}
+body[data-theme=ice] .pin{background:#ffffffc9}
+
+body[data-theme=ice] #pins .pin[aria-pressed=true]{color:#fff;background:#0868ac;border-color:white}
+body[data-theme=ice] :is(.demo,.job b){color:#9a4e00}
+body[data-theme=ice] :is(.keys,.dial div){color:#3a5472}
+body[data-theme=ice] :is(.icon,.company svg,#degrees i){filter:brightness(.68)}
+body[data-theme=ice] #degrees b{color:#123555}
+body[data-theme=ice] #trend output{color:white}
+body[data-theme=ice] .mode{background:#fff}
+@media(max-width:660px){body[data-theme=orbit] .pin{font-size:.72rem}}

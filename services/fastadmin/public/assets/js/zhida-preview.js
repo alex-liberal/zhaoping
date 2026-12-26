@@ -47,7 +47,7 @@
     });
     const sum = key=>areas.reduce((a,b)=>a+b[key],0);
     const prefers = matchMedia('(prefers-reduced-motion: reduce)');
-    let paused=prefers.matches, elapsed=0, selected=0, mode='jobs', degree=0, untilArea=7500, untilDegree=4200;
+    let scene="blue", elapsed=0, selected=0, mode='jobs', degree=0, untilArea=7500, untilDegree=4200;
     const plusDay = offset => new Date(Date.now()+offset*86400000);
     const china = options=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',...options});
     const short = china({month:'2-digit',day:'2-digit'});
@@ -110,8 +110,8 @@
             if(days===30 && i%5!==0 && i!==29) continue;
             content+='<text x="'+x(i)+'" y="155" text-anchor="middle">'+short.format(plusDay(i+1-days))+'</text>';
         }
-        graph.innerHTML='<g fill="#96b4d5" font-size="12.8" font-family="Chakra, sans-serif">'+content+'</g>'+series.map((values,k)=>{
-            const a=values.slice(-days), color=['#4bf7ff','#8a96ff'][k];
+        graph.innerHTML='<g fill="var(--muted)" font-size="12.8" font-family="Chakra, sans-serif">'+content+'</g>'+series.map((values,k)=>{
+            const a=values.slice(-days), color=k?'var(--second)':'var(--ink)';
             let path='M'+x(0)+' '+y(a[0]);
             a.slice(1).forEach((n,i)=>{
                 const mid=(x(i)+x(i+1))/2;
@@ -119,7 +119,7 @@
             });
             return '<defs><linearGradient id="area'+k+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".32"/><stop offset="1" stop-color="'+color+'" stop-opacity=".01"/></linearGradient></defs>'+
                 '<path d="'+path+' V132 H48 Z" fill="url(#area'+k+')"/><path class="curve" d="'+path+'" fill="none" pathLength="1" stroke="'+color+'" stroke-width="2.6"/>'+
-                a.map((n,i)=>days===7||i===days-1?'<circle cx="'+x(i)+'" cy="'+y(n)+'" r="3.1" fill="#0b2551" stroke="'+color+'" stroke-width="2"/>':'').join('');
+                a.map((n,i)=>days===7||i===days-1?'<circle cx="'+x(i)+'" cy="'+y(n)+'" r="3.1" fill="var(--panel)" stroke="'+color+'" stroke-width="2"/>':'').join('');
         }).join('')+'<path id="cursor" stroke="#92bdeb" stroke-dasharray="4 3"/>';
     }
     function inspect(i){
@@ -221,6 +221,7 @@
         c.strokeStyle=color;c.lineWidth=w;c.stroke();
     }
     function drawMap(){
+        if(scene!=='blue') return effects.drawBase(mode);
         const c=base;
         c.clearRect(0,0,W,H);
         let seed=52931;
@@ -305,11 +306,24 @@
         stroke(c,outline,'#96f6ff',1.85);
     }
     const hub=areas.find(a=>a.name==='麒麟区');
+    const effects=createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke,choose:chooseScene});
+    function chooseScene(name){
+        scene=name;
+        effects.apply(name);
+        pins.forEach((pin,i)=>{
+            const p=effects.pin(areas[i],i);
+            pin.style.left=p.x/W*100+'%';
+            pin.style.top=p.y/H*100+'%';
+            pin.style.translate='';
+        });
+        // 保留选中的区县、时间跨度和招聘指标，避免切换后立即轮走。
+        raisedAt=elapsed-1000;
+        drawMap();
+        selectArea(selected,true);
+    }
     const pins=areas.map((a,i)=>{
         const button=document.createElement('button');
         button.className='pin';button.textContent=a.name;
-        button.style.left=(a.x+a.dx)/W*100+'%';
-        button.style.top=(a.y+a.dy)/H*100+'%';
         button.onclick=()=>selectArea(i,true);
         $('pins').append(button);
         return button;
@@ -325,6 +339,7 @@
         const a=areas[selected];
         pins.forEach((pin,i)=>{
             pin.setAttribute('aria-pressed',String(i===selected));
+            pin.dataset.count=fmt(areas[i][mode]);
             pin.title=areas[i].name+' · '+(mode==='jobs'?'在招岗位 ':'活跃求职者 ')+fmt(areas[i][mode]);
         });
         $('district').innerHTML='<strong>'+marker+a.name+'</strong>'+
@@ -342,7 +357,7 @@
     // 选中区县随轮播抬升。侧壁按投影轮廓挤出，顶面沿用底图纹理，避免逐帧重建点阵。
     let raisedAt = -1500;
     function raise(c,area,t){
-        const phase=paused ? 1 : Math.min(1,(elapsed-raisedAt)/850);
+        const phase=Math.min(1,(elapsed-raisedAt)/850);
         const lift=(20+3*Math.sin(1.9*t))*(1-(1-phase)**3);
         area.lift=lift;
         c.save();
@@ -425,6 +440,8 @@
     function drawLight(ms){
         const c=light,t=ms/1000;
         c.clearRect(0,0,W,H);
+        areas.forEach(a=>a.lift=0);
+        if(scene!=='blue') return effects.frame(c,t,selected);
         c.save();c.translate(444,359);c.scale(1,.663);c.rotate(t*.12);
         for(let i=0;i<4;i++){
             c.rotate(tau/4);c.beginPath();c.arc(0,0,389,0,.44);
@@ -433,7 +450,6 @@
             circle(c,389,0,2.4,'#afffff',2);
         }
         c.restore();
-        areas.forEach(a=>a.lift=0);
         const active=areas[selected];
         raise(c,active,t);
         pins[selected].style.translate='0 '+(-active.lift*atlasHeight/H)+'px';
@@ -470,6 +486,8 @@
         const x=(e.clientX-rect.left)*overlay.width/rect.width;
         const y=(e.clientY-rect.top)*overlay.height/rect.height;
         const active=areas[selected];
+        const index=effects.hit(x*W/overlay.width,y*H/overlay.height);
+        if(index!==-1 || scene==='orbit') return index;
         if(light.isPointInPath(active.shape,x,y+active.lift*overlay.height/H)) return selected;
         return areas.findIndex(a=>light.isPointInPath(a.shape,x,y));
     }
@@ -487,19 +505,21 @@
             ctx.canvas.height=Math.round(atlas.clientHeight*ratio);
             ctx.setTransform(ctx.canvas.width/W,0,0,ctx.canvas.height/H,0,0);
         }
-        drawMap();drawLight(elapsed);
+        if(document.body.dataset.theme){drawMap();drawLight(elapsed);}
     }
     new ResizeObserver(resize).observe(atlas);
-    resize();selectArea(0);
+    resize();chooseScene(effects.initial());
+    untilArea=7500;
     clock();setInterval(clock,1000);
 
-    // 只在页面可见时绘制，暂停时仍可手动切换区县和查看趋势。
+    // 所有效果共用一个绘制循环，仅在页面可见时运行。
     let last=0,request=0;
     function animate(now){
         request=requestAnimationFrame(animate);
         if (now-last<1000/30) return;
         const prev=elapsed;
-        elapsed+=last?Math.min(150,now-last):35;
+        // 所有场景默认播放，系统减弱动态偏好只降低速度。
+        elapsed+=(last?Math.min(150,now-last):35)*(prefers.matches ? .55 : 1);
         last=now;
         if(prev<1400) totals.forEach(el=>el.textContent=fmt(el.dataset.value*(1-Math.pow(1-Math.min(1,elapsed/1400),4))));
         if(elapsed>=untilArea) selectArea(selected+1);
@@ -508,20 +528,10 @@
     }
     function resume(){
         cancelAnimationFrame(request);last=0;
-        const label=paused?'播放动效':'暂停动效';
-        document.body.classList.toggle('paused',paused);
         document.body.classList.toggle('sleeping',document.hidden);
-        $('motion').title=label;$('motion').setAttribute('aria-label',label);
-        $('motion').innerHTML=svg(paused?'M6 4v16l13-8z':'M8 5v14M16 5v14');
-        if(!paused&&!document.hidden) request=requestAnimationFrame(animate);
-        if(paused){
-            elapsed=Math.max(elapsed,1400);
-            totals.forEach(el=>el.textContent=fmt(el.dataset.value));
-        }
+        if(!document.hidden) request=requestAnimationFrame(animate);
     }
-    $('motion').onclick=()=>{paused=!paused;resume();};
     document.addEventListener('visibilitychange',resume);
-    prefers.addEventListener('change',()=>{paused=prefers.matches;resume();});
     if(!document.fullscreenEnabled) $('full').hidden=true;
     $('full').onclick=async()=>{
         try {
