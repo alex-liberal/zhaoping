@@ -49,9 +49,16 @@ const live = process.argv.includes('--live');
         await first.locator('span').click();
         const board = await opened;
         await parent.close();
-        await board.waitForSelector('#state');
+        // 以四个指标完成加载为准，确保页脚删除后刷新和错误恢复仍工作。
+        const ready = () => board.waitForFunction(()=>{
+            const totals = document.querySelectorAll('#metrics strong');
+            return totals.length===4 && [...totals].every(el=>/\d/.test(el.textContent));
+        });
+        await ready();
+        assert.equal(await board.locator('footer,#state').count(),0);
+        assert.equal(await board.locator('main > :last-child #firms').count(),1);
+        assert.match(await board.innerText('#clock'),/\d{2}:\d{2}:\d{2}/);
         assert(await board.evaluate(()=>window.opener===null));
-        await board.waitForFunction(()=>document.querySelector('#state').textContent.startsWith('已更新'));
         assert.equal(requests.length,4);
         assert(requests.every(([,cookie])=>!cookie));
         for (const width of [1920,1366,927,390]) {
@@ -69,15 +76,15 @@ const live = process.argv.includes('--live');
             assert.match(await board.innerText('#jobs'),/合成岗位5/);
             offline=true;
             await board.clock.fastForward(60000);
-            await board.waitForSelector('#state.warn');
+            await board.waitForFunction(()=>document.querySelectorAll('main .empty').length===4);
             assert.equal(await board.innerText('#jobs-total'),'—');
             offline=false;
             await board.clock.fastForward(60000);
-            await board.waitForSelector('#state:not(.warn)');
+            await ready();
             assert.equal(await board.innerText('#jobs-total'),'9');
         } else {
             await board.reload();
-            await board.waitForFunction(()=>document.querySelector('#state').textContent.startsWith('已更新'));
+            await ready();
         }
         assert(requests.every(([,cookie])=>!cookie));
         console.log('PASS',live?'线上匿名访问、关闭来源页、重载':'独立标签、无凭据请求、轮播、断网恢复');

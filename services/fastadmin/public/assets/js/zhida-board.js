@@ -89,11 +89,9 @@
             clearTimeout(timer);
         }
     }
-    async function refresh() {
-        await Promise.all(feeds.map(update));
-        const warn = feeds.some(f=>f.failed);
-        byId('state').classList.toggle('warn',warn);
-        byId('state').textContent = (warn?'部分数据不可用 · 最近检查 ':'已更新 ')+clock.format(new Date());
+    // 各栏独立显示请求失败和恢复，无需等待其他接口。
+    function refresh() {
+        feeds.forEach(update);
     }
     refresh();
     setInterval(refresh,60000);

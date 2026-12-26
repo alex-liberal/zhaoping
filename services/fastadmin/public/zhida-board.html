@@ -10,9 +10,9 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at 40% 0%,#123761,transparent 62%),#06132a;color:#f2f8ff;font:clamp(13px,min(1.13vw,1.9vh),32px)/1.5 'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}
-main{min-height:100vh;padding:2vh 2.4vw;display:grid;gap:1.5vh;grid-template-rows:auto auto 1fr auto auto}
-header,footer,.metric,button,h2,.line,.brand,.company{display:flex;align-items:center}
-header,footer,.metric,h2,.line{justify-content:space-between}
+main{min-height:100vh;padding:2vh 2.4vw;display:grid;gap:1.5vh;grid-template-rows:auto auto 1fr auto}
+header,.metric,button,h2,.line,.brand,.company{display:flex;align-items:center}
+header,.metric,h2,.line{justify-content:space-between}
 h1,h2,p{margin:0}
 .brand{gap:1em}
 .brand b{font-size:1.9em;font-style:italic;letter-spacing:-.07em;color:#73eaff}
@@ -44,9 +44,6 @@ p,.company span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty{align-self:center;text-align:center;color:#9db8d5;padding:1.3em 0;position:relative}
 #jobs .empty{padding:2em 0 5em}
 .land{position:absolute;width:100%;height:44%;bottom:0;left:0;color:#287cb4;stroke-width:1}
-footer{font-size:.85em;color:#98b4d2;gap:.6em;flex-wrap:wrap}
-#state{color:#77e6ce}
-#state.warn{color:#ffc272}
 @media(max-width:900px){
 #metrics,.companies{grid-template-columns:repeat(2,minmax(0,1fr))}
 .content{grid-template-columns:100%;grid-template-rows:auto}
@@ -55,7 +52,7 @@ h1{font-size:1.1em}.metric,section{padding:.85em}.metric svg{font-size:1.4em}
 #jobs{min-height:14em}.line{gap:.3em}.companies{grid-template-columns:100%}
 }
 </style>
-<script src="/assets/js/zhida-board.js" defer></script>
+<script src="/assets/js/zhida-board.js?v=2" defer></script>
 </head>
 <body>
 <main>
@@ -76,7 +73,6 @@ h1{font-size:1.1em}.metric,section{padding:.85em}.metric svg{font-size:1.4em}
 <section><h2>招聘会预告<small>开场时间</small></h2><div id="fairs" class="rows"></div></section>
 </div>
 <section><h2>知名企业<small>企业展播</small></h2><div id="firms"></div></section>
-<footer><span id="state" role="status">正在读取公开数据…</span><span>职达公开信息 · 每分钟更新 · 北京时间</span></footer>
 </main>
 <template id="mountains">
 <svg class="land" viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true">
