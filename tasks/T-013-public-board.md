@@ -102,3 +102,8 @@ REQ-OPS-002 和 REQ-FAIR-001 独立视觉预览，未增加业务数据请求、
 
 本地 Windows / Edge / Node 24 使用原有 BOARD_TERRAIN 和 PW_MODULE 参数，执行 tests/board-preview.cjs（含 --fallback）、tests/zhida-board.cjs，检查两入口、列表断网恢复、不携带凭据、无样本回退、模拟与正式来源隔离、节能开关、重新装载、动效、六屏和缩放。另核对完整 FastAdmin 的合成 PHP 模板、770/1024/390 宽度入口点击、插件运行时 GET 与 POST 及四项后台权限复测，均通过。回退时按同批次恢复控制台模板、两份 HTML、样式及相关 JS。
 正式发布备份 release.qvxfwj65。九份静态资源哈希和两份 --live 用例通过。登录后控制台复核因内置浏览器超时未完成，双入口点击用本地实际 PHP 模板和线上目标页验证。
+
+### 两屏系统 Logo
+
+正式与演示大屏打开时读取站点公开品牌配置 /api/portal/site_info，不带登录凭据。按后台横幅、方形 Logo、默认横幅的顺序尝试同站资源，加载失败时显示文字。演示页仅开放站点品牌配置读取，业务数据仍完全独立。离线包嵌入生成时的横幅。Edge 测试 board-preview.cjs 和 zhida-board.cjs 覆盖十档布局、横幅、备用 Logo、公开与演示隔离，离线包断网显示通过。回退两个模板及共用 CSS、JS。
+发布备份 release.iqtnwzxw。两个线上入口均在 Edge 中确认显示与系统配置一致的 2123×741 横幅。

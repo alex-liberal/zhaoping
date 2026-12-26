@@ -15,7 +15,11 @@ header,.identity,.controls,.heading,.keys,.show,.job,.notice,.event,.mode,.legen
 header,.heading,.job,.notice{justify-content:space-between}
 header{position:relative}
 .identity{padding-left:.5vw;gap:.32rem}
-.identity svg{width:2.38rem}
+/* 与管理后台使用同一横幅，浅色底保证深蓝字在各主题上清晰。 */
+.site-brand{height:min(6.6vh,4.45rem);width:min(18.9vh,12.75rem,16vw);display:grid;place-items:center;background:white;border-radius:.46rem;overflow:hidden;color:#0a2765}
+.site-brand img{display:block;width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+.site-brand img:not([hidden])+b{display:none}
+@media(max-width:759px){.site-brand{width:7.8rem;height:2.8rem}}
 .identity b{font-size:1.64rem;font-style:italic;font-weight:900;letter-spacing:.06em}
 .demo{margin-left:.9rem;display:inline-flex;align-items:center;gap:.42rem;color:#ffd899;background:#e6aa3411;border:1px solid #efbb614f;border-radius:.32rem;padding:.24rem .58rem;font-size:.79rem;letter-spacing:.08em}
 .demo:before,.signal:before,.keys span:before,#degrees i{content:"";display:inline-block;width:.42rem;height:.42rem;border-radius:50%;background:currentColor;box-shadow:0 0 .6rem currentColor}
@@ -159,7 +163,7 @@ body.sleeping *,body.sleeping *::before,body.sleeping *::after{animation-play-st
  .heading{height:2.75rem}
  #date{display:none}
  h1{font-size:2.75vw}
- .identity b{font-size:1.3rem}.identity svg{width:1.9rem}
+ .identity b{font-size:1.3rem}
  .metric strong{font-size:2.4rem}
  .demo{margin-left:.3rem}
  .show{gap:.3rem}

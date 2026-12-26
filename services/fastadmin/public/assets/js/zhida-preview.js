@@ -4,6 +4,27 @@
     const $ = id => document.getElementById(id);
     const all = selector => [...document.querySelectorAll(selector)];
     const fmt = value => value==null?'—':Math.round(value).toLocaleString('en-US');
+    // 在线仅读取同站公开品牌配置，允许离线包内嵌发布时的横幅。加载失败保留文字。
+    async function loadLogo(){
+        const img=$('site-logo');
+        if(!img)return;
+        let paths=[];
+        if(location.protocol==='file:'){
+            if(img.src.startsWith('data:image/'))paths.push(img.src);
+        }else{
+            try{
+                const response=await fetch('/api/portal/site_info',{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
+                const {data}=await response.json();
+                paths=[data.banner,data.logo].filter(p=>typeof p==='string'&&/^\/(uploads|assets)\/[\w./-]+\.(png|jpe?g|gif|webp|bmp)$/i.test(p)&&!p.includes('..'));
+            }catch{}
+            paths.push('/assets/img/admin-zhida-logo.png');
+        }
+        for(const src of new Set(paths)){
+            img.src=src;
+            try{await img.decode();img.hidden=false;return;}catch{}
+        }
+    }
+    loadLogo();
     const colors = ['#4eeeff','#488aff','#967aff','#ffbd6c','#44e7b1'];
     const svg = (d,cls='') => '<svg class="'+cls+'" aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
     const marker = svg('M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0','district-icon');

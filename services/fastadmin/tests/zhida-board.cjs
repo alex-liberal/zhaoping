@@ -10,7 +10,7 @@ const live = process.argv.includes('--live');
     const browser = await chromium.launch({channel:'msedge'});
     try {
         const context = await browser.newContext({viewport:{width:1366,height:768}});
-        const base = live?'https://www.qjyzt.cn':'https://board.test';
+        const base = 'https://www.qjyzt.cn'; // 仅 --live 放行线上请求。
         const template = fs.readFileSync(path.join(root,'application/admin/view/xilujob/dashboard/overview.html'),'utf8');
         // 用整行验证位置和唯一性，防止大屏入口又移回图标栏外。
         const link = template.match(/<ol class="overview-steps">.*?<\/ol>/s)[0];
@@ -23,6 +23,11 @@ const live = process.argv.includes('--live');
             const url = new URL(req.url());
             if (url.origin!==base || req.method()!=='GET') return route.abort();
             if (url.pathname==='/') return route.fulfill({contentType:'text/html;charset=utf-8',body:link});
+            if (url.pathname==='/api/portal/site_info') {
+                assert(!await req.headerValue('cookie'));
+                return live?route.continue():route.fulfill({json:{code:1,data:{logo:'/assets/img/local-logo.png'}}});
+            }
+            if (!live && url.pathname==='/assets/img/local-logo.png')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>'});
             if (url.pathname.startsWith('/api/')) {
                 requests.push([url.pathname,await req.headerValue('cookie')]);
                 if (live) return route.continue();
@@ -71,6 +76,7 @@ const live = process.argv.includes('--live');
             return totals.length===4 && [...totals].every(el=>/\d/.test(el.textContent));
         });
         await ready();
+        await board.waitForSelector('#site-logo:not([hidden])');
         assert.equal(await board.locator('footer,#state').count(),0);
         assert.equal(await board.locator('.show #firms').count(),1);
         assert.match(await board.title(),/^数据大屏/);

@@ -5,7 +5,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'../public');
 const live=process.argv.includes('--live');
 const fallback=process.argv.includes('--fallback');
-const base=live?'https://www.qjyzt.cn':'https://preview.test';
+const base='https://www.qjyzt.cn'; // 本地测试拦截所有请求，保持与品牌接口的 CSP 来源一致。
 (async()=>{
     const browser=await chromium.launch({channel:'msedge',args:fallback?['--disable-webgl']:[]});
     try{
@@ -14,8 +14,17 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         const errors=[],other=[];
         page.on('pageerror',err=>{errors.push(err.message);console.error(err.message);});
         page.on('console',msg=>{if(msg.type()==='error'||msg.text().includes('GL_INVALID'))errors.push(msg.text().slice(0,160));});
-        await page.route('**/*',route=>{
+        await page.route('**/*',async route=>{
             const req=route.request(), url=new URL(req.url());
+            if(url.origin===base && req.method()==='GET' && url.pathname==='/api/portal/site_info'){
+                if(await req.headerValue('cookie'))other.push('品牌请求携带凭据');
+                return live?route.continue():route.fulfill({json:{code:1,data:{banner:'/uploads/test/brand.png'}}});
+            }
+            if(url.origin===base && req.resourceType()==='image' && /^\/(uploads|assets)\/.*\.(?:png|jpe?g|gif|bmp|webp)$/i.test(url.pathname)){
+                if(live)return route.continue();
+                assert.equal(url.pathname,'/uploads/test/brand.png');
+                return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="90" height="30"><rect width="90" height="30" fill="blue"/></svg>'});
+            }
             if(url.origin!==base||req.method()!=='GET'||!/^\/(zhida-board-preview\.html|assets\/(js|css)\/zhida-preview[-.a-z]+|assets\/fonts\/chakra-petch-600\.woff2)$/.test(url.pathname)){
                 other.push(url.pathname);return route.abort();
             }
@@ -26,6 +35,7 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         await page.waitForSelector('.pin',{state:'attached'});
         assert.match(await page.title(),/演示大屏/);
         assert.equal(await page.locator('.demo').count(),0);
+        await page.waitForSelector('#site-logo:not([hidden])');
         await page.evaluate(()=>document.fonts.ready);
         await page.waitForTimeout(2650);
         const energy=page.getByRole('switch',{name:'节能模式'});
