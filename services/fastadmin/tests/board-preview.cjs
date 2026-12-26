@@ -25,11 +25,30 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         await page.goto(base+'/zhida-board-preview.html');
         await page.waitForSelector('.pin');
         await page.evaluate(()=>document.fonts.ready);
-        await page.waitForTimeout(1800);
+        await page.waitForTimeout(2600);
+        const energy=page.getByRole('switch',{name:'节能模式'});
+        if(await energy.isChecked())await energy.click();
+        await page.waitForTimeout(320);
         async function capture(name){
             if(process.env.BOARD_PATH) await page.screenshot({path:path.join(process.env.BOARD_PATH,'qujing-'+name+'.png'),fullPage:true});
         }
         await capture('screen');
+        // 同一设备重载不丢失手动选择，切换模式不改变主题、区县或读数。
+        const volume=()=>page.locator('#light').evaluate(el=>el.width*el.height);
+        const high=await volume();
+        await energy.click();
+        const low=await volume();
+        assert(low<high,'节能模式应减少地图绘制像素');
+        assert.equal(await page.getAttribute('body','data-power'),'eco');
+        await page.reload();
+        await page.waitForSelector('body[data-power="eco"] .pin');
+        assert(await energy.isChecked());
+        assert(await page.isHidden('#atmosphere'));
+        await capture('eco');
+        await energy.click();
+        assert.equal(await page.getAttribute('body','data-power'),'max');
+        assert(await page.isVisible('#atmosphere'));
+        console.log('画布像素',high,low);
         const renderer=await page.getAttribute('body','data-renderer');
         console.log('render', renderer);
         if(fallback)assert.equal(renderer,'canvas');
@@ -77,12 +96,21 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
             return Math.abs(end-start);
         }));
         assert(gaps.every(g=>g<1),JSON.stringify(gaps));
+        // 提高帧率后镜头仍会摆动。六屏切换不应让地名按钮随之漂移。
+        const anchor=page.getByRole('button',{name:'宣威市',exact:true});
+        const position=await anchor.boundingBox();
+        await page.waitForTimeout(250);
+        assert.deepEqual(await anchor.boundingBox(),position);
         const rect=await page.locator('#light').boundingBox();
         await page.mouse.click(rect.x+rect.width*227/900,rect.y+rect.height*172/650);
         assert.match(await page.innerText('#district'),/会泽县/);
         assert.equal(await page.locator('#scope').inputValue(),'7');
         assert.equal(await page.locator('.metric strong').first().getAttribute('data-end'),'693');
         for(const key of ['jobs','notices','events'])assert.match(await page.innerText('#'+key),/会泽县/);
+        await energy.click();
+        assert.equal(await page.locator('#scope').inputValue(),'7');
+        assert.equal(await page.locator('.metric strong').first().textContent(),'693');
+        await energy.click();
         await page.click('[data-days="30"]');
 
         await page.click('[data-mode="talent"]');
@@ -98,15 +126,18 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         assert.equal(await page.locator('.metric strong').first().getAttribute('data-end'),'12,846');
         await page.click('#full');
         await page.waitForFunction(()=>!!document.fullscreenElement);
+        await page.waitForFunction(()=>document.body.classList.contains('immersive'),null,{timeout:8200});
+        await page.mouse.move(222,177);
+        await page.waitForFunction(()=>!document.body.classList.contains('immersive'));
         await page.click('#full');
         await page.waitForFunction(()=>!document.fullscreenElement);
-        for(const [width,height] of [[3840,2160],[1920,1080],[1366,768],[1280,720],[1023,951],[390,844]]){
+        for(const [width,height] of [[3840,2160],[1920,1080],[1366,768],[1280,720],[1023,951],[1000,768],[960,540],[2560,1080],[3840,1080],[390,844]]){
             await page.setViewportSize({width,height});
             await page.waitForTimeout(160);
             const sizes=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
             console.log(width,sizes);
             if(width!==3840) await capture(width);
-            assert(sizes[0]<=width && (width<=1000||sizes[1]<=height));
+            assert(sizes[0]<=width && (width<760||sizes[1]<=height));
         }
         await page.setViewportSize({width:1600,height:900});
         await page.waitForTimeout(200);
@@ -149,10 +180,15 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
             await page.waitForTimeout(300);
             assert.notEqual((await pixels())===start,true,'没有动效 '+name);
             await page.waitForTimeout(650);
+            if(name==='pulse'){
+                assert.match(await page.innerText('#report'),/活动回放/);
+                assert(!/今日签到/.test(await page.innerText('#insight')));
+            }
             await capture(name);
             await page.getByRole('button',{name:'罗平县',exact:true}).click();
             assert.match(await page.innerText('#district'),/罗平县/);
             assert.equal(await page.locator('#scope').inputValue(),'5');
+            assert(await page.locator('.metric strong').evaluateAll(els=>els.every(el=>el.innerText===el.dataset.end)));
             await page.click('#reset');
         }
         await choose('radar');
@@ -192,26 +228,43 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
                 style('.signal','::before').animationName,style('.curve').animationName,
                 style('#ranks i','::after').animationName,style('#companies').animationDuration];
         });
-        assert.deepEqual(namesAndSpeed,['travel','7s','ping','draw','grow','82s']);
-        const previousOffset=await page.locator('.glint').evaluate(el=>getComputedStyle(el).strokeDashoffset);
+        assert.deepEqual(namesAndSpeed,['travel','7s','ping','draw','grow, bar-glint','82s']);
+        const previousOffset=await page.locator('.glint').first().evaluate(el=>getComputedStyle(el).strokeDashoffset);
         await page.waitForFunction(offset=>getComputedStyle(document.querySelector('.glint')).strokeDashoffset!==offset,previousOffset);
         const reading=await page.innerText('#slot-trend .keys time');
         await page.waitForFunction(date=>document.querySelector('#slot-trend .keys time').innerText!==date,reading,{timeout:8500});
         console.log('PASS 减弱动画环境下的流光位移、状态灯、曲线、排行、企业滚动速度和趋势读数轮播');
         // 使用浏览器测试时钟，观察每次 30 秒的主题交接与循环。
         await page.clock.install();
-        await page.reload();
-        await page.waitForSelector('#tour');
-        await page.click('#tour');
+        await page.goto(base+'/zhida-board-preview.html?tour=1#blue');
+        await page.waitForSelector('#tour[aria-pressed="true"]');
+        // 测试时钟只推进换屏定时器，列表动画按一屏内实际可读时长独立采样。
+        const seen={jobs:new Set(),notices:new Set(),events:new Set()};
         for(const expected of ['radar','orbit','gold','pulse','ice','blue']){
+            const indexes=await page.evaluate(()=>{
+                const read={};
+                for(const el of document.querySelectorAll('.rows')){
+                    if(!el.offsetHeight)continue;
+                    const stream=el.firstElementChild, anim=stream.getAnimations()[0];
+                    const n=stream.firstElementChild.children.length;
+                    const step=anim.effect.getTiming().duration/n;
+                    const visible=Math.round(n*200/parseFloat(stream.style.getPropertyValue('--span')));
+                    const ids=Array.from(stream.firstElementChild.children,row=>row.dataset.record);
+                    read[el.id]=ids.slice(0,visible+Math.floor(27000/step));
+                    anim.pause();anim.currentTime=29000;
+                }
+                return read;
+            });
+            for(const [key,list] of Object.entries(indexes))list.forEach(n=>seen[key].add(n));
             await page.clock.fastForward(31000);
             assert.equal(await page.getAttribute('body','data-theme'),expected);
             await checkName();
         }
+        assert.deepEqual(Object.values(seen).map(set=>set.size),[10,9,8]);
         await page.click('#tour');
         assert.equal(await page.getAttribute('#tour','aria-pressed'),'false');
         assert.deepEqual(other,[]);
         assert.deepEqual(errors,[]);
-        console.log('PASS 大屏预览、九区县、指标、轮播控制、趋势、全屏、六个主题、整屏联动、三分钟展播、默认播放、六档尺寸、四栏首尾衔接、无业务请求');
+        console.log('PASS 大屏预览、九区县、指标、轮播控制、趋势、全屏、六个主题、整屏联动、三分钟展播、默认播放、十档尺寸及节能开关、四栏首尾衔接、无业务请求');
     }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1});

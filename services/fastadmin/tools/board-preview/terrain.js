@@ -1,6 +1,6 @@
 // 蓝色总览使用真实挤出网格与正交相机。无 WebGL 2、上下文丢失时回到二维绘制。
 import {WebGLRenderer,Scene,OrthographicCamera,Group,ExtrudeGeometry,Shape,Mesh,
-    MeshPhongMaterial,LineLoop,LineBasicMaterial,Vector2,Vector3,BufferGeometry,
+    ShaderMaterial,MeshPhongMaterial,LineLoop,LineBasicMaterial,Vector2,Vector3,BufferGeometry,
     CanvasTexture,SRGBColorSpace,DirectionalLight,HemisphereLight,Raycaster} from 'three';
 
 window.createTerrain=function({canvas,areas,project,base,fallback}){
@@ -24,6 +24,32 @@ window.createTerrain=function({canvas,areas,project,base,fallback}){
     const texture=new CanvasTexture(surface.canvas);
     texture.colorSpace=SRGBColorSpace;
     const side=new MeshPhongMaterial({color:0x074bab,shininess:48,specular:0x3cd5ff});
+    // 高画质水晶侧壁：沿高度分层，以视角和灯带位置计算蓝色折射亮边。
+    // 节能时直接使用常规材质，无额外后处理或第二套渲染器。
+    const glass=new ShaderMaterial({
+        uniforms:{clock:{value:0}},
+        vertexShader:`
+            varying vec3 localPos; varying vec3 normalV;
+            void main(){
+                localPos=position; normalV=normalMatrix*normal;
+                gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+            }`,
+        fragmentShader:`
+            uniform float clock;
+            varying vec3 localPos; varying vec3 normalV;
+            void main(){
+                float z=clamp(localPos.z/43.,0.,1.);
+                float fresnel=pow(1.-abs(normalize(normalV).z),2.);
+                float wave=pow(.5+.5*cos(localPos.x*.021+localPos.y*.007-clock*.68),6.);
+                float stripe=exp(-abs(z-.14)*62.)+.46*exp(-abs(z-.82)*45.);
+                vec3 crystal=mix(vec3(.008,.042,.19),vec3(.012,.31,.65),pow(z,2.3));
+                crystal+=vec3(.018,.32,.43)*(.32*fresnel+.85*wave);
+                crystal+=vec3(.12,.64,.91)*(stripe+.12*sin(z*64.)*wave);
+                gl_FragColor=vec4(crystal,.92);
+            }`,
+        transparent:true,depthWrite:true
+    });
+    let economy=false;
     const seam=new LineBasicMaterial({color:0x69eaff});
     const edge=new LineBasicMaterial({color:0x1e7dff});
     const meshes=[];
@@ -58,7 +84,9 @@ window.createTerrain=function({canvas,areas,project,base,fallback}){
     canvas.addEventListener('webglcontextlost',()=>{canvas.hidden=true;fallback();},{once:true});
     return {
         // 底盘和地表分开缓存。仅在画布宽度或统计指标变化时更新纹理。
-        begin(){
+        begin(eco){
+            economy=eco;
+            for(const mesh of meshes)mesh.material[1]=eco?side:glass;
             const {width,height}=base.canvas;
             if(canvas.width!==width||canvas.height!==height){
                 // WebGL 的纹理存储尺寸固定，重用旧存储会在切换全屏时出现错位。
@@ -80,14 +108,21 @@ window.createTerrain=function({canvas,areas,project,base,fallback}){
             base.drawImage(background.canvas,0,0,900,650);
         },
         render(t,selected,elevate){
-            if(t-previous<.049)return;
+            if(t-previous<(economy ? .046:.015))return;
+            glass.uniforms.clock.value=t;
             previous=t;
             platform.rotation.set(-slope+.022*Math.sin(t*.36),.075*Math.sin(t*.24),.044*Math.sin(t*.31),'YXZ');
             sun.position.x=-360+190*Math.sin(t*.62);
+            platform.position.z=0;
+            const zoom=economy?1:1+.018*elevate;
+            platform.scale.setScalar(zoom);
+            platform.position.x=-(plates[selected].point.x)*(zoom-1);
+            platform.position.y=economy?0:4*Math.sin(.89*t);
             plates.forEach(({group,cap,border},i)=>{
                 const on=i===selected;
                 group.position.z=on?elevate*(25+3*Math.sin(1.7*t)):0;
                 cap.emissive.setHex(on?0x155778:0x020612);
+                cap.shininess=economy?19:44;
                 border.color.setHex(on?0xffffff:0x64dfff);
             });
             renderer.render(scene,camera);

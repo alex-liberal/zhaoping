@@ -7,15 +7,17 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>职达数据指挥中心（模拟数据）</title>
-<link rel="stylesheet" href="/assets/css/zhida-preview.css?v=motion3">
+<link rel="stylesheet" href="/assets/css/zhida-preview.css?v=show3">
 <script defer src="/assets/js/zhida-preview-regions.js"></script>
-<script defer src="/assets/js/zhida-preview-effects.js?v=pages1"></script>
-<script defer src="/assets/js/zhida-preview-terrain.js?v=brief1"></script>
-<script defer src="/assets/js/zhida-preview-business.js?v=names2"></script>
-<script defer src="/assets/js/zhida-preview.js?v=motion3"></script>
+<script defer src="/assets/js/zhida-preview-effects.js?v=show3"></script>
+<script defer src="/assets/js/zhida-preview-terrain.js?v=show3"></script>
+<script defer src="/assets/js/zhida-preview-business.js?v=show3"></script>
+<script defer src="/assets/js/zhida-preview-stage.js?v=show3"></script>
+<script defer src="/assets/js/zhida-preview.js?v=show3b"></script>
 </head>
 <body>
 <main>
+    <div id="atmosphere" aria-hidden="true"><i></i><i></i></div>
     <header>
         <div class="identity">
             <svg viewBox="0 0 54 42" aria-hidden="true">
@@ -36,6 +38,12 @@
                     <path d="M0 51H203L250 94H750L797 51H1000" opacity=".55"/>
                     <path d="M0 39H209L260 83H740L791 39H1000" stroke-width="2"/>
                     <path d="M0 39H209L260 83H740L791 39H1000" class="glint" stroke-width="3"/>
+                    <g class="wing">
+                        <path d="M0 59h175l31 31h26M0 32h202l54 49m488 0 54-49h202M768 90h26l31-31h175"/>
+                        <path d="M200 45l37 37m-25-14 18 18m570-41-37 37m25-14-18 18" stroke-width="4"/>
+                        <path d="M334 97h332" stroke-width="2"/>
+                        <path d="M1000 39H791L740 83H260L209 39H0" class="glint reverse" stroke-width="3"/>
+                    </g>
                 </g>
             </svg>
             <h1>职达数据指挥中心</h1>
@@ -60,6 +68,11 @@
             <button id="reset" hidden>返回全市</button>
         </div>
         <output id="insight"></output>
+        <span id="fixedScope"></span>
+        <button type="button" id="eco" role="switch" aria-checked="false" aria-label="节能模式">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C1 11 7 5 20 3c1 14-5 19-13 16M3 22l12-12"/></svg>
+            节能模式<i aria-hidden="true"></i>
+        </button>
         <button id="tour" aria-pressed="false">自动展播</button>
     </div>
     <div class="layout">
@@ -86,7 +99,7 @@
             </div>
             <div class="focus">
                 <button id="prev" aria-label="上一区县">‹</button>
-                <div id="district"></div>
+                <small id="scopeState"></small><div id="district"></div>
                 <button id="next" aria-label="下一区县">›</button>
             </div>
         </section>
@@ -131,6 +144,8 @@
         <h2>名企展播</h2>
         <div class="belt"><div id="companies"></div></div>
     </section>
+    <div id="progress" aria-hidden="true"></div>
+    <canvas id="passage" aria-hidden="true" hidden></canvas>
 </main>
 </body>
 </html>

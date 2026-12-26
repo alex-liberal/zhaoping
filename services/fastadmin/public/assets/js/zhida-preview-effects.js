@@ -234,18 +234,75 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         line(c,0,6,0,-h+6,ink,1.5);
         c.restore();
     }
-    function star(c,t,i,p,on){
+    function star(c,t,i,p,on,enhanced){
         const r=56, color=on?second:ink;
         halo(c,p.x,p.y,r*1.64,color+'85');
         const g=c.createRadialGradient(p.x-r*.33,p.y-r*.46,1,p.x,p.y,r);
         g.addColorStop(0,on?'#336dbb':'#934dc7');g.addColorStop(.85,'#281859');g.addColorStop(1,color);
         disc(c,p.x,p.y,r,g);
         c.save();c.translate(p.x,p.y);c.rotate(i+t*.62);
+        if(enhanced){
+            c.save();c.rotate(-i-t*.62-.35);
+            c.beginPath();c.ellipse(0,0,79,21,0,0,Math.PI);
+            c.strokeStyle=color+'cf';c.stroke();
+            const u=(t*.75+i)%Math.PI;
+            disc(c,79*Math.cos(u),21*Math.sin(u),3,'#ffffff');
+            c.restore();
+        }
         c.setLineDash([r*1.2,r*.5,3,9]);
         circle(c,0,0,r+6,color,1.8);
         c.restore();
     }
-    function frame(c,t,selected){
+    // 增强效果只绘制当前主题。扫描、波纹、塔柱和星球均保留原有联动及点选范围。
+    function accents(c,t){
+        c.save();
+        if(id==='orbit'){
+            c.translate(450,342);
+            for(let k=0;k<3;k++){
+                const sign=k===1?-1:1;
+                c.save();c.rotate(.48*(k-1));
+                for(let j=0;j<84;j++){
+                    const phase=t*(.14+k*.042)*sign+j*2.39996;
+                    const r=245+72*k+12*Math.sin(j*34);
+                    c.globalAlpha=.45+.36*Math.sin(t+j);
+                    disc(c,r*Math.cos(phase),r*(k===1 ? .65 : .4)*Math.sin(phase),j%7===0?2.1:1.1,k===0?ink:second);
+                }
+                c.restore();
+            }
+        }else if(id==='gold'){
+            for(const p of areas){
+                const height=towerHeight(p);
+                halo(c,p.x,p.y,46,'#ffab4766');
+                circle(c,p.x,p.y,23,'#ffdd79cc',1.6,.46);
+                for(let k=0;k<7;k++){
+                    const phase=(t*.31+k*.217+p.x)%1;
+                    line(c,p.x-17+k*5,p.y-3,p.x-17+k*5,p.y-phase*height,'#ffdc923f',1);
+                }
+            }
+        }else if(id==='radar'){
+            c.translate(440,339);c.scale(1,.69);
+            c.rotate(-t*.11);c.setLineDash([60,20,4,12]);
+            circle(c,0,0,437,'#67ffcb83',3);
+            const progress=t*.24%1;
+            c.globalAlpha=1-progress;
+            circle(c,0,0,410*progress,ink,1.5);
+        }else if(id==='pulse'){
+            for(let k=0;k<72;k++){
+                const u=k*tau/72,x=445+404*Math.cos(u),y=331+270*Math.sin(u);
+                const h=6+Math.pow(Math.sin(k*.31-t*2.3),6)*16;
+                line(c,x,y,x+Math.cos(u)*h,y+Math.sin(u)*h,ink+'8c',2.5);
+            }
+        }else{
+            c.clip(city);
+            const x=(t*84)%1280-140;
+            const reflection=c.createLinearGradient(x-130,390,x+125,300);
+            reflection.addColorStop(0,'#ffffff00');reflection.addColorStop(.5,'#ffffffa1');reflection.addColorStop(1,'#ffffff00');
+            c.fillStyle=reflection;c.fillRect(0,0,900,650);
+        }
+        c.restore();
+    }
+    function frame(c,t,selected,enhanced){
+        if(enhanced)accents(c,t);
         const active=areas[selected];
         if(id!=='orbit'){
             stroke(c,active.shape,id==='ice'?'#074880':'#fff',2.7);
@@ -279,7 +336,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         });
         areas.forEach((a,i)=>{
             const on=a===active,p=position(a,i),color=on?second:ink;
-            if(id==='orbit')return star(c,t,i,p,on);
+            if(id==='orbit')return star(c,t,i,p,on,enhanced);
             if(id==='gold')return tower(c,a,t,on);
             const r=9+fraction(a)*17;
             const phase=(t*.5+i*.35)%1;

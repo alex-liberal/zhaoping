@@ -85,7 +85,8 @@ function createEmploymentModel(areas,fmt){
         $('metrics').innerHTML=metrics[scene].map(([label,key,unit])=>{
             const val=key==='ratio'?(data.talent/data.seats).toFixed(2):fmt(data[key]);
             const growth=scene==='blue'&&diffs[key]?' <em>较昨日 ↑ '+percent(data[key]-diffs[key],diffs[key])+'</em>':'';
-            return '<div class="metric"><span>'+label+'</span><strong data-end="'+val+'">'+val+'</strong><small>'+unit+growth+'</small></div>';
+            // 实际数值只写一次，切换范围时只过渡外观，避免同个指标出现不同中间值。
+            return '<div class="metric"><span>'+label+'</span><strong data-end="'+val+'">'+val+'</strong><small>'+unit+growth+'</small><i aria-hidden="true"></i></div>';
         }).join('');
         const sorted=[...rows].sort((a,b)=>b[mode]-a[mode]);
         const position=sorted.indexOf(data)+1;
@@ -95,8 +96,8 @@ function createEmploymentModel(areas,fmt){
                 sorted[0].name+labels[mode]+'最多，前三区县合计占 '+percent(total(sorted.slice(0,3).map(a=>a[mode])),city[mode]),
             orbit:industries[supply[0]]+'每个招聘名额对应 '+ratio(supply[0])+' 名求职者，为八个行业最低',
             gold:industries[chief]+'与'+industries[order[1]]+'合计提供 '+percent(data.industry[chief]+data.industry[order[1]],data.jobs)+' 的在招岗位',
-            ice:'累计服务 '+fmt(data.served)+' 人，已有 '+percent(data.placed,data.served)+' 经回访确认就业',
-            pulse:'今日签到 '+fmt(data.arrivals)+' 人，其中 '+percent(data.matches,data.arrivals)+' 初步达成就业意向'
+            ice:'经回访确认就业 '+fmt(data.placed)+' 人，占全部服务人数 '+percent(data.placed,data.served),
+            pulse:'本场累计签到 '+fmt(data.arrivals)+' 人，其中 '+percent(data.matches,data.arrivals)+' 初步达成就业意向'
         };
         $('insight').textContent=insight[scene];
         $('ranks').innerHTML=order.slice(0,5).map((k,i)=>'<li><em>0'+(i+1)+'</em>'+industries[k]+'<b>'+fmt(data.industry[k])+
@@ -107,17 +108,17 @@ function createEmploymentModel(areas,fmt){
                 '<button data-district="'+rows.indexOf(a)+'" aria-pressed="'+(data===a)+'"><small>0'+(n+1)+'</small>'+a.name+
                 '<i style="--w:'+percent(a[mode],sorted[0][mode])+'"></i><b>'+fmt(a[mode])+'</b></button>').join('')+'</div>';
             const period=total(data.applications.slice(-7)),prior=total(data.applications.slice(-14,-7));
-            report.innerHTML=heading('投递周报','近 7 天 · 含今日')+'<div class="weekly">'+statistic('本期投递',period,'份')+
+            report.innerHTML=heading('投递周报','固定近 7 天 · 含今日')+'<div class="weekly">'+statistic('本期投递',period,'份')+
                 statistic('前 7 天',prior,'份')+'</div><p class="delta">较前期'+(period>=prior?'增加 ':'减少 ')+percent(Math.abs(period-prior),prior)+'</p>';
         }
         if(scene==='orbit'){
             const roof=Math.max(...data.quotas,...data.seekers);
-            report.innerHTML=heading('供需对照','活跃人数 / 招聘名额')+
-                '<div class="pairs">'+supply.map(i=>'<div><span>'+industries[i]+'</span><b>'+ratio(i)+'</b><i style="--w:'+percent(data.seekers[i],roof)+'"></i><i style="--w:'+percent(data.quotas[i],roof)+'"></i></div>').join('')+
+            report.innerHTML=heading('供需对照','近30天活跃人数 / 当前名额')+
+                '<div class="pairs">'+supply.map(i=>'<div title="求职 '+fmt(data.seekers[i])+' 人 · '+fmt(data.quotas[i])+' 个名额"><span>'+industries[i]+'</span><b class="'+(Number(ratio(i))<1?'short':'')+'">'+ratio(i)+'</b><i style="--w:'+percent(data.seekers[i],roof)+'"></i><i style="--w:'+percent(data.quotas[i],roof)+'"></i></div>').join('')+
                 '</div><div class="keys"><span>求职人数</span><span>招聘名额</span></div>';
         }
         if(scene==='gold'){
-            report.innerHTML=heading('重点产业用工','按在招岗位排序')+'<div class="sectors"><div><span>行业</span><span>岗位数</span><span>名额</span><span>求职人数</span><span>人数 / 名额</span></div>'+
+            report.innerHTML=heading('重点产业用工','八行业 · 在招岗位前五')+'<div class="sectors"><div><span>行业</span><span>岗位数</span><span>名额</span><span>求职人数</span><span>人数 / 名额</span></div>'+
                 order.slice(0,5).map(k=>'<div><span>'+industries[k]+'</span><b>'+fmt(data.industry[k])+'</b><b>'+fmt(data.quotas[k])+'</b><b>'+fmt(data.seekers[k])+'</b><b>'+ratio(k)+'</b></div>').join('')+'</div>';
         }
         if(scene==='ice'){
@@ -126,14 +127,24 @@ function createEmploymentModel(areas,fmt){
                 '<div class="completion"><small>回访覆盖率</small><b>'+percent(data.verified,data.served)+'</b><i style="--w:'+percent(data.verified,data.served)+'"></i></div></div>';
         }
         if(scene==='pulse'){
-            report.innerHTML='<div class="fair-hero"><small>今日活动　/　模拟专场</small><h2>珠源英才 · '+(local?data.name+'分会场':'全市招聘联会')+'</h2><span>09:00 — 17:00　'+(local?data.name+'就业服务中心':'曲靖主会场及各区县分会场')+'</span></div>';
-            $('extra').innerHTML=heading('参会转化','人数 · 占签到人数比例')+steps([['签到',data.arrivals],['投递',data.resumes],['面试',data.interviews],['意向',data.matches]]);
+            report.innerHTML='<div class="fair-hero"><div class="stage-rays" aria-hidden="true"></div><small>活动回放　/　模拟专场</small><h2>珠源英才 · '+(local?data.name+'分会场':'全市招聘联会')+'</h2><span>09:00 — 17:00　'+(local?data.name+'就业服务中心':'曲靖主会场及各区县分会场')+'</span></div>';
+            $('extra').innerHTML=heading('本场转化','人数 · 占签到人数比例')+steps([['签到',data.arrivals],['投递',data.resumes],['面试',data.interviews],['意向',data.matches]]);
         }
         document.querySelectorAll('[data-mode]').forEach((el,i)=>{
             el.dataset.mode=switches[scene][i];
             el.textContent=labels[el.dataset.mode];
             el.setAttribute('aria-pressed',String(el.dataset.mode===mode));
         });
+        if(scene==='gold'){
+            // 产业表保留绝对量，右侧改为名额和求职人数的结构对照，避免重复排序。
+            const roof=Math.max(...data.quotas,...data.seekers);
+            $('slot-rank').querySelector('h2').textContent='产业供需比';
+            $('slot-rank').querySelector('small').textContent='人数 / 名额';
+            $('ranks').innerHTML=supply.slice(0,5).map((k,i)=>'<li title="'+fmt(data.seekers[k])+' 人 / '+fmt(data.quotas[k])+' 个名额"><em>0'+(i+1)+'</em>'+industries[k]+'<b>'+ratio(k)+'</b><i style="--pct:'+percent(data.seekers[k],roof)+';--quota:'+percent(data.quotas[k],roof)+'"></i></li>').join('');
+        }else{
+            $('slot-rank').querySelector('h2').textContent='行业需求排行';
+            $('slot-rank').querySelector('small').textContent='在招岗位 / 个';
+        }
         return {degrees:split(100,data.education).map((n,i)=>[degrees[i],n]),series:[data.applications,data.newJobs]};
     }
     return {render,scope,scenes,switches,labels};
