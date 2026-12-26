@@ -414,7 +414,7 @@ REQ-JOB-001 / T-JOB-001 追加 [T-012 文档导入](../tasks/T-012-job-import.md
 
 ### 职达公开招聘数据大屏
 
-REQ-OPS-001 / REQ-JOB-004 / REQ-FAIR-001 补充 [T-013 大屏](../tasks/T-013-public-board.md)。复用公开展示范围，分析员后台权限及管理端路由保持不变。
+REQ-OPS-001 / REQ-JOB-004 / REQ-FAIR-001 补充 [T-013 大屏](../tasks/T-013-public-board.md)。入口位于控制台流程总览第一格，复用公开展示范围，分析员后台权限及管理端路由保持不变。
 
 ### 服务器组件状态
 

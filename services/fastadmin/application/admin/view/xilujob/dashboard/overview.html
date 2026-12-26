@@ -1,4 +1,4 @@
-<link href="__CDN__/assets/css/admin-overview.css?v=components1" rel="stylesheet">
+<link href="__CDN__/assets/css/admin-overview.css?v=board-tile1" rel="stylesheet">
 <main class="zhida-overview" aria-label="运营控制台">
     <section class="overview-grid overview-metrics overview-live-metrics" aria-label="指标卡">
 <!-- TDesign Icons 0.4.8
@@ -123,10 +123,22 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
     <div class="overview-grid overview-bottom">
         <section class="overview-card">
-            <a href="/zhida-board.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="margin-bottom:14px" aria-label="在新标签页打开招聘数据大屏">
-                <i class="fa fa-desktop" aria-hidden="true"></i> 数据大屏　<i class="fa fa-external-link" aria-hidden="true"></i>
-            </a>
-            <h2>流程总览 <small>示例</small></h2><ol class="overview-steps"><li><i class="fa fa-inbox" aria-hidden="true"></i><span>受理</span></li><li><i class="fa fa-calendar" aria-hidden="true"></i><span>排期</span></li><li><i class="fa fa-cube" aria-hidden="true"></i><span>准备</span></li><li><i class="fa fa-cogs" aria-hidden="true"></i><span>执行</span></li><li><i class="fa fa-check-circle" aria-hidden="true"></i><span>核验</span></li><li><i class="fa fa-archive" aria-hidden="true"></i><span>归档</span></li><li><i class="fa fa-send" aria-hidden="true"></i><span>交付</span></li></ol></section>
+            <h2>流程总览 <small>示例</small></h2>
+            <ol class="overview-steps">
+                <li>
+                    <a href="/zhida-board.html" target="_blank" rel="noopener noreferrer" aria-label="数据大屏（在新标签页打开）">
+                        <i class="fa fa-desktop" aria-hidden="true"></i>
+                        <span>数据大屏</span>
+                    </a>
+                </li>
+                <li><i class="fa fa-calendar" aria-hidden="true"></i><span>排期</span></li>
+                <li><i class="fa fa-cube" aria-hidden="true"></i><span>准备</span></li>
+                <li><i class="fa fa-cogs" aria-hidden="true"></i><span>执行</span></li>
+                <li><i class="fa fa-check-circle" aria-hidden="true"></i><span>核验</span></li>
+                <li><i class="fa fa-archive" aria-hidden="true"></i><span>归档</span></li>
+                <li><i class="fa fa-send" aria-hidden="true"></i><span>交付</span></li>
+            </ol>
+        </section>
         <section class="overview-card overview-live-score">
             <h2>运营综合评分</h2>
             <div class="overview-gauge-card"><p class="overview-score">{$operationsScore.value}<small> / 100</small></p><div class="overview-gauge" style="--needle:{:$operationsScore['value'] * 1.8 - 180}deg" aria-hidden="true"></div></div>

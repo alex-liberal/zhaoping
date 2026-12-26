@@ -195,6 +195,11 @@
 .component-list dd[data-state="error"] {color:#b62921}
 .overview-steps {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;text-align:center}
 .overview-steps li {position:relative;font-size:11px;min-width:0}
+/* 功能入口整格可点击，其余示例暂不绑定操作。 */
+.overview-steps a {display:block;color:#1957ba;text-decoration:none;border-radius:6px}
+.overview-steps a:is(:hover,:focus-visible) i {background:#2563cf;color:#fff}
+.overview-steps a:focus-visible {outline:2px solid #2563cf;outline-offset:2px}
+.overview-steps a span {text-wrap:balance}
 .overview-steps li:not(:last-child)::after {content:"›";position:absolute;top:4px;right:-7px;color:#597295;font-size:17px}
 .overview-steps i {display:grid;place-items:center;width:31px;height:31px;margin:0 auto 3px;border-radius:9px;background:#eaf2ff;color:#3569c4;font-size:15px}
 .overview-gauge-card {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}

@@ -12,14 +12,16 @@ const live = process.argv.includes('--live');
         const context = await browser.newContext({viewport:{width:1366,height:768}});
         const base = live?'https://www.qjyzt.cn':'https://board.test';
         const template = fs.readFileSync(path.join(root,'application/admin/view/xilujob/dashboard/overview.html'),'utf8');
-        const link = template.match(/<a href="\/zhida-board\.html".*?<\/a>/s)[0];
+        // 用整行验证位置和唯一性，防止大屏入口又移回图标栏外。
+        const link = template.match(/<ol class="overview-steps">.*?<\/ol>/s)[0];
+        assert.equal(template.split('href="/zhida-board.html"').length-1,1);
         const requests = [];
         let offline = false;
         await context.route('**/*',async route=>{
             const req = route.request();
             const url = new URL(req.url());
             if (url.origin!==base || req.method()!=='GET') return route.abort();
-            if (url.pathname==='/') return route.fulfill({contentType:'text/html',body:link});
+            if (url.pathname==='/') return route.fulfill({contentType:'text/html;charset=utf-8',body:link});
             if (url.pathname.startsWith('/api/')) {
                 requests.push([url.pathname,await req.headerValue('cookie')]);
                 if (live) return route.continue();
@@ -37,8 +39,14 @@ const live = process.argv.includes('--live');
         if(!live) await context.addCookies([{name:'test',value:'synthetic',url:base}]);
         const parent = await context.newPage();
         await parent.goto(base+'/');
+
+        const tiles = parent.locator('.overview-steps > li');
+        assert.equal(await tiles.count(),7);
+        const first = tiles.first().locator('a[href="/zhida-board.html"]');
+        assert.equal(await first.locator('span').innerText(),'数据大屏');
+        assert.equal(await first.locator('i.fa-desktop').count(),1);
         const opened = context.waitForEvent('page');
-        await parent.click('a');
+        await first.locator('span').click();
         const board = await opened;
         await parent.close();
         await board.waitForSelector('#state');
