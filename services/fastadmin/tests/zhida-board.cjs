@@ -1,0 +1,77 @@
+// 从控制台模板提取真实入口，使用合成公开列表验证新标签页独立运行及异常恢复。
+// 传 --live 仅匿名读取正式大屏，不访问管理端。
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {chromium} = require(process.env.PW_MODULE || 'playwright');
+const root = path.resolve(__dirname,'..');
+const live = process.argv.includes('--live');
+(async()=>{
+    const browser = await chromium.launch({channel:'msedge'});
+    try {
+        const context = await browser.newContext({viewport:{width:1366,height:768}});
+        const base = live?'https://www.qjyzt.cn':'https://board.test';
+        const template = fs.readFileSync(path.join(root,'application/admin/view/xilujob/dashboard/overview.html'),'utf8');
+        const link = template.match(/<a href="\/zhida-board\.html".*?<\/a>/s)[0];
+        const requests = [];
+        let offline = false;
+        await context.route('**/*',async route=>{
+            const req = route.request();
+            const url = new URL(req.url());
+            if (url.origin!==base || req.method()!=='GET') return route.abort();
+            if (url.pathname==='/') return route.fulfill({contentType:'text/html',body:link});
+            if (url.pathname.startsWith('/api/')) {
+                requests.push([url.pathname,await req.headerValue('cookie')]);
+                if (live) return route.continue();
+                if (offline) return route.abort();
+                const firms = url.pathname.includes('featured_companies');
+                const rows = Array.from({length:9},(_,i)=>({
+                    job_name:'合成岗位'+i,district:{name:'合成地区'}, name:'展播单位'+i, title:'测试招考'+i, salary_text:'面议',
+                    closes:1800000000,start_date:1800000000,region:'测试区',address:'测试会场'
+                }));
+                return route.fulfill({json:{code:1,data:firms?rows:{total:9,data:rows}}});
+            }
+            if (live) return route.continue();
+            return route.fulfill({path:path.join(root,'public',url.pathname)});
+        });
+        if(!live) await context.addCookies([{name:'test',value:'synthetic',url:base}]);
+        const parent = await context.newPage();
+        await parent.goto(base+'/');
+        const opened = context.waitForEvent('page');
+        await parent.click('a');
+        const board = await opened;
+        await parent.close();
+        await board.waitForSelector('#state');
+        assert(await board.evaluate(()=>window.opener===null));
+        await board.waitForFunction(()=>document.querySelector('#state').textContent.startsWith('已更新'));
+        assert.equal(requests.length,4);
+        assert(requests.every(([,cookie])=>!cookie));
+        for (const width of [1920,1366,927,390]) {
+            await board.setViewportSize({width,height:width===1920?1080:768});
+            const dims = await board.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
+            assert(dims[0]<=width,JSON.stringify(dims));
+            if(width>=927) assert(dims[1]<=(width===1920?1080:768)); console.log(width,dims);
+            if(!live && width===1366 && process.env.BOARD_PNG) await board.screenshot({path:process.env.BOARD_PNG});
+        }
+        if(!live) {
+            await board.clock.install();
+            await board.reload();
+            await board.waitForSelector('.line');
+            await board.clock.fastForward(12500);
+            assert.match(await board.innerText('#jobs'),/合成岗位5/);
+            offline=true;
+            await board.clock.fastForward(60000);
+            await board.waitForSelector('#state.warn');
+            assert.equal(await board.innerText('#jobs-total'),'—');
+            offline=false;
+            await board.clock.fastForward(60000);
+            await board.waitForSelector('#state:not(.warn)');
+            assert.equal(await board.innerText('#jobs-total'),'9');
+        } else {
+            await board.reload();
+            await board.waitForFunction(()=>document.querySelector('#state').textContent.startsWith('已更新'));
+        }
+        assert(requests.every(([,cookie])=>!cookie));
+        console.log('PASS',live?'线上匿名访问、关闭来源页、重载':'独立标签、无凭据请求、轮播、断网恢复');
+    } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1});

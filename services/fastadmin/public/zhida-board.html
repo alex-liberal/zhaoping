@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>职达 · 曲靖招聘数据大屏</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 40% 0%,#123761,transparent 62%),#06132a;color:#f2f8ff;font:clamp(13px,min(1.13vw,1.9vh),32px)/1.5 'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}
+main{min-height:100vh;padding:2vh 2.4vw;display:grid;gap:1.5vh;grid-template-rows:auto auto 1fr auto auto}
+header,footer,.metric,button,h2,.line,.brand,.company{display:flex;align-items:center}
+header,footer,.metric,h2,.line{justify-content:space-between}
+h1,h2,p{margin:0}
+.brand{gap:1em}
+.brand b{font-size:1.9em;font-style:italic;letter-spacing:-.07em;color:#73eaff}
+h1{font-size:1.48em;letter-spacing:.1em;border-left:1px solid #476584;padding-left:.8em}
+button{color:inherit;background:#112e4f;border:1px solid #365b80;border-radius:.5em;gap:.5em;font:inherit;padding:.45em .8em;cursor:pointer}
+button:hover{border-color:#57e3ff}
+svg{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+time{margin-left:auto;margin-right:1.4em;color:#c9def7}
+#metrics,.content,.companies{display:grid;gap:1.2vw}
+#metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.metric,section{background:linear-gradient(120deg,#112e50e6,#0a1d38e6);border:1px solid #254564;border-radius:.9em;padding:.9em 1.4em;min-width:0}
+.metric{background:linear-gradient(115deg,#15365b,#102645);border-top:2px solid var(--accent);color:#cddff7}
+.metric svg{font-size:2.2em;color:var(--accent)}
+strong{display:block;font:600 2.7em/1.25 Arial,sans-serif;color:var(--accent);margin-top:.1em}
+.content{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:1fr 1fr}
+section{display:flex;flex-direction:column}
+section:first-child{grid-row:span 2}
+h2{font-size:1.14em;gap:.6em}
+h2:before{content:"";background:#4de3f7;width:.22em;height:1em;border-radius:.1em}
+small{font-size:.76em;color:#a5c0df;font-weight:400;margin-left:auto}
+.rows{flex:1;display:grid;grid-template-columns:minmax(0,1fr);margin-top:.7em;position:relative}
+.line{gap:1em;min-width:0;border-top:1px solid #24405d;padding:.43em 0}
+.line>div,.company{min-width:0}
+p,.company span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail{color:#a5c0df;font-size:.86em}.line b{font-size:.94em;font-weight:500;color:#67eed1;white-space:nowrap}
+.companies{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:1em}
+.company{gap:.8em;background:#173453;padding:.8em 1em;border-radius:.5em}
+.company svg{flex:none;color:#80bfff}
+.empty{align-self:center;text-align:center;color:#9db8d5;padding:1.3em 0;position:relative}
+#jobs .empty{padding:2em 0 5em}
+.land{position:absolute;width:100%;height:44%;bottom:0;left:0;color:#287cb4;stroke-width:1}
+footer{font-size:.85em;color:#98b4d2;gap:.6em;flex-wrap:wrap}
+#state{color:#77e6ce}
+#state.warn{color:#ffc272}
+@media(max-width:900px){
+#metrics,.companies{grid-template-columns:repeat(2,minmax(0,1fr))}
+.content{grid-template-columns:100%;grid-template-rows:auto}
+header{flex-wrap:wrap;gap:.5em}time{order:3;width:100%}
+h1{font-size:1.1em}.metric,section{padding:.85em}.metric svg{font-size:1.4em}
+#jobs{min-height:14em}.line{gap:.3em}.companies{grid-template-columns:100%}
+}
+</style>
+<script src="/assets/js/zhida-board.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><b>职达</b><h1>曲靖招聘数据大屏</h1></div>
+<time id="clock"></time>
+<button id="full" type="button"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg><span>全屏</span></button>
+</header>
+<div id="metrics">
+<div class="metric" style="--accent:#6ce6ff"><div>在招职位<strong id="jobs-total">—</strong></div><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V4h8v3M2 12q10 4 20 0m-10 1v3"/></svg></div>
+<div class="metric" style="--accent:#62edc3"><div>报名中招考<strong id="exams-total">—</strong></div><svg viewBox="0 0 24 24"><path d="M19 10V3H4v18h8m-4-13h7m-7 4h4m1 9 1-4 6-6 3 3-7 6z"/></svg></div>
+<div class="metric" style="--accent:#ffcb78"><div>即将举办的招聘会<strong id="fairs-total">—</strong></div><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18m-13 5h3"/></svg></div>
+<div class="metric" style="--accent:#b0acff"><div>展播企业<strong id="firms-total">—</strong></div><svg viewBox="0 0 24 24"><path d="M2 21h20M4 21V3h10v18m0-12h6v12M8 8h2m-2 4h2m-2 4h2"/></svg></div>
+</div>
+<div class="content">
+<section><h2>在招职位<small>工作地区 · 薪资</small></h2><div id="jobs" class="rows"></div></section>
+<section><h2>招考公告<small>报名截止时间</small></h2><div id="exams" class="rows"></div></section>
+<section><h2>招聘会预告<small>开场时间</small></h2><div id="fairs" class="rows"></div></section>
+</div>
+<section><h2>知名企业<small>企业展播</small></h2><div id="firms"></div></section>
+<footer><span id="state" role="status">正在读取公开数据…</span><span>职达公开信息 · 每分钟更新 · 北京时间</span></footer>
+</main>
+<template id="mountains">
+<svg class="land" viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#1d7ac5" stop-opacity=".5"/><stop offset="1" stop-color="#0d305a" stop-opacity=".12"/></linearGradient></defs>
+<path fill="url(#blue)" d="M0 80 80 30 120 54 144 44 210 84 290 62 356 84 464 15 518 52 548 40 600 65V140H0"/>
+<path fill="url(#blue)" d="M0 50 42 77 93 67 165 97 237 85 301 112 335 105 365 112 450 71 489 78 556 49 600 66V140H0"/>
+<path stroke="#63d5f7" opacity=".72" d="M0 115H65V94h14v21h23V82h8V72h12v10h6v33h32v-8h39V93h15V66h15v49h16V87h20v28h100V99h14V80h18v35h17V89h8V70h18v45h24v-9h42V90h18v25h76"/>
+</svg>
+</template>
+</body>
+</html>
