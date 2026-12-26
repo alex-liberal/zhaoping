@@ -37,3 +37,13 @@
 后台菜单搜索由服务端按当前管理员的导航权限生成，并再次检查菜单链接实际落地页的入口权限。匹配菜单标题、拼音和拼音首字母。下拉结果卡增加边框和阴影。资料仅在已登录后台可获取，并禁止缓存。已在本机验证受限角色、只有分组权限的角色、真实菜单生成、站外链接过滤和浏览器下拉交互。正式备份编号为 release.drpmke_p。
 
 搜索点击复测发现旧实现会在空关键词提交时静默返回，且依赖后台页面模块加载和输入框失焦判断。交互移至后台首页独立脚本，提交立即显示输入提示或搜索进度，点击表单外才关闭下拉，并保留服务端权限过滤。已验证鼠标点击、失焦、无权限列表与页签打开。未复现用户正式登录会话的完整现场条件。正式备份编号为 release.4x_6xhms。
+
+### 服务器组件卡（基线 dbbd2ec）
+
+将「告警」三条静态示例替换为 Nginx、PHP-FPM、MariaDB、IM 网关四行，附采样时间和手动刷新。对应 REQ-SYS-002。复用当前管理员可以看到的 publicPage、service、database、im 结果，不新增接口、权限、服务进程、轮询或数据库写入。外框在既有检测事件前写入毫秒时间戳，控制台结果超过 110 秒后失效。采样范围与故障判断见[运维手册](../docs/OPERATIONS.md)。
+
+Windows、Edge、Node 24。本地完整应用使用合成数据执行 check-admin-health-local.php、check-operations-overview.php、check-dashboard-rank.php，验证 PHP 模板、数据库探测、受限角色与原有指标。模板浏览器回归 check-operations-overview-browser.cjs 在路由中补入实际 admin-resources.js 后通过。用 PW_MODULE 指向 Playwright，在项目根运行 node services/fastadmin/tests/admin-components.cjs，末尾可选传入本地合成数据渲染的模板路径。覆盖初始化、手工刷新去重、503、数据库失败、后台不可用、聊天鉴权错误与超时、过期及恢复、CPU 联动和 1440/851/770/401/360 宽度。使用模拟故障，未中断真实服务。
+
+完整应用本地库验证 node fastadmin/ops/check-plugin-access.cjs --runtime 以及运维手册四项权限脚本，GET、POST、无角色、停用、角色组、侧栏搜索和劳务权限均输出 PASS。未改角色树和权限迁移，不涉及新写操作。
+
+正式发布备份 release.2n0tpc8i，发布包权限检查通过。正式站三个带版本参数的静态资源与本地哈希一致，未登录请求系统检测和控制台均要求登录。

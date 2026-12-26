@@ -101,6 +101,8 @@
             summary.textContent = alerts ? alerts + ' 项需关注' : '已接入项正常';
             checkedAt.textContent = timeFormatter.format(new Date());
             lastRun = Date.now();
+            // 控制台可能在本轮检测之后才打开，使用时间戳判断结果是否过期。
+            panel.dataset.checkedAt = String(lastRun);
             window.dispatchEvent(new Event('admin-health:updated'));
         } finally {
             refresh.disabled = false;

@@ -161,7 +161,7 @@
 .overview-main .overview-split {min-height:150px}
 .overview-tile-scene {display:grid;flex:0 1 118px;grid-template-columns:repeat(3,1fr);gap:5px;padding:10px;background:linear-gradient(145deg,#caddff,#e9eaff);border-radius:11px;transform:rotate(-12deg) skew(10deg);box-shadow:-5px 9px 0 #bed0f4,-7px 15px 20px #476ba54d}
 .overview-tile-scene i {display:grid;place-items:center;min-height:29px;background:#f1f6ff;color:#3763ad;border-radius:4px;box-shadow:0 3px 0 #92ade1}
-.overview-key,.overview-feed,.overview-steps {list-style:none;padding:0;margin:0}
+.overview-key,.overview-steps {list-style:none;padding:0;margin:0}
 .overview-key li {display:grid;grid-template-columns:7px auto auto;align-items:center;gap:5px;margin:7px 0;font-size:11px;white-space:nowrap}
 .overview-key li b {height:7px;border-radius:50%;background:#2f74e7}
 .overview-key li:nth-child(2) b {background:#49a783}.overview-key li:nth-child(3) b {background:#df9a38}.overview-key li:nth-child(4) b {background:#d56d68}
@@ -178,11 +178,21 @@
 .overview-bars strong {display:block;font-size:12px}
 .overview-bars progress {width:100%;height:6px;accent-color:#3470e1}
 .overview-bars div:nth-child(2) progress {accent-color:#7957cf}.overview-bars div:nth-child(3) progress {accent-color:#cf8c25}
-.overview-feed li {display:grid;grid-template-columns:21px minmax(0,1fr) auto;gap:6px;align-items:center;border-bottom:1px solid #e9eff8;padding:5px 0;font-size:11px}
-.overview-feed li:last-child {border-bottom:0}
-.overview-feed small {display:block}
-.overview-feed i {width:21px;height:21px;display:grid;place-items:center;border-radius:6px;background:#fff0e9;color:#a94a36}
-.overview-feed li:nth-child(2) i {background:#fff3df;color:#97601a}.overview-feed li:nth-child(3) i,.overview-people li i {background:#e8f2ff;color:#285ba9}
+/* 组件和上方系统检测共享采样，状态用文字和颜色同时标识。 */
+.overview-components h2 {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+#component-refresh {margin-left:auto;color:#1754b8;font-family:inherit;font-weight:400;font-size:12px;line-height:1.5;background:none;border:0;padding:2px 0 2px 5px}
+#component-refresh:hover:not(:disabled) {text-decoration:underline}
+#component-refresh:disabled {color:#667992;cursor:default}
+.component-list {font-size:12px;margin:0}
+.component-list > div {display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:34px;border-bottom:1px solid #e9eff8;padding:5px 0}
+.component-list > div:last-child {border-bottom:0}
+.component-list dt {font-weight:500;line-height:1.5}
+.component-list dt small {font-size:11px;display:inline-block;margin-left:3px}
+.component-list dd {margin:0;flex:none;white-space:nowrap;display:flex;align-items:center;gap:5px;color:#526780}
+.component-list dd::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.component-list dd[data-state="ok"] {color:#136940}
+.component-list dd[data-state="warning"],.component-list dd[data-state="stale"] {color:#915511}
+.component-list dd[data-state="error"] {color:#b62921}
 .overview-steps {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;text-align:center}
 .overview-steps li {position:relative;font-size:11px;min-width:0}
 .overview-steps li:not(:last-child)::after {content:"›";position:absolute;top:4px;right:-7px;color:#597295;font-size:17px}

@@ -1,4 +1,4 @@
-<link href="__CDN__/assets/css/admin-overview.css?v=20261209r7" rel="stylesheet">
+<link href="__CDN__/assets/css/admin-overview.css?v=components1" rel="stylesheet">
 <main class="zhida-overview" aria-label="运营控制台">
     <section class="overview-grid overview-metrics overview-live-metrics" aria-label="指标卡">
 <!-- TDesign Icons 0.4.8
@@ -99,10 +99,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             </ol>
             {/if}
         </section>
-        <section class="overview-card"><h2>告警 <small>示例</small></h2><ul class="overview-feed">
-            <li><i class="fa fa-exclamation-triangle"></i><span>任务处理异常<small>示例任务 · 模块 A</small></span><time>09:28</time></li>
-            <li><i class="fa fa-bell"></i><span>处理时限提醒<small>示例通知 · 模块 C</small></span><time>09:15</time></li>
-            <li><i class="fa fa-info-circle"></i><span>例行检查提醒<small>示例通知 · 模块 B</small></span><time>08:47</time></li></ul>
+        <section class="overview-card overview-components" aria-labelledby="components-heading">
+            <h2 id="components-heading">服务器组件 <small id="component-time">—</small>
+                <button type="button" id="component-refresh" disabled aria-label="刷新系统检测和服务器组件状态">刷新</button>
+            </h2>
+            <dl class="component-list" aria-live="polite">
+                <div title="检测 PC 首页能否返回 HTML"><dt>Nginx <small>站点响应</small></dt><dd data-component="publicPage">等待检测</dd></div>
+                <div title="检测后台 PHP 请求能否正常执行"><dt>PHP-FPM <small>后台响应</small></dt><dd data-component="service">等待检测</dd></div>
+                <div title="检测数据库能否执行只读查询"><dt>MariaDB <small>数据库查询</small></dt><dd data-component="database">等待检测</dd></div>
+                <div title="检测 WSS 连接和登录鉴权回执"><dt>IM 网关 <small>聊天鉴权</small></dt><dd data-component="im">等待检测</dd></div>
+            </dl>
         </section>
         <section class="overview-card"><h2>系统管理员 <small>最近登录</small></h2>
             {if is_null($operationsAdmins)}暂无查看权限{elseif empty($operationsAdmins) /}暂无可见管理员{else /}
@@ -134,4 +140,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         </section>
     </div>
 </main>
-<script src="__CDN__/assets/js/admin-resources.js?v=1" defer></script>
+<script src="__CDN__/assets/js/admin-resources.js?v=2" defer></script>

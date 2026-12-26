@@ -70,3 +70,9 @@
 在仓库运行 scripts/check.ps1。完整工作目录需有 fastadmin、php、cloud-deploy 和 fastadmin_local 测试库。先在本地完成插件安装迁移，再运行 node fastadmin/ops/check-plugin-access.cjs --runtime。配置页遵循 application/admin/controller/插件名/Settings.php，菜单规则为 插件名/settings，入口为其子节点 index。新增公开动作同步登记小写路由。不要在 GET 中写入或发送消息。
 
 发布工具 services/cloud-deploy/publish-app.cjs 应与完整工作目录的 cloud-deploy 同步。离线验证命令为 node cloud-deploy/publish-app.cjs offline offline 后端包路径 none --verify-only。后台控制器、视图、库及插件 PHP 补丁在打包前核对本地源文件并运行合成角色测试。仅迁移、纯静态资源和 PC 发布不触发动态检查。发布后只读复核节点、授权摘要、菜单和搜索。POST 测试只到入口鉴权，业务提交、对象归属、CSRF 和撤权仍需专项测试。
+
+### 控制台服务器组件
+
+登录后台，进入控制台，查看「服务器组件」。绿色表示本次对应检查通过。Nginx 检查 PC 首页 HTML 响应，PHP-FPM 检查后台动态响应，MariaDB 检查只读查询，IM 网关检查 WSS 登录鉴权回执。界面未读取进程列表或检查完整消息投递。前台静态页面可能由缓存提供，服务故障需结合服务器日志定位。
+
+页面可见时每 90 秒检测一次，「刷新」与侧栏共用同一轮检测。检测超过 110 秒未更新显示「已过期」。遇到「未取得结果」先核实网络和管理员会话，重新检测。数据库异常也可能令后台登录失效，此时需从独立的运维渠道核实。回退时同步恢复两个模板、两个检测脚本及 admin-overview.css，无数据库迁移。
