@@ -34,12 +34,36 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         menu.append(btn);
         return btn;
     });
+    let leaveTimer, fade;
+    function cancelDismiss(){
+        clearTimeout(leaveTimer);
+        if(fade){
+            fade.onfinish=null;
+            fade.cancel();
+            fade=null;
+        }
+    }
+    function dismissLater(event){
+        if(event.pointerType!=='mouse'||menu.hidden)return;
+        cancelDismiss();
+        leaveTimer=setTimeout(()=>{
+            fade=menu.animate([{opacity:1},{opacity:0}],{duration:280,easing:'ease-out',fill:'forwards'});
+            fade.onfinish=()=>close(menu.contains(document.activeElement));
+        },5000);
+    }
+    for(const element of [trigger,menu]){
+        element.addEventListener('pointerleave',dismissLater);
+        element.addEventListener('pointerenter',cancelDismiss);
+        element.addEventListener('keydown',cancelDismiss);
+    }
     function close(focus=false){
+        cancelDismiss();
         menu.hidden=true;
         trigger.setAttribute('aria-expanded','false');
         if(focus)trigger.focus({preventScroll:true});
     }
     function open(){
+        cancelDismiss();
         menu.hidden=false;
         trigger.setAttribute('aria-expanded','true');
         controls[slots.indexOf(id)].focus({preventScroll:true});
