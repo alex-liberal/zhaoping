@@ -403,8 +403,8 @@
     }
     const hub=areas.find(a=>a.name==='麒麟区');
     const effects=createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke,choose:chooseScene,pages:model.scenes});
-    // 独立展播按业务顺序走完六屏，每屏 30 秒。手动换主题即退出展播，不影响地图动效。
-    const itinerary=['blue','radar','orbit','gold','pulse','ice'];
+    // 直接沿用菜单顺序，启动从第一屏开始，末屏后回到第一屏。手动换主题即退出展播，不影响地图动效。
+    const itinerary=all('#scenes [data-scene]').map(item=>item.dataset.scene);
     let tour=false, deadline=0;
     function tourLabel(){
         const button=$('tour');
@@ -423,7 +423,13 @@
         tourLabel();
     }
     $('tour').onclick=()=>{
-        tour=!tour;
+        if(tour){
+            tour=false;
+            tourLabel();
+            return;
+        }
+        tour=true;
+        chooseScene(itinerary[0],true);
         deadline=performance.now()+30000;
         tourLabel();
     };
@@ -730,13 +736,13 @@
     }
     stage.listen(()=>{stopFilm();resize();});
     new ResizeObserver(resize).observe(atlas);
-    chooseScene(effects.initial());
+    // 自动展播忽略上次停留位置及链接中的页面选择；普通链接仍可直达指定页面。
+    if(new URLSearchParams(location.search).get('tour')==='1')$('tour').click();
+    else chooseScene(effects.initial());
     if(live)model.start(()=>{
         updatePanels();
         drawMap();selectArea(selected);
     });
-    // 展厅专用地址可以直接开始展播，普通地址继续保持手工选屏。
-    if(new URLSearchParams(location.search).get('tour')==='1')$('tour').click();
     clock();setInterval(clock,1000);
 
     // 所有效果共用一个绘制循环，仅在页面可见时运行。

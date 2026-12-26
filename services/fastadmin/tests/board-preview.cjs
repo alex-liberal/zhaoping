@@ -257,11 +257,12 @@ const base='https://www.qjyzt.cn'; // 本地测试拦截所有请求，保持与
         console.log('PASS 减弱动画环境下的流光位移、状态灯、曲线、排行、企业滚动速度和趋势读数轮播');
         // 使用浏览器测试时钟，观察每次 30 秒的主题交接与循环。
         await page.clock.install();
-        await page.goto(base+'/zhida-board-preview.html?tour=1#blue');
+        await page.goto(base+'/zhida-board-preview.html?tour=1#gold');
         await page.waitForSelector('#tour[aria-pressed="true"]');
         // 测试时钟只推进换屏定时器，列表动画按一屏内实际可读时长独立采样。
+        assert.equal(await page.innerText('#purpose'),'就业总览');
         const seen={jobs:new Set(),notices:new Set(),events:new Set()};
-        for(const expected of ['radar','orbit','gold','pulse','ice','blue']){
+        for(const expected of ['radar','orbit','gold','ice','pulse','blue']){
             const indexes=await page.evaluate(()=>{
                 const read={};
                 for(const el of document.querySelectorAll('.rows')){
@@ -284,6 +285,16 @@ const base='https://www.qjyzt.cn'; // 本地测试拦截所有请求，保持与
         assert.deepEqual(Object.values(seen).map(set=>set.size),[10,9,8]);
         await page.click('#tour');
         assert.equal(await page.getAttribute('#tour','aria-pressed'),'false');
+        await choose('ice');
+        await page.click('#tour');
+        assert.equal(await page.innerText('#purpose'),'就业总览');
+        await page.clock.fastForward(31000);
+        assert.equal(await page.innerText('#purpose'),'区县概况');
+        await page.click('#tour');
+        await page.clock.fastForward(31000);
+        assert.equal(await page.innerText('#purpose'),'区县概况');
+        await page.click('#tour');
+        assert.equal(await page.innerText('#purpose'),'就业总览');
         assert.deepEqual(other,[]);
         assert.deepEqual(errors,[]);
         console.log('PASS 大屏预览、九区县、指标、轮播控制、趋势、全屏、六个主题、整屏联动、三分钟展播、默认播放、十档尺寸及节能开关、四栏首尾衔接、无业务请求');
