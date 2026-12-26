@@ -18,7 +18,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         const btn=document.createElement('button');
         btn.type='button';btn.setAttribute('role','menuitemradio');btn.tabIndex=-1;
         btn.dataset.scene=name;
-        btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" style="color:'+primary+';background:linear-gradient(130deg,'+bg+','+accent+'42)"><path d="'+glyph+'"/></svg><span>'+pages[name][0]+'</span><span class="chosen" aria-hidden="true">✓</span>';
+        btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" style="color:'+primary+';background:linear-gradient(130deg,'+bg+','+accent+'42)"><path d="'+glyph+'"/></svg><span>'+pages[name][0]+'</span>';
         btn.onclick=()=>{
             close(true);
 
