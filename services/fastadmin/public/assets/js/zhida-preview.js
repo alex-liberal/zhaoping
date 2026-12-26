@@ -1,0 +1,464 @@
+// 仅用于视觉评审。所有业务数据均为本地合成样本，不读写生产接口。
+(() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const all = selector => [...document.querySelectorAll(selector)];
+    const fmt = value => Math.round(value).toLocaleString('en-US');
+    const colors = ['#4eeeff','#488aff','#967aff','#ffbd6c','#44e7b1'];
+    const svg = (d,cls='') => '<svg class="'+cls+'" aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
+    const marker = svg('M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0','district-icon');
+    const icons = [
+        'M8 7l-6 5 6 5m8-10 6 5-6 5M14 4l-4 16',
+        'M3 7h18v14H3zM8 7V4h8v3M3 12l9 3 9-3m-9 1v4',
+        'M3 21V5h4v9l7-5v5l7-5v12zM8 18h1m5 0h1',
+        'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8',
+        'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
+        'M2 20h20M5 16v-4h3v4zm6 0V8h3v8zm6 0V4h3v12z'
+    ];
+    const firms = ['云岭智造','珠源数科','麒越新材','云澜教育','星瀚能源','爨乡文旅','沐辰医疗','山海物流','禾谷食品','云启精工'];
+    const jobs = [
+        ['电气工程师',0,'8–12K',2],['软件开发工程师',1,'10–16K',0],['生产主管',2,'7–11K',1],
+        ['高中数学教师',3,'6–10K',3],['光伏设备技术员',4,'7–12K',2],['景区运营专员',5,'5–8K',1],
+        ['康复治疗师',6,'6–9K',4],['供应链计划员',7,'6–9K',5],['品控专员',8,'5–7K',1],['数控工艺工程师',9,'8–14K',2]
+    ];
+    const notices = [
+        ['麒麟区教育系统专项招聘',4],['曲靖市青年就业见习招募',6],['沾益区基层服务岗位招考',9],
+        ['宣威市社区工作者招聘',12],['罗平县卫生人才专项引进',16],['马龙区公共服务岗位招聘',21]
+    ];
+    const fairs = [
+        ['高校毕业生就业双选会','曲靖市人才服务中心',2],['先进制造业人才专场','经开区人才广场',5],
+        ['珠源英才春风招聘会','麒麟区人力资源市场',8],['新能源产业专场招聘会','沾益区就业服务中心',11]
+    ];
+    // 岗位、人才、企业、今日投递、平均月薪，最后四个数是投影标记和对应地名的排版偏移。
+    const samples = {
+        '麒麟区':[3628,9860,526,1256,6850,411,378,6,33],
+        '沾益区':[1612,4336,206,617,6180,369,304,-2,-35],
+        '马龙区':[829,2180,117,286,5600,246,381,-23,-32],
+        '陆良县':[1156,3392,162,415,5910,360,447,-25,34],
+        '师宗县':[586,1724,84,217,5380,494,527,0,32],
+        '罗平县':[930,2375,151,368,5790,614,454,41,26],
+        '富源县':[1306,3117,175,409,6320,606,350,44,-25],
+        '会泽县':[693,2948,108,292,5510,227,172,-7,-36],
+        '宣威市':[2106,6660,327,756,6450,491,217,16,-36]
+    };
+    const areas = boardShapes.map(([name,...rings])=>{
+        const [jobs,talent,firms,today,pay,x,y,dx,dy]=samples[name];
+        return {name,rings,jobs,talent,firms,today,pay,x,y,dx,dy};
+    });
+    const sum = key=>areas.reduce((a,b)=>a+b[key],0);
+    const prefers = matchMedia('(prefers-reduced-motion: reduce)');
+    let paused=prefers.matches, elapsed=0, selected=0, mode='jobs', degree=0, untilArea=7500, untilDegree=4200;
+    const plusDay = offset => new Date(Date.now()+offset*86400000);
+    const china = options=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',...options});
+    const short = china({month:'2-digit',day:'2-digit'});
+    const day = china({year:'numeric',month:'2-digit',day:'2-digit'});
+    const time = china({hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    let date = '';
+    function clock(){
+        $('time').textContent=time.format(new Date());
+        const current=day.format(new Date());
+        if(date!==current){
+            date=current;
+            $('date').textContent=date.replaceAll('/','.');
+            calendar();
+            plot();
+        }
+    }
+    $('metrics').innerHTML=[['在招岗位','jobs','3.6'],['在招企业','firms','1.8'],['活跃求职者','talent','5.2']].map(([label,key,growth])=>
+        '<div class="metric"><span>'+label+'</span><strong data-value="'+sum(key)+'">'+fmt(sum(key))+'</strong><small>较昨日<em>↑ '+growth+'%</em></small></div>').join('');
+    const totals=all('.metric strong');
+    const groups=[['装备制造',3280],['新能源与新材料',2610],['商贸零售',1854],['信息技术',1426],['教育培训',1180]];
+    $('ranks').innerHTML=groups.map(([name,value],i)=>'<li><em>0'+(i+1)+'</em>'+name+'<b>'+fmt(value)+'</b><i style="--pct:'+value/32.8+'%"></i></li>').join('');
+    const degrees=[['本科',38],['大专',29],['高中 / 中专',18],['初中及以下',10],['硕士及以上',5]];
+    let end=0;
+    const ring = document.querySelector('.dial svg');
+    ring.innerHTML='<circle cx="100" cy="100" r="94" stroke="#4d94be" stroke-dasharray="1 5" fill="none"/><circle cx="100" cy="100" r="61" stroke="#295680" fill="none"/>'+
+        degrees.map(([,value],i)=>{
+            const start=end;
+            end+=value;
+            return '<circle class="slice" cx="100" cy="100" r="77" transform="rotate(-90 100 100)" pathLength="100" fill="none" stroke="'+colors[i]+'" stroke-width="18" stroke-dasharray="'+(value-.7)+' 100" stroke-dashoffset="'+(-start)+'"/>';
+        }).join('');
+    $('degrees').innerHTML=degrees.map(([name,n],i)=>'<button style="--tone:'+colors[i]+'"><i></i>'+name+'<b>'+n+'%</b></button>').join('');
+    function showDegree(n){
+        degree=n;
+        document.querySelector('.dial b').textContent=degrees[n][1]+'%';
+        document.querySelector('.dial span').textContent=degrees[n][0];
+        all('.slice').forEach((el,i)=>el.style.strokeWidth=i===n?'25':'17');
+        all('#degrees button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)));
+    }
+    all('#degrees button').forEach((el,i)=>el.onclick=()=>{showDegree(i);untilDegree=elapsed+12000;});
+    showDegree(0);
+
+    // 在同一批合成数据上切换周期，两个周期的最后七天保持一致。
+    const series = [[470,330,520,760,630,420,540,731,682,574,658,526,430,540,790,687,562,646,810,650,453,528,440,435,694,526,802,611,709,882],
+        [190,125,253,378,269,188,280,332,239,148,204,215,269,164,339,296,328,251,379,271,224,267,320,169,324,247,380,294,423,364]];
+    // 末日投递总量取自九个区县，确保阅读相邻图表时口径一致。
+    const scale=sum('today')/series[0].at(-1);
+    series.forEach(data=>data.forEach((count,i)=>data[i]=Math.round(count*scale)));
+    let days=7, hover=0;
+    const chart=$('trend'), graph=chart.querySelector('svg'), tip=chart.querySelector('output');
+    function plot(){
+        tip.hidden=true;
+        const w=400, h=160, x=i=>48+i*334/(days-1), y=n=>132-n*.0238;
+        graph.setAttribute('viewBox','0 0 '+w+' '+h);
+        graph.setAttribute('preserveAspectRatio','none');
+        let content='';
+        for(let k=0;k<=5000;k+=1250){
+            content+='<path d="M48 '+y(k)+'H382" stroke="#46739d" opacity=".45" stroke-dasharray="4 5"/><text x="38" y="'+(y(k)+5)+'" text-anchor="end">'+k+'</text>';
+        }
+        for(let i=0;i<days;i++){
+            if(days===30 && i%5!==0 && i!==29) continue;
+            content+='<text x="'+x(i)+'" y="155" text-anchor="middle">'+short.format(plusDay(i+1-days))+'</text>';
+        }
+        graph.innerHTML='<g fill="#96b4d5" font-size="12.8" font-family="Chakra, sans-serif">'+content+'</g>'+series.map((values,k)=>{
+            const a=values.slice(-days), color=['#4bf7ff','#8a96ff'][k];
+            let path='M'+x(0)+' '+y(a[0]);
+            a.slice(1).forEach((n,i)=>{
+                const mid=(x(i)+x(i+1))/2;
+                path+=' C'+mid+' '+y(a[i])+' '+mid+' '+y(n)+' '+x(i+1)+' '+y(n);
+            });
+            return '<defs><linearGradient id="area'+k+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".32"/><stop offset="1" stop-color="'+color+'" stop-opacity=".01"/></linearGradient></defs>'+
+                '<path d="'+path+' V132 H48 Z" fill="url(#area'+k+')"/><path class="curve" d="'+path+'" fill="none" pathLength="1" stroke="'+color+'" stroke-width="2.6"/>'+
+                a.map((n,i)=>days===7||i===days-1?'<circle cx="'+x(i)+'" cy="'+y(n)+'" r="3.1" fill="#0b2551" stroke="'+color+'" stroke-width="2"/>':'').join('');
+        }).join('')+'<path id="cursor" stroke="#92bdeb" stroke-dasharray="4 3"/>';
+    }
+    function inspect(i){
+        hover=Math.max(0,Math.min(i,days-1));
+        const ratio=hover/(days-1);
+        tip.textContent=short.format(plusDay(1-days+hover))+'\n简历投递 '+series[0].at(hover-days)+'\n新增岗位 '+series[1].at(hover-days);
+        tip.style.left=8+ratio*51+'%';
+        tip.hidden=false;
+        $('cursor').setAttribute('d','M'+(48+334*ratio)+' 10V132');
+    }
+    chart.onpointermove=e=>inspect(Math.round(((e.clientX-chart.getBoundingClientRect().left)/chart.clientWidth*400-48)/334*(days-1)));
+    chart.onfocus=()=>inspect(days-1);
+    chart.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();inspect(hover+(e.key==='ArrowLeft'?-1:1));}};
+    chart.onblur=chart.onpointerleave=()=>{tip.hidden=true;$('cursor').removeAttribute('d');};
+    all('[data-days]').forEach(el=>el.onclick=()=>{
+        days=Number(el.dataset.days);
+        all('[data-days]').forEach(b=>b.setAttribute('aria-pressed',String(el===b)));
+        plot();
+    });
+    function copy(a,b){
+        return '<div class="copy"><p>'+a+'</p>'+(b?'<small>'+b+'</small>':'')+'</div>';
+    }
+    function batch(data,count,offset,draw){
+        return Array.from({length:count},(_,i)=>draw(data[(offset+i)%data.length],i)).join('');
+    }
+    let jobPage=0,noticePage=0,eventPage=0;
+    function showJobs(){
+        $('jobs').innerHTML=batch(jobs,5,jobPage,([title,company,pay,icon],i)=>
+            '<div class="job arrive" style="animation-delay:'+i*.06+'s"><span class="icon" style="--tone:'+colors[i]+'">'+svg(icons[icon])+'</span>'+
+            copy(title,firms[company])+'<b>'+pay+'</b></div>');
+    }
+    function showNotices(){
+        $('notices').innerHTML=batch(notices,3,noticePage,([title,delay])=>
+            '<div class="notice arrive">'+(delay>=9?'<span class="soon">即将开始</span>':'<span>报名中</span>')+copy(title)+'<time>'+short.format(plusDay(delay))+'</time></div>');
+    }
+    function showEvents(){
+        $('events').innerHTML=batch(fairs,2,eventPage,([title,venue,delay])=>{
+            const [month,d]=short.format(plusDay(delay)).split('/');
+            return '<div class="event arrive"><time><b>'+d+'</b>'+month+'月</time>'+copy(title,'09:00　'+venue)+'</div>';
+        });
+    }
+    function calendar(){showNotices();showEvents();}
+    showJobs();
+    const marks=[
+        'M2 19 12 2l10 17h-5L12 10l-5 9zm7 2 3-6 3 6z',
+        'M1 7 12 1l11 6-11 6zm0 4 11 6 11-6v5l-11 6-11-6z',
+        'M2 21V9l5-4v16zm7 0V6l6-5v20zm8 0V9l5-4v16z',
+        'M2 4q9 0 9 9v9Q2 18 2 9zm20 0q-9 0-9 9v9q9-4 9-13z',
+        'M2 12 12 2l10 10-10 10-4-4 6-6-2-2-6 6z'
+    ];
+    const logos=firms.map((name,i)=>'<div class="company"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="'+colors[(i*3)%5]+'" d="'+marks[i%5]+'"/></svg>'+name+'</div>').join('');
+    $('companies').innerHTML=logos+logos;
+    // 地图底层在尺寸或指标变化时重绘，动态图层单独限帧，保持展厅长时运行占用可控。
+    const atlas=$('atlas'), W=900, H=650, tau=Math.PI*2;
+    const base=$('base').getContext('2d'), light=$('light').getContext('2d');
+    const outline=new Path2D();
+    const edges=new Map();
+    const project=([x,y])=>{
+        const v=(y-484)/27034;
+        return [445+((x-594)/17685-.5)*693*(.93+v*.14)+(v-.5)*68,68+v*507];
+    };
+    // 共享边界只算内部分隔线，外缘单独做发光和分层描边。
+    areas.forEach(a=>{
+        a.shape=new Path2D();
+        a.rings.forEach(points=>{
+            const ring=points.map(project);
+            ring.forEach(([x,y],i)=>{
+                if (!i) return a.shape.moveTo(x,y);
+                a.shape.lineTo(x,y);
+                const key=[points[i-1].join(','),points[i].join(',')].sort().join('/');
+                if(edges.has(key)) edges.delete(key);
+                else edges.set(key,[ring[i-1],ring[i]]);
+            });
+            a.shape.closePath();
+        });
+    });
+    edges.forEach(([a,b])=>{outline.moveTo(...a);outline.lineTo(...b);});
+    function circle(c,x,y,r,color,weight=1,scale=1){
+        c.beginPath();c.ellipse(x,y,r,r*scale,0,0,tau);
+        c.lineWidth=weight;c.strokeStyle=color;c.stroke();
+    }
+    function glow(c,x,y,r,rgb,power){
+        const g=c.createRadialGradient(x,y,0,x,y,r);
+        g.addColorStop(0,'rgba('+rgb+','+power+')');
+        g.addColorStop(1,'rgba('+rgb+',0)');
+        c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);
+    }
+    function stroke(c,path,color,w){
+        c.strokeStyle=color;c.lineWidth=w;c.stroke(path);
+    }
+    function line(c,x1,y1,x2,y2,color,w){
+        c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);
+        c.strokeStyle=color;c.lineWidth=w;c.stroke();
+    }
+    function drawMap(){
+        const c=base;
+        c.clearRect(0,0,W,H);
+        let seed=52931;
+        const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+        // 绘制等轴网格、轨道和刻度盘。深色底层比高亮投影更靠下。
+        c.save();
+        c.translate(444,359);
+        c.scale(1,.663);
+        const haze=c.createRadialGradient(0,0,60,0,0,468);
+        haze.addColorStop(0,'#1262b977');haze.addColorStop(.72,'#0071dd29');haze.addColorStop(1,'#00397200');
+        c.fillStyle=haze;c.fillRect(-470,-470,940,940);
+        for(let i=-12;i<=12;i++){
+            const v=i*33;
+            const extent=Math.sqrt(425*425-v*v);
+            line(c,v,-extent,v,extent,'#57b3ff17',.8);
+            line(c,-extent,v,extent,v,'#57b3ff17',.8);
+        }
+        for(const r of [264,303,343,380,389,419])circle(c,0,0,r,'#3a9df052',1.1);
+        for(let i=0;i<240;i++){
+            c.rotate(tau/240);
+            line(c,393,0,i%10?398:410,0,i%10?'#499ff58c':'#84deffcc',i%10?1:2);
+        }
+        c.setLineDash([52,7,4,7,8,76]);
+        circle(c,0,0,382,'#2683f383',4);
+        c.restore();
+        for(let i=0;i<540;i++){
+            const x=rnd()*900,y=rnd()*650;
+            c.fillStyle='rgba(100,202,255,'+rnd()*.57+')';
+            c.fillRect(x,y,1+rnd()*1.5,1.5);
+        }
+        // 厚度、底部冷光和外缘光带分层绘制，区界不重复挤出。
+        c.save();
+        c.translate(0,26);
+        c.shadowColor='#007dff';c.shadowBlur=24;
+        stroke(c,outline,'#117bff',5);
+        c.shadowBlur=0;
+        stroke(c,outline,'#51e7ff',1.3);
+        c.restore();
+        for(let depth=22;depth>=1;depth--){
+            c.save();c.translate(0,depth);
+            stroke(c,outline,depth===20?'#2aabff':depth===14?'#1866b5':'hsl(214,95%,'+(16+(22-depth)*.86)+'%)',2.1);
+            c.restore();
+        }
+        const max=Math.max(...areas.map(a=>a[mode]));
+        areas.forEach((a,i)=>{
+            c.save();
+            c.clip(a.shape);
+            const intensity=a[mode]/max;
+            const g=c.createLinearGradient(a.x-46,a.y-105,a.x+46,a.y+125);
+            g.addColorStop(0,'hsl('+(214-28*intensity)+',84%,'+(28+16*intensity)+'%)');
+            g.addColorStop(.95,'hsl('+(219-21*intensity)+',94%,'+(15+16*intensity)+'%)');
+            c.fillStyle=g;c.fillRect(0,0,W,H);
+            glow(c,a.x,a.y,94,'8,233,255',.18+.45*intensity);
+            c.shadowColor='#31dfff';c.shadowBlur=14;
+            stroke(c,a.shape,'#60eaff8a',4);
+            c.shadowBlur=0;
+            // 细小光点和网格模拟城市灯光，不表达街道、企业坐标或个人位置。
+            for(let y=32;y<595;y+=5)for(let x=62;x<845;x+=6){
+                if(Math.abs(x-a.x)>250 || Math.abs(y-a.y)>210)continue;
+                c.fillStyle='rgba(107,226,255,'+(.09+rnd()*.31)+')';
+                c.fillRect(x+y%2*3,y,1.35,1);
+            }
+            for(let j=0;j<62;j++){
+                let x=a.x+(rnd()-.5)*245,y=a.y+(rnd()-.5)*180;
+                const angle=rnd()*tau;
+                c.beginPath();c.moveTo(x,y);
+                for(let k=0;k<10;k++){
+                    x+=Math.cos(angle+k*.08)*6+rnd()*4-2;
+                    y+=Math.sin(angle+k*.08)*4+rnd()*4-2;
+                    c.lineTo(x,y);
+                }
+                c.lineWidth=.7;c.strokeStyle='#60bcff3b';c.stroke();
+            }
+            for(let j=0;j<700;j++){
+                const angle=rnd()*tau,r=Math.pow(rnd(),1.6)*112;
+                c.fillStyle=rnd()<.22?'#ffefc2a8':'#9cfcff95';
+                c.fillRect(a.x+Math.cos(angle)*r,a.y+Math.sin(angle)*r*.68,1+rnd()*1.5,1);
+            }
+            c.restore();
+            stroke(c,a.shape,'#66defdcc',1.26);
+        });
+        stroke(c,outline,'#96f6ff',1.85);
+        // 鼠标与键盘均可选择地名，绘制区县间示意连接，不代表实际通勤路线。
+        areas.forEach(a=>{
+            if(a===areas[0]) return;
+            const origin=areas[0];
+            const midX=(a.x+origin.x)/2,midY=Math.min(a.y,origin.y)-Math.hypot(a.x-origin.x,a.y-origin.y)*.29-12;
+            a.path=t=>{
+                const s=1-t;
+                return [s*s*a.x+2*s*t*midX+t*t*origin.x,s*s*a.y+2*s*t*midY+t*t*origin.y];
+            };
+            c.beginPath();c.moveTo(a.x,a.y);c.quadraticCurveTo(midX,midY,origin.x,origin.y);
+            c.strokeStyle='#96fcff99';c.lineWidth=1.2;c.stroke();
+        });
+    }
+    const pins=areas.map((a,i)=>{
+        const button=document.createElement('button');
+        button.className='pin';button.textContent=a.name;
+        button.style.left=(a.x+a.dx)/W*100+'%';
+        button.style.top=(a.y+a.dy)/H*100+'%';
+        button.onclick=()=>selectArea(i,true);
+        $('pins').append(button);
+        return button;
+    });
+    function selectArea(index,manual=false){
+        selected=(index+areas.length)%areas.length;
+        untilArea=elapsed+(manual?18000:7500);
+        const a=areas[selected];
+        pins.forEach((pin,i)=>{
+            pin.setAttribute('aria-pressed',String(i===selected));
+            pin.title=areas[i].name+' · '+(mode==='jobs'?'在招岗位 ':'活跃求职者 ')+fmt(areas[i][mode]);
+        });
+        $('district').innerHTML='<strong>'+marker+a.name+'</strong>'+
+            [[mode==='jobs'?'在招岗位':'活跃求职者',fmt(a[mode])],['今日投递',fmt(a.today)],['平均月薪','¥'+fmt(a.pay)]].map(([label,val])=>
+                '<div><small>'+label+'</small><b>'+val+'</b></div>').join('');
+        drawLight(elapsed);
+    }
+    $('prev').onclick=()=>selectArea(selected-1,true);
+    $('next').onclick=()=>selectArea(selected+1,true);
+    all('[data-mode]').forEach(el=>el.onclick=()=>{
+        all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
+        mode=el.dataset.mode;
+        drawMap();selectArea(selected,true);
+    });
+    function drawLight(ms){
+        const c=light,t=ms/1000;
+        c.clearRect(0,0,W,H);
+        c.save();c.translate(444,359);c.scale(1,.663);c.rotate(t*.12);
+        for(let i=0;i<4;i++){
+            c.rotate(tau/4);c.beginPath();c.arc(0,0,389,0,.44);
+            c.lineWidth=2.8;c.strokeStyle='#44ccffbc';c.stroke();
+            glow(c,389,0,20,'47,199,255',.67);
+            circle(c,389,0,2.4,'#afffff',2);
+        }
+        c.restore();
+        const active=areas[selected];
+        c.save();c.shadowColor='#ffb54b';c.shadowBlur=12;
+        c.fillStyle='rgba(255,179,54,'+(.22+Math.sin(t*2)*.045)+')';
+        c.fill(active.shape);
+        stroke(c,active.shape,'#ffd896',2.2);
+        c.restore();
+        areas.forEach((a,i)=>{
+            if(!a.path)return;
+            const phase=(t*.26+i*.37)%1;
+            const gold=selected===i || selected===0 && i%2===0;
+            for(let k=0;k<15;k++){
+                const u=phase-k*.013;
+                if(u<=0) break;
+                line(c,...a.path(u),...a.path(Math.max(0,u-.014)),gold?'rgba(255,211,119,'+(1-k/15)+')':'rgba(130,255,255,'+(1-k/15)+')',2.7-k*.12);
+            }
+            const [x,y]=a.path(phase);
+            glow(c,x,y,11,gold?'255,179,63':'34,236,255',.9);
+            circle(c,x,y,1.5,'#fff',2);
+        });
+        const highest=Math.max(...areas.map(z=>z[mode]));
+        areas.forEach((a,i)=>{
+            const on=i===selected;
+            const color=on?'255,192,79':'65,248,255';
+            const peak=22+64*a[mode]/highest+(on?18:0);
+            c.save();c.translate(a.x,a.y);
+            for(let j=0;j<2;j++){
+                const p=(t*.48+i*.28+j*.5)%1;
+                circle(c,0,0,7+p*(on?40:25),'rgba('+color+','+(1-p)*.95+')',1.4,.54);
+            }
+            const beam=c.createLinearGradient(0,0,0,-peak);
+            beam.addColorStop(0,'rgba('+color+',.85)');
+            beam.addColorStop(1,'rgba('+color+',0)');
+            c.fillStyle=beam;
+            c.beginPath();c.moveTo(-5,0);c.lineTo(-12,-peak);c.lineTo(12,-peak);c.lineTo(5,0);c.fill();
+            line(c,0,0,0,-peak,beam,2.6);
+            glow(c,0,0,on?26:17,color,1);
+            circle(c,0,0,on?13:8,'rgb('+color+')',2.2,.67);
+            circle(c,0,0,on?4:2.6,'#fff',3.7);
+            c.restore();
+        });
+    }
+    // 根据实际画布像素做命中检测，缩放后点击轮廓与点击地名效果相同。
+    const overlay=$('light');
+    function hit(e){
+        const rect=overlay.getBoundingClientRect();
+        const x=(e.clientX-rect.left)*overlay.width/rect.width;
+        const y=(e.clientY-rect.top)*overlay.height/rect.height;
+        return areas.findIndex(a=>light.isPointInPath(a.shape,x,y));
+    }
+    overlay.onpointermove=e=>overlay.style.cursor=hit(e)<0?'default':'pointer';
+    overlay.onclick=e=>{
+        const i=hit(e);
+        if(i>=0) selectArea(i,true);
+    };
+    function resize(){
+        const ratio=Math.min(2,Math.max(1.5,devicePixelRatio),1850/atlas.clientWidth);
+        for(const ctx of [base,light]){
+            ctx.canvas.width=Math.round(atlas.clientWidth*ratio);
+            ctx.canvas.height=Math.round(atlas.clientHeight*ratio);
+            ctx.setTransform(ctx.canvas.width/W,0,0,ctx.canvas.height/H,0,0);
+        }
+        drawMap();drawLight(elapsed);
+    }
+    new ResizeObserver(resize).observe(atlas);
+    resize();selectArea(0);
+    clock();setInterval(clock,1000);
+
+    // 只在页面可见时绘制，暂停时仍可手动切换区县和查看趋势。
+    let last=0,request=0;
+    function animate(now){
+        request=requestAnimationFrame(animate);
+        if (now-last<1000/30) return;
+        const prev=elapsed;
+        elapsed+=last?Math.min(150,now-last):35;
+        last=now;
+        if(prev<1400) totals.forEach(el=>el.textContent=fmt(el.dataset.value*(1-Math.pow(1-Math.min(1,elapsed/1400),4))));
+        if(elapsed>=untilArea) selectArea(selected+1);
+        if(elapsed>=untilDegree){showDegree((degree+1)%degrees.length);untilDegree=elapsed+4200;}
+        const crossed=n=>Math.floor(elapsed/n)!==Math.floor(prev/n);
+        if(crossed(13000)){jobPage=(jobPage+5)%jobs.length;showJobs();}
+        if(crossed(18000)){noticePage=(noticePage+3)%notices.length;showNotices();}
+        if(crossed(22000)){eventPage=(eventPage+2)%fairs.length;showEvents();}
+        drawLight(elapsed);
+    }
+    function resume(){
+        cancelAnimationFrame(request);last=0;
+        const label=paused?'播放动效':'暂停动效';
+        document.body.classList.toggle('paused',paused);
+        $('motion').title=label;$('motion').setAttribute('aria-label',label);
+        $('motion').innerHTML=svg(paused?'M6 4v16l13-8z':'M8 5v14M16 5v14');
+        if(!paused&&!document.hidden) request=requestAnimationFrame(animate);
+        if(paused){
+            elapsed=Math.max(elapsed,1400);
+            totals.forEach(el=>el.textContent=fmt(el.dataset.value));
+        }
+    }
+    $('motion').onclick=()=>{paused=!paused;resume();};
+    document.addEventListener('visibilitychange',resume);
+    prefers.addEventListener('change',()=>{paused=prefers.matches;resume();});
+    if(!document.fullscreenEnabled) $('full').hidden=true;
+    $('full').onclick=async()=>{
+        try {
+            if(document.fullscreenElement) await document.exitFullscreen();
+            else await document.documentElement.requestFullscreen();
+        } catch { $('full').title='请按 F11 进入全屏'; }
+    };
+    document.addEventListener('fullscreenchange',()=>{
+        const label=document.fullscreenElement?'退出全屏':'全屏';
+        $('full').title=label;$('full').setAttribute('aria-label',label);
+    });
+    resume();
+})();

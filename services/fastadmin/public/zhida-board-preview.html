@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>职达 · 曲靖市招聘数据大屏（模拟数据）</title>
+<link rel="stylesheet" href="/assets/css/zhida-preview.css">
+<script defer src="/assets/js/zhida-preview-regions.js"></script>
+<script defer src="/assets/js/zhida-preview.js"></script>
+</head>
+<body>
+<main>
+    <header>
+        <div class="identity">
+            <svg viewBox="0 0 54 42" aria-hidden="true">
+                <defs><linearGradient id="logo" x2=".8" y2="1"><stop stop-color="#87faff"/><stop offset=".55" stop-color="#2ccaff"/><stop offset="1" stop-color="#3b63ff"/></linearGradient></defs>
+                <path fill="url(#logo)" d="M13 3h32l-9 10H4zM1 36l26-24h12L22 29h29l-9 10H1z"/>
+                <path fill="#fff" d="M41 3h12L29 26H17z"/>
+            </svg>
+            <b>职达</b><span class="demo">模拟数据</span>
+        </div>
+        <div class="mast">
+            <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id="sheen" x2="0" y2="1"><stop stop-color="#0a4788" stop-opacity="0"/><stop offset="1" stop-color="#0e70d6" stop-opacity=".42"/></linearGradient>
+                    <linearGradient id="edge"><stop stop-color="#056ef7" stop-opacity="0"/><stop offset=".45" stop-color="#3ecaff"/><stop offset=".5" stop-color="#fff"/><stop offset=".55" stop-color="#3ecaff"/><stop offset="1" stop-color="#056ef7" stop-opacity="0"/></linearGradient>
+                </defs>
+                <path fill="url(#sheen)" d="M170 0H830L740 83H260Z"/>
+                <g fill="none" stroke="url(#edge)">
+                    <path d="M0 51H203L250 94H750L797 51H1000" opacity=".55"/>
+                    <path d="M0 39H209L260 83H740L791 39H1000" stroke-width="2"/>
+                    <path d="M0 39H209L260 83H740L791 39H1000" class="glint" stroke-width="3"/>
+                </g>
+            </svg>
+            <h1>曲靖市招聘数据大屏</h1>
+        </div>
+        <div class="controls">
+            <time id="date"></time><time id="time"></time>
+            <button id="motion" aria-label="暂停动效" title="暂停动效"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+            <button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/></svg></button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <section class="center" aria-label="曲靖市招聘概览">
+            <div id="metrics"></div>
+            <div class="map">
+                <div class="mode" role="group" aria-label="地图指标">
+                    <button data-mode="jobs" aria-pressed="true">在招岗位</button>
+                    <button data-mode="talent" aria-pressed="false">活跃求职者</button>
+                </div>
+                <div class="legend"><i></i> 低 <span></span> 高</div>
+                <div id="atlas">
+                    <canvas id="base" aria-hidden="true"></canvas>
+                    <canvas id="light" aria-hidden="true"></canvas>
+                    <div id="pins" role="group" aria-label="选择区县"></div>
+                </div>
+                <small class="source">区县示意 · DataV.GeoAtlas</small>
+            </div>
+            <div class="focus">
+                <button id="prev" aria-label="上一区县">‹</button>
+                <div id="district"></div>
+                <button id="next" aria-label="下一区县">›</button>
+            </div>
+        </section>
+
+        <aside class="left">
+            <section class="panel">
+                <div class="heading"><h2>招聘趋势</h2>
+                    <div class="mode" role="group" aria-label="趋势周期"><button data-days="7" aria-pressed="true">7天</button><button data-days="30" aria-pressed="false">30天</button></div>
+                </div>
+                <div class="keys"><span>简历投递</span><span>新增岗位</span></div>
+                <div id="trend" tabindex="0" role="img" aria-label="每日投递和新增岗位，方向键可逐日查看"><svg></svg><output hidden></output></div>
+            </section>
+            <section class="panel">
+                <div class="heading"><h2>行业需求排行</h2><small>在招岗位 / 个</small></div>
+                <ol id="ranks"></ol>
+            </section>
+            <section class="panel">
+                <div class="heading"><h2>求职者学历分布</h2><small>近 30 天</small></div>
+                <div class="education">
+                    <div class="dial"><svg viewBox="0 0 200 200"></svg><div><b></b><span></span></div></div>
+                    <div id="degrees"></div>
+                </div>
+            </section>
+        </aside>
+        <aside class="right">
+            <section class="panel">
+                <div class="heading"><h2>热门岗位</h2><small class="signal">动态展播</small></div>
+                <div id="jobs" class="rows"></div>
+            </section>
+            <section class="panel">
+                <div class="heading"><h2>招考公告</h2><small>示例 · 报名截止</small></div>
+                <div id="notices" class="rows"></div>
+            </section>
+            <section class="panel">
+                <div class="heading"><h2>招聘会预告</h2><small>示例 · 近期场次</small></div>
+                <div id="events" class="rows"></div>
+            </section>
+        </aside>
+    </div>
+    <section class="show">
+        <h2>名企展播</h2>
+        <div class="belt"><div id="companies"></div></div>
+    </section>
+</main>
+</body>
+</html>

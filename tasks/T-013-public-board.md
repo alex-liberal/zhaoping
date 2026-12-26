@@ -19,3 +19,17 @@
 删除底部更新时间和公开信息说明，收回对应网格行。右上角时钟、各栏失败提示、每分钟刷新和轮播保留。Windows Edge 运行 node services/fastadmin/tests/zhida-board.cjs，验证无页脚、末行知名企业、时钟、四档宽度、匿名加载和断网恢复。仅发布 HTML 和 JS，回退时一起恢复。
 
 正式发布备份 release.50uxh70y，两个线上文件哈希一致，--live 无页脚、时钟及匿名重载检查通过。
+
+### 招聘大屏视觉预览（基线 937288a）
+
+对应 REQ-OPS-001、REQ-JOB-004、REQ-FAIR-001。预览路径 /zhida-board-preview.html 独立于 /zhida-board.html 和管理后台入口。只供评审展示效果，标题区常驻模拟数据标记，日期、岗位、数量、薪资、企业名称和活动均为演示，不能据此投递或报名。预览不请求任何业务接口，不使用管理会话，不写数据库。确认版式后，新增统计项还需明确定义和公开范围。没有真实来源时不得在正式页回退到样本。
+
+操作方式为点击地图轮廓或地名、左右箭头选择区县，点击指标切换热度。趋势支持 7 天和 30 天，悬停或用左右键查看数值。动效采用双层 Canvas，静态轮廓按尺寸或指标重绘，光效层限制帧率，隐藏页面时停止绘制。区县约 7.5 秒切换，手动切换后停留约 18 秒。可暂停与全屏，遵循系统减弱动画偏好。区域中心、连线、点阵和高度仅为视觉示意，不能用于地理测量或真实人员流动分析。
+
+参考 [GitHub 三维数据大屏](https://github.com/knight-L/sc-datav)、[X 数据地形](https://blog.x.com/en/company/the-topography-of-tweets)、[Observable 流向图](https://observablehq.com/%40neocarto/flow-map) 和 [掘金大屏专题](https://juejin.cn/collection/7028526965518761991) 的图层、视觉密度及轮播方式，交互与绘图代码独立实现。
+
+区县外形来自 [DataV.GeoAtlas 曲靖轮廓](https://geo.datav.aliyun.com/areas_v3/bound/530300_full.json)，原文件 SHA256 为 BD37926AA632521F63B733FDF572E5988633444B7FC493CF4DD27DFC7BBFE470。只保留行政区名和轮廓坐标，投影用于区域示意。数字字形来自 [Chakra Petch 600 Latin](https://cdn.jsdelivr.net/npm/@fontsource/chakra-petch@5.2.6/files/chakra-petch-latin-600-normal.woff2)，[SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/chakrapetch/OFL.txt) 许可随字体一并提供。
+
+验证环境 Windows、Edge、Node 24。指定 PW_MODULE 为 Playwright 路径，运行 node services/fastadmin/tests/board-preview.cjs，验证六档尺寸、地图选择、趋势和指标切换、暂停恢复、全屏、减弱动画和无业务请求。加 --live 可核对独立预览页。发布仅添加预览模板、样式、两个脚本、字体及许可，撤下同批预览资源即可回退。正式大屏不引用这些文件。
+
+预览发布备份 release.7kpl4pxw。六个静态文件哈希一致，线上与本地六档尺寸测试通过。另以 1366 × 768 连续观察 24 秒，区县、岗位、公告、招聘会轮换通过。离线单文件在断网环境打开并切换区县通过。既有正式大屏、数据库和后台入口均未改动。
