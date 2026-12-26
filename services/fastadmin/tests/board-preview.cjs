@@ -23,20 +23,31 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
             return live?route.continue():route.fulfill({path:path.join(root,url.pathname)});
         });
         await page.goto(base+'/zhida-board-preview.html');
-        await page.waitForSelector('.pin');
+        await page.waitForSelector('.pin',{state:'attached'});
+        assert.match(await page.title(),/演示大屏/);
+        assert.equal(await page.locator('.demo').count(),0);
         await page.evaluate(()=>document.fonts.ready);
-        await page.waitForTimeout(2600);
+        await page.waitForTimeout(2650);
         const energy=page.getByRole('switch',{name:'节能模式'});
         if(await energy.isChecked())await energy.click();
         await page.waitForTimeout(320);
         async function capture(name){
             if(process.env.BOARD_PATH) await page.screenshot({path:path.join(process.env.BOARD_PATH,'qujing-'+name+'.png'),fullPage:true});
         }
+        if(await page.getAttribute('#reel','aria-pressed')==='true')await page.click('#reel');
+        await page.waitForSelector('.pin');
         await capture('screen');
+        // 复用主画布的三幕按顺序放映。节能开关必须能立即终止并返回原有地图。
+        await page.click('#reel');
+        await page.waitForSelector('body.film');
+        await page.waitForTimeout(500);
+        assert.equal(await page.locator('canvas').count(),4);
         // 同一设备重载不丢失手动选择，切换模式不改变主题、区县或读数。
         const volume=()=>page.locator('#light').evaluate(el=>el.width*el.height);
         const high=await volume();
         await energy.click();
+        await page.waitForSelector('body:not(.film)');
+        assert(await page.isHidden('#reel'));
         const low=await volume();
         assert(low<high,'节能模式应减少地图绘制像素');
         assert.equal(await page.getAttribute('body','data-power'),'eco');
@@ -56,7 +67,7 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         assert.equal(await page.locator('.pin[data-count]').count(),9);
         assert.equal(await page.locator('.metric strong').first().getAttribute('data-end'),'12,846');
         assert.equal(await page.locator('.pin').count(),9);
-        assert(await page.getByText('模拟数据').isVisible());
+        assert(!/模拟数据|模拟场景/.test(await page.innerText('body')));
         // 反复滚动不能断层。检测一轮结束前后，相同内容在画面里的实际位置。
         const tracks=page.locator('.stream,#companies');
         assert.equal(await tracks.count(),4);

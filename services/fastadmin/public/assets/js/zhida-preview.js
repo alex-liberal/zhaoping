@@ -1,9 +1,9 @@
-// 仅用于视觉评审。所有业务数据均为本地合成样本，不读写生产接口。
+// 正式和演示页面共享绘图逻辑，数据源在各自的 HTML 中分别加载，不根据用户参数切换。
 (() => {
     'use strict';
     const $ = id => document.getElementById(id);
     const all = selector => [...document.querySelectorAll(selector)];
-    const fmt = value => Math.round(value).toLocaleString('en-US');
+    const fmt = value => value==null?'—':Math.round(value).toLocaleString('en-US');
     const colors = ['#4eeeff','#488aff','#967aff','#ffbd6c','#44e7b1'];
     const svg = (d,cls='') => '<svg class="'+cls+'" aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
     const marker = svg('M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0','district-icon');
@@ -15,33 +15,22 @@
         'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
         'M2 20h20M5 16v-4h3v4zm6 0V8h3v8zm6 0V4h3v12z'
     ];
-    const firms = ['云岭智造','珠源数科','麒越新材','云澜教育','星瀚能源','爨乡文旅','沐辰医疗','山海物流','禾谷食品','云启精工'];
-    const jobs = [
-        ['电气工程师',0,'8–12K',2],['软件开发工程师',1,'10–16K',0],['生产主管',2,'7–11K',1],
-        ['高中数学教师',3,'6–10K',3],['光伏设备技术员',4,'7–12K',2],['景区运营专员',5,'5–8K',1],
-        ['康复治疗师',6,'6–9K',4],['供应链计划员',7,'6–9K',5],['品控专员',8,'5–7K',1],['数控工艺工程师',9,'8–14K',2]
-    ];
-    const fairs = [
-        ['高校毕业生就业双选会','曲靖市人才服务中心',2],['先进制造业人才专场','经开区人才广场',5],
-        ['珠源英才春风招聘会','麒麟区人力资源市场',8],['新能源产业专场招聘会','沾益区就业服务中心',11]
-    ];
-    // 岗位、人才、企业、今日投递、平均月薪，最后四个数是投影标记和对应地名的排版偏移。
-    const samples = {
-        '麒麟区':[3628,9860,526,1256,6850,411,378,6,33],
-        '沾益区':[1612,4336,206,617,6180,369,304,-2,-35],
-        '马龙区':[829,2180,117,286,5600,246,381,-23,-32],
-        '陆良县':[1156,3392,162,415,5910,360,447,-25,34],
-        '师宗县':[586,1724,84,217,5380,494,527,0,32],
-        '罗平县':[930,2375,151,368,5790,614,454,41,26],
-        '富源县':[1306,3117,175,409,6320,606,350,44,-25],
-        '会泽县':[693,2948,108,292,5510,227,172,-7,-36],
-        '宣威市':[2106,6660,327,756,6450,491,217,16,-36]
+    // 地图锚点及文字偏移量，不含业务数据。
+    const pinsXY = {
+        '麒麟区':[411,378,6,33],
+        '沾益区':[369,304,-2,-35],
+        '马龙区':[246,381,-23,-32],
+        '陆良县':[360,447,-25,34],
+        '师宗县':[494,527,0,32],
+        '罗平县':[614,454,41,26],
+        '富源县':[606,350,44,-25],
+        '会泽县':[227,172,-7,-36],
+        '宣威市':[491,217,16,-36]
     };
-    const areas = boardShapes.map(([name,...rings])=>{
-        const [jobs,talent,firms,today,pay,x,y,dx,dy]=samples[name];
-        return {name,rings,jobs,talent,firms,today,pay,x,y,dx,dy};
+    const areas=boardShapes.map(([name,...rings])=>{
+        const [x,y,dx,dy]=pinsXY[name];
+        return {name,rings,x,y,dx,dy};
     });
-    const sum = key=>areas.reduce((a,b)=>a+b[key],0);
     let scene='blue', elapsed=0, selected=0, mode='jobs', degree=0, untilArea=7500, untilDegree=4200;
     const plusDay = offset => new Date(Date.now()+offset*86400000);
     const china = options=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',...options});
@@ -56,12 +45,13 @@
             const changed=!!date;
             date=current;
             $('date').textContent=date.replaceAll('/','.');
-            if(changed){saveLists();cursors.clear();calendar();plot();}
+            if(changed&&!live){saveLists();cursors.clear();calendar();plot();}
         }
     }
     // 全市视图的高亮是九区县巡览。显式点选则锁定范围，直到用户返回全市。
     const stage=createShowStage();
-    const model=createEmploymentModel(areas,fmt);
+    const model=createEmploymentModel(areas,fmt,{stream,repeat,svg,icons,colors,copy,short,plusDay});
+    const live=!!model.live;
     let scope=-1, degrees=[], series=[];
     const currentModes={};
     areas.forEach((a,i)=>$('scope').add(new Option(a.name,String(i))));
@@ -72,7 +62,7 @@
         if(button)filter(Number(button.dataset.district));
     };
     function filter(index){
-        scope=index;
+        stopFilm();scope=index;
         updatePanels();
         selectArea(index<0?0:index);
         if(index>=0)stage.link(index);
@@ -90,8 +80,9 @@
         showDegree(degree);
     }
     function updatePanels(){
-        $('fixedScope').textContent=scope<0?'曲靖全市':areas[scope].name+' · 已锁定';
+        $('fixedScope').textContent=scope<0?(live?'全站公开':'曲靖全市'):areas[scope].name+' · 已锁定';
         ({degrees,series}=model.render(scene,scope,mode));
+        if(live)return;
         drawDegree();
         plot();
         calendar();
@@ -116,7 +107,7 @@
             dot.setAttribute('cy',dot.dataset.levels.split(',')[i]);
         });
     }
-    const chart=$('trend'), graph=chart.querySelector('svg'), tip=chart.querySelector('output');
+    const chart=$('trend'), graph=chart?.querySelector('svg'), tip=chart?.querySelector('output');
     function plot(){
         tip.hidden=true;
         if(!chart.clientWidth)return;
@@ -155,6 +146,7 @@
         chartDay=-1;
         trendReading(days-1);
     }
+    if(chart){
     new ResizeObserver(()=>{if(series.length)plot();}).observe(chart);
     setInterval(()=>{
         if(!document.hidden && chart.clientWidth && tip.hidden){
@@ -178,6 +170,7 @@
         all('[data-days]').forEach(b=>b.setAttribute('aria-pressed',String(el===b)));
         plot();
     });
+    }
     function copy(a,b){
         return '<div class="copy"><p>'+a+'</p>'+(b?'<small>'+b+'</small>':'')+'</div>';
     }
@@ -224,43 +217,10 @@
         if(document.hidden)anim.pause();
         playingLists.set(view,{anim,key,step:seconds*1000,visible,start,count:data.length});
     }
-    // 三栏始终使用同一份区县活动清单。各地模拟样本归入同一个全市列表。
-    const boardJobs=[],boardNotices=[],boardFairs=[];
-    const noticeNames=['教育系统专项招聘','青年就业见习招募','基层服务岗位招考','社区工作者招聘','卫生人才引进','公共服务岗位招聘'];
-    areas.forEach((a,i)=>{
-        for(let j=0;j<6;j++){
-            const [title,company,pay,icon]=jobs[(i+j)%jobs.length];
-            boardJobs.push({i,title,company,pay,icon,heat:110+(i*71+j*41)%254});
-            boardNotices.push({i,title:a.name+noticeNames[(i+j)%6],delay:2+j*4+i%5,start:j*4+i%5-6});
-        }
-        for(let j=0;j<4;j++)boardFairs.push({i,title:fairs[(i+j)%4][0],delay:1+j*5+i%6});
-    });
     function calendar(){
         saveLists();
-        const group=list=>list.filter(item=>scope<0||item.i===scope);
-        const byDate=(a,b)=>a.delay-b.delay;
-        const listings=group(boardJobs).sort((a,b)=>b.heat-a.heat).slice(0,10);
-        stream('jobs',listings,scene==='ice'?3:4,7,({title,company,pay,icon,i},k)=>
-            '<div class="job"><span class="icon" style="--tone:'+colors[k%colors.length]+'">'+svg(icons[icon])+'</span>'+
-            copy(title,areas[i].name+' · '+firms[company])+'<b>'+pay.replace('K','')+'</b></div>');
-        stream('notices',group(boardNotices).sort(byDate).slice(0,9),scene==='ice'?5:2,8,({title,delay,start})=>
-            '<div class="notice">'+(start>0?'<span class="soon">待报名</span>':'<span>报名中</span>')+copy(title)+'<time>'+short.format(plusDay(delay))+'</time></div>');
-        stream('events',group(boardFairs).sort(byDate).slice(0,8),scene==='ice'?4:2,10,({title,delay,i})=>{
-            const [month,d]=short.format(plusDay(delay)).split('/');
-            return '<div class="event"><time><b>'+d+'</b>'+month+'月</time>'+copy(title,'09:00　'+areas[i].name+'就业服务中心')+'</div>';
-        });
-        const owners=scope<0?firms.map((_,i)=>i):[...new Set(listings.map(j=>j.company))];
-        let logos=owners.map(i=>'<div class="company"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="'+colors[(i*3)%5]+'" d="'+marks[i%5]+'"/></svg>'+firms[i]+'</div>').join('');
-        if(owners.length<9)logos+=logos;
-        $('companies').innerHTML=repeat(logos,'firm-group');
+        model.calendar(scene,scope);
     }
-    const marks=[
-        'M2 19 12 2l10 17h-5L12 10l-5 9zm7 2 3-6 3 6z',
-        'M1 7 12 1l11 6-11 6zm0 4 11 6 11-6v5l-11 6-11-6z',
-        'M2 21V9l5-4v16zm7 0V6l6-5v20zm8 0V9l5-4v16z',
-        'M2 4q9 0 9 9v9Q2 18 2 9zm20 0q-9 0-9 9v9q9-4 9-13z',
-        'M2 12 12 2l10 10-10 10-4-4 6-6-2-2-6 6z'
-    ];
     // 地图底层在尺寸或指标变化时重绘，动态图层单独限帧，保持展厅长时运行占用可控。
     const atlas=$('atlas'), W=900, H=650, tau=Math.PI*2;
     const base=$('base').getContext('2d'), light=$('light').getContext('2d');
@@ -305,7 +265,7 @@
     }
     let terrain=null,projected=null;
     function degrade(){
-        terrain=null;
+        terrain=null;stopFilm();
         $('mesh').hidden=true;
         document.body.dataset.renderer='canvas';
         if(scene==='blue')chooseScene('blue',true);
@@ -361,7 +321,7 @@
             stroke(c,outline,depth===31?'#49cfff':depth===23?'#266ded':depth===7?'#358cd6':'hsl(215,95%,'+(12+(33-depth)*.76)+'%)',2.1);
             c.restore();
         }
-        const max=Math.max(...areas.map(a=>a[mode]));
+        const max=Math.max(1,...areas.map(a=>a[mode]));
         areas.forEach((a,i)=>{
             c.save();
             c.clip(a.shape);
@@ -447,7 +407,56 @@
         tourLabel();
     };
     setInterval(tourTick,250);
+    // 正常导航优先于动画。单幕只占开场的几秒，手动展映支持完整三幕；节能模式不启动。
+    const filmButton=$('reel');
+    let film=null;
+    function stopFilm(){
+        if(!film)return;
+        film=null;
+        terrain?.releaseCloud();
+        document.body.classList.remove('film');
+        $('mesh').hidden=scene!=='blue'||!terrain;
+        filmButton.textContent='三幕回放';
+        filmButton.setAttribute('aria-pressed','false');
+        projected=null;
+    }
+    function startFilm(part){
+        stopFilm();
+        if(stage.eco||!window.createBoardFilm||document.hidden||part<0)return;
+        const render=createBoardFilm(light,areas,fmt);
+        film={render,part,start:performance.now()};
+        document.body.classList.add('film');
+        $('mesh').hidden=!terrain;
+        filmButton.setAttribute('aria-pressed','true');
+        filmButton.textContent='返回地图';
+    }
+    function paintFilm(){
+        if(!film)return false;
+        const seconds=(performance.now()-film.start)/1000;
+        const allParts=film.part===3;
+        if(seconds>=(allParts?27:5.4)){
+            stopFilm();
+            return false;
+        }
+        const position=allParts?seconds:film.part*9+seconds*1.29;
+        try{
+            film.render(position,terrain,model.filmData(scope),areas);
+            return true;
+        }catch(error){
+            // 渲染不可用时回到可操作的地图，图表、列表和定时器不受影响。
+            stopFilm();
+            return false;
+        }
+    }
+    filmButton.onclick=()=>{
+        if(film)stopFilm();
+        else{
+            if(tour){deadline=performance.now()+30000;tourLabel();}
+            startFilm(3);
+        }
+    };
     function chooseScene(name,automatic=false){
+        stopFilm();
         const first=!document.body.dataset.theme;
         const old=first||stage.eco?[]:stage.points();
         if(!automatic)tour=false;
@@ -467,6 +476,7 @@
         resize();
         selectArea(scope<0?selected:scope);
         stage.play(old,automatic,first);
+        if(first||automatic||name==='orbit'||name==='radar')startFilm(['blue','radar','orbit'].indexOf(name));
     }
     const pins=areas.map((a,i)=>{
         const button=document.createElement('button');
@@ -490,6 +500,11 @@
             pin.setAttribute('aria-label',areas[i].name);
         });
         $('scopeState').textContent=scope<0?'巡览':'锁定';
+        if(live){
+            model.showDistrict(a,mode);
+            drawLight(elapsed);
+            return;
+        }
         $('district').innerHTML='<strong>'+marker+a.name+'</strong>'+
             [[model.labels[mode],fmt(a[mode])],...(scene==='pulse'?[['参会企业',fmt(a.booths)],['面试人数',fmt(a.interviews)]]:scene==='ice'?[['已回访',fmt(a.verified)],['招聘会',fmt(a.fairs)+' 场']]:[[mode==='today'?'面试邀请':'今日投递',fmt(mode==='today'?a.invites:a.today)],['平均月薪','¥'+fmt(a.pay)]])].map(([label,val])=>
                 '<div><small>'+label+'</small><b>'+val+'</b></div>').join('');
@@ -499,9 +514,9 @@
     $('next').onclick=()=>filter((selected+1)%9);
     all('[data-mode]').forEach(el=>el.onclick=()=>{
         all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
-        mode=el.dataset.mode;
+        stopFilm();mode=el.dataset.mode;
         currentModes[scene]=mode;
-        if(scene==='radar')updatePanels();
+        if(live||scene==='radar')updatePanels();
         drawMap();selectArea(selected);
     });
     // 选中区县随轮播抬升。侧壁按投影轮廓挤出，顶面沿用底图纹理，避免逐帧重建点阵。
@@ -598,6 +613,7 @@
     function drawLight(ms){
         const c=light,t=ms/1000;
         c.clearRect(0,0,W,H);
+        if(paintFilm())return;
         areas.forEach(a=>a.lift=0);
         if(scene!=='blue') return effects.frame(c,t,selected,!stage.eco);
         if(!stage.eco){
@@ -636,7 +652,7 @@
         points.forEach((p,i)=>{
             if(i>0&&(i-1)%4===group)transmit(c,origin,{...p,name:areas[i].name},i,t);
         });
-        const highest=Math.max(...areas.map(z=>z[mode]));
+        const highest=Math.max(1,...areas.map(z=>z[mode]));
         areas.forEach((a,i)=>{
             const on=a===hub;
             const color=on?'255,192,79':'65,248,255';
@@ -674,8 +690,9 @@
         if(light.isPointInPath(active.shape,x,y+active.lift*overlay.height/H)) return selected;
         return areas.findIndex(a=>light.isPointInPath(a.shape,x,y));
     }
-    overlay.onpointermove=e=>overlay.style.cursor=hit(e)<0?'default':'pointer';
+    overlay.onpointermove=e=>overlay.style.cursor=film||hit(e)<0?'default':'pointer';
     overlay.onclick=e=>{
+        if(film){stopFilm();return;}
         const i=hit(e);
         if(i>=0) filter(i);
     };
@@ -690,9 +707,13 @@
         }
         if(document.body.dataset.theme){drawMap();drawLight(elapsed);}
     }
-    stage.listen(resize);
+    stage.listen(()=>{stopFilm();resize();});
     new ResizeObserver(resize).observe(atlas);
     chooseScene(effects.initial());
+    if(live)model.start(()=>{
+        updatePanels();
+        drawMap();selectArea(selected);
+    });
     // 展厅专用地址可以直接开始展播，普通地址继续保持手工选屏。
     if(new URLSearchParams(location.search).get('tour')==='1')$('tour').click();
     clock();setInterval(clock,1000);
@@ -710,15 +731,15 @@
         // 六个页面共用同一播放速度，切回前台时限制首帧步长。
         elapsed+=last?Math.min(150,now-last):35;
         last=now;
-        if(scope<0&&elapsed>=untilArea)selectArea(selected+1);
-        if(elapsed>=untilDegree){showDegree((degree+1)%degrees.length);untilDegree=elapsed+4200;}
+        if(!film&&scope<0&&elapsed>=untilArea)selectArea(selected+1);
+        if(!live&&elapsed>=untilDegree){showDegree((degree+1)%degrees.length);untilDegree=elapsed+4200;}
         drawLight(elapsed);
         stage.paint(now);
         frameMs=frameMs*.95+(performance.now()-began)*.05;
     }
     function resume(){
         cancelAnimationFrame(request);last=0;
-        if(document.hidden)hiddenAt=performance.now();
+        if(document.hidden){stopFilm();hiddenAt=performance.now();}
         else if(hiddenAt && tour){deadline+=performance.now()-hiddenAt;hiddenAt=0;}
         document.body.classList.toggle('sleeping',document.hidden);
         for(const {anim} of playingLists.values())document.hidden?anim.pause():anim.play();

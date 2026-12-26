@@ -1,6 +1,6 @@
 // 蓝色总览使用真实挤出网格与正交相机。无 WebGL 2、上下文丢失时回到二维绘制。
 import {WebGLRenderer,Scene,OrthographicCamera,Group,ExtrudeGeometry,Shape,Mesh,
-    ShaderMaterial,MeshPhongMaterial,LineLoop,LineBasicMaterial,Vector2,Vector3,BufferGeometry,
+    Points,InterleavedBuffer,InterleavedBufferAttribute,DynamicDrawUsage,AdditiveBlending,ShaderMaterial,MeshPhongMaterial,LineLoop,LineBasicMaterial,Vector2,Vector3,BufferGeometry,
     CanvasTexture,SRGBColorSpace,DirectionalLight,HemisphereLight,Raycaster} from 'three';
 
 window.createTerrain=function({canvas,areas,project,base,fallback}){
@@ -80,10 +80,47 @@ window.createTerrain=function({canvas,areas,project,base,fallback}){
         return {group,cap,border,point:plane(a.x,a.y)};
     });
     const ray=new Raycaster(),temp=new Vector3();
-    let previous=-1;
+    // 点云和地图不同时提交，复用原上下文和动态缓冲，切换节能或片段结束立即释放资源。
+    let previous=-1,cloudScene,stars,stream;
+    function releaseCloud(){
+        if(!stars)return;
+        stars.geometry.dispose();
+        stars.material.dispose();
+        cloudScene=stars=stream=null;
+        renderer.clear();
+        previous=-1;
+    }
     canvas.addEventListener('webglcontextlost',()=>{canvas.hidden=true;fallback();},{once:true});
     return {
         // 底盘和地表分开缓存。仅在画布宽度或统计指标变化时更新纹理。
+        releaseCloud,
+        cloud(values,n,width,height){
+            if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
+            if(!stars){
+                cloudScene=new Scene();
+                stream=new InterleavedBuffer(values,7).setUsage(DynamicDrawUsage);
+                const geo=new BufferGeometry();
+                geo.setAttribute('position',new InterleavedBufferAttribute(stream,3,0));
+                geo.setAttribute('tint',new InterleavedBufferAttribute(stream,4,3));
+                const mat=new ShaderMaterial({
+                    transparent:true,depthWrite:false,depthTest:false,blending:AdditiveBlending,
+                    vertexShader:`attribute vec4 tint; varying vec4 col;
+                        void main(){gl_Position=vec4(position.xy,0.,1.); gl_PointSize=position.z; col=tint;}`,
+                    fragmentShader:`varying vec4 col; void main(){
+                        vec2 d=(gl_PointCoord-.5)*2.;
+                        float a=max(0.,1.-dot(d,d));
+                        gl_FragColor=vec4(col.rgb,col.a*a*a);
+                    }`
+                });
+                stars=new Points(geo,mat);
+                stars.frustumCulled=false;
+                cloudScene.add(stars);
+            }
+            stream.needsUpdate=true;
+            stars.geometry.setDrawRange(0,n);
+            renderer.render(cloudScene,camera);
+            previous=-1;
+        },
         begin(eco){
             economy=eco;
             for(const mesh of meshes)mesh.material[1]=eco?side:glass;

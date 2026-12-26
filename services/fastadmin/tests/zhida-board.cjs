@@ -15,7 +15,8 @@ const live = process.argv.includes('--live');
         // 用整行验证位置和唯一性，防止大屏入口又移回图标栏外。
         const link = template.match(/<ol class="overview-steps">.*?<\/ol>/s)[0];
         assert.equal(template.split('href="/zhida-board.html"').length-1,1);
-        const requests = [];
+        const requests = [], errors=[];
+        context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
         let offline = false;
         await context.route('**/*',async route=>{
             const req = route.request();
@@ -34,6 +35,7 @@ const live = process.argv.includes('--live');
                 return route.fulfill({json:{code:1,data:firms?rows:{total:9,data:rows}}});
             }
             if (live) return route.continue();
+            if (url.pathname.endsWith('zhida-preview-terrain.js'))return route.fulfill({path:process.env.BOARD_TERRAIN});
             return route.fulfill({path:path.join(root,'public',url.pathname)});
         });
         if(!live) await context.addCookies([{name:'test',value:'synthetic',url:base}]);
@@ -45,10 +47,24 @@ const live = process.argv.includes('--live');
         const first = tiles.first().locator('a[href="/zhida-board.html"]');
         assert.equal(await first.locator('span').innerText(),'数据大屏');
         assert.equal(await first.locator('i.fa-desktop').count(),1);
+        const second=tiles.nth(1).locator('a');
+        assert.equal(await second.innerText().then(s=>s.trim()),'演示大屏');
+        assert.equal(await second.getAttribute('href'),'/zhida-board-preview.html?tour=1#blue');
+        // 用同一份入口打开两个独立页面，演示页任何请求都不能读业务数据。
+        const demoEvent=context.waitForEvent('page');
+        await second.click();
+        const demo=await demoEvent;
+        await demo.waitForSelector('#tour[aria-pressed="true"]');
+        assert.match(await demo.title(),/演示大屏/);
+        assert.equal(await demo.locator('.metric strong').first().getAttribute('data-end'),'12,846');
+        assert.equal(requests.length,0);
         const opened = context.waitForEvent('page');
         await first.locator('span').click();
         const board = await opened;
         await parent.close();
+        assert(await demo.evaluate(()=>window.opener===null));
+        await demo.click('#tour');
+        await demo.close();
         // 以四个指标完成加载为准，确保页脚删除后刷新和错误恢复仍工作。
         const ready = () => board.waitForFunction(()=>{
             const totals = document.querySelectorAll('#metrics strong');
@@ -56,10 +72,14 @@ const live = process.argv.includes('--live');
         });
         await ready();
         assert.equal(await board.locator('footer,#state').count(),0);
-        assert.equal(await board.locator('main > :last-child #firms').count(),1);
+        assert.equal(await board.locator('.show #firms').count(),1);
+        assert.match(await board.title(),/^数据大屏/);
+        assert.equal(await board.locator('script[src*="preview-business"]').count(),0);
+        assert(!/云岭智造|模拟数据|演示大屏/.test(await board.innerText('body')));
         assert.match(await board.innerText('#clock'),/\d{2}:\d{2}:\d{2}/);
         assert(await board.evaluate(()=>window.opener===null));
         assert.equal(requests.length,4);
+        await board.waitForSelector('body:not(.film)',{timeout:10000});
         assert(requests.every(([,cookie])=>!cookie));
         for (const width of [1920,1366,927,390]) {
             await board.setViewportSize({width,height:width===1920?1080:768});
@@ -72,11 +92,13 @@ const live = process.argv.includes('--live');
             await board.clock.install();
             await board.reload();
             await board.waitForSelector('.line');
+            await board.waitForSelector('#jobs-total');
+            assert.equal(await board.innerText('#jobs-total'),'9');
             await board.clock.fastForward(12500);
             assert.match(await board.innerText('#jobs'),/合成岗位5/);
             offline=true;
             await board.clock.fastForward(60000);
-            await board.waitForFunction(()=>document.querySelectorAll('main .empty').length===4);
+            await board.waitForFunction(()=>document.querySelectorAll('.rows .empty,.show .empty').length===4);
             assert.equal(await board.innerText('#jobs-total'),'—');
             offline=false;
             await board.clock.fastForward(60000);
@@ -87,6 +109,7 @@ const live = process.argv.includes('--live');
             await ready();
         }
         assert(requests.every(([,cookie])=>!cookie));
+        assert.deepEqual(errors,[]);
         console.log('PASS',live?'线上匿名访问、关闭来源页、重载':'独立标签、无凭据请求、轮播、断网恢复');
     } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

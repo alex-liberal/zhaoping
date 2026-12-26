@@ -1,6 +1,31 @@
 // 展厅样本以区县为最小粒度。真实接口尚未接入，人数、职位条目和招聘名额分开统计。
-function createEmploymentModel(areas,fmt){
+function createEmploymentModel(areas,fmt,{stream,repeat,svg,icons,colors,copy,short,plusDay}){
     const $=id=>document.getElementById(id);
+    const firms = ['云岭智造','珠源数科','麒越新材','云澜教育','星瀚能源','爨乡文旅','沐辰医疗','山海物流','禾谷食品','云启精工'];
+    const jobs = [
+        ['电气工程师',0,'8–12K',2],['软件开发工程师',1,'10–16K',0],['生产主管',2,'7–11K',1],
+        ['高中数学教师',3,'6–10K',3],['光伏设备技术员',4,'7–12K',2],['景区运营专员',5,'5–8K',1],
+        ['康复治疗师',6,'6–9K',4],['供应链计划员',7,'6–9K',5],['品控专员',8,'5–7K',1],['数控工艺工程师',9,'8–14K',2]
+    ];
+    const fairs = [
+        ['高校毕业生就业双选会','曲靖市人才服务中心',2],['先进制造业人才专场','经开区人才广场',5],
+        ['珠源英才春风招聘会','麒麟区人力资源市场',8],['新能源产业专场招聘会','沾益区就业服务中心',11]
+    ];
+    // 各区县固定样本依次为岗位、活跃人才、企业、今日投递和平均月薪。
+    const samples = {
+        '麒麟区':[3628,9860,526,1256,6850],
+        '沾益区':[1612,4336,206,617,6180],
+        '马龙区':[829,2180,117,286,5600],
+        '陆良县':[1156,3392,162,415,5910],
+        '师宗县':[586,1724,84,217,5380],
+        '罗平县':[930,2375,151,368,5790],
+        '富源县':[1306,3117,175,409,6320],
+        '会泽县':[693,2948,108,292,5510],
+        '宣威市':[2106,6660,327,756,6450]
+    };
+    for(const a of areas){
+        [a.jobs,a.talent,a.firms,a.today,a.pay]=samples[a.name];
+    }
     const industries=['装备制造','新能源与新材料','商贸零售','信息技术','教育培训','文旅服务','交通物流','医疗健康'];
     const degrees=['本科','大专','高中 / 中专','初中及以下','硕士及以上'];
     const scenes={
@@ -147,5 +172,45 @@ function createEmploymentModel(areas,fmt){
         }
         return {degrees:split(100,data.education).map((n,i)=>[degrees[i],n]),series:[data.applications,data.newJobs]};
     }
-    return {render,scope,scenes,switches,labels};
+    // 三栏始终使用同一份区县活动清单。各地模拟样本归入同一个全市列表。
+    const boardJobs=[],boardNotices=[],boardFairs=[];
+    const noticeNames=['教育系统专项招聘','青年就业见习招募','基层服务岗位招考','社区工作者招聘','卫生人才引进','公共服务岗位招聘'];
+    areas.forEach((a,i)=>{
+        for(let j=0;j<6;j++){
+            const [title,company,pay,icon]=jobs[(i+j)%jobs.length];
+            boardJobs.push({i,title,company,pay,icon,heat:110+(i*71+j*41)%254});
+            boardNotices.push({i,title:a.name+noticeNames[(i+j)%6],delay:2+j*4+i%5,start:j*4+i%5-6});
+        }
+        for(let j=0;j<4;j++)boardFairs.push({i,title:fairs[(i+j)%4][0],delay:1+j*5+i%6});
+    });
+    function calendar(scene,scope){
+        const group=list=>list.filter(item=>scope<0||item.i===scope);
+        const byDate=(a,b)=>a.delay-b.delay;
+        const listings=group(boardJobs).sort((a,b)=>b.heat-a.heat).slice(0,10);
+        stream('jobs',listings,scene==='ice'?3:4,7,({title,company,pay,icon,i},k)=>
+            '<div class="job"><span class="icon" style="--tone:'+colors[k%colors.length]+'">'+svg(icons[icon])+'</span>'+
+            copy(title,areas[i].name+' · '+firms[company])+'<b>'+pay.replace('K','')+'</b></div>');
+        stream('notices',group(boardNotices).sort(byDate).slice(0,9),scene==='ice'?5:2,8,({title,delay,start})=>
+            '<div class="notice">'+(start>0?'<span class="soon">待报名</span>':'<span>报名中</span>')+copy(title)+'<time>'+short.format(plusDay(delay))+'</time></div>');
+        stream('events',group(boardFairs).sort(byDate).slice(0,8),scene==='ice'?4:2,10,({title,delay,i})=>{
+            const [month,d]=short.format(plusDay(delay)).split('/');
+            return '<div class="event"><time><b>'+d+'</b>'+month+'月</time>'+copy(title,'09:00　'+areas[i].name+'就业服务中心')+'</div>';
+        });
+        const owners=scope<0?firms.map((_,i)=>i):[...new Set(listings.map(j=>j.company))];
+        let logos=owners.map(i=>'<div class="company"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="'+colors[(i*3)%5]+'" d="'+marks[i%5]+'"/></svg>'+firms[i]+'</div>').join('');
+        if(owners.length<9)logos+=logos;
+        $('companies').innerHTML=repeat(logos,'firm-group');
+    }
+    const marks=[
+        'M2 19 12 2l10 17h-5L12 10l-5 9zm7 2 3-6 3 6z',
+        'M1 7 12 1l11 6-11 6zm0 4 11 6 11-6v5l-11 6-11-6z',
+        'M2 21V9l5-4v16zm7 0V6l6-5v20zm8 0V9l5-4v16z',
+        'M2 4q9 0 9 9v9Q2 18 2 9zm20 0q-9 0-9 9v9q9-4 9-13z',
+        'M2 12 12 2l10 10-10 10-4-4 6-6-2-2-6 6z'
+    ];
+    function filmData(index){
+        const s=scope(index);
+        return [['今日投递',s.today],['在招岗位',s.jobs],['活跃求职者',s.talent]];
+    }
+    return {render,scope,scenes,switches,labels,calendar,filmData};
 }

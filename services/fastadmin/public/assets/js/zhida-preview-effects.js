@@ -112,7 +112,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
     areas.forEach(a=>city.addPath(a.shape));
     function drawBase(key){
         metric=key;
-        max=Math.max(...areas.map(a=>a[key]));
+        max=Math.max(1,...areas.map(a=>a[key]));
         const c=base;
         c.clearRect(0,0,900,650);
         let seed=8357;
@@ -337,7 +337,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         areas.forEach((a,i)=>{
             const on=a===active,p=position(a,i),color=on?second:ink;
             if(id==='orbit')return star(c,t,i,p,on,enhanced);
-            if(id==='gold')return tower(c,a,t,on);
+            if(id==='gold' && a[metric]>0)return tower(c,a,t,on);
             const r=9+fraction(a)*17;
             const phase=(t*.5+i*.35)%1;
             c.globalAlpha=1-phase;
