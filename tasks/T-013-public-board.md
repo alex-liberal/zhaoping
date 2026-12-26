@@ -45,3 +45,6 @@
 
 Windows Edge 下运行 node services/fastadmin/tests/board-preview.cjs。验证各栏移动方向、暂停稳定、首尾交接偏差小于一像素、六档尺寸、区县点击、全屏和减弱动画。离线 HTML 断网验证区县切换并核对从麒麟区到其余八个终点的画布路径。回退包含预览 HTML、CSS 和主脚本。
 预览发布备份 release._m0ubzrh。三份线上资源哈希一致，--live 回归通过。
+
+预览主标题及浏览器标签更新为「职达数据指挥中心」，标签继续标明模拟数据。仅改预览 HTML，同步离线版。
+离线 Edge 标题、权限回归及线上文件哈希通过，发布备份 release.1qb4rnwr。
