@@ -8,20 +8,21 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         orbit:['星云引力','#d4a1ff','#65cdff','#110b2b','#2e2054','#7952d9','M2 15Q1 9 15 6T18 15T2 15M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'],
         gold:['黑金峰塔','#ffdb85','#ff925b','#14110f','#35291f','#92521e','M4 21V11h3v10zM11 21V3h3v18zM18 21V8h3v13z'],
         ice:['冰川涟漪','#0766b4','#069487','#eaf4ff','#ffffff','#84c3ed','M1 8Q6 4 12 8T23 8M1 13Q6 9 12 13T23 13M1 18Q6 14 12 18T23 18'],
-        pulse:['赤焰蜂巢','#ff8160','#ffd78c','#1e0b17','#421c2a','#c6333c','M3 7l9-5 9 5v10l-9 5-9-5zM3 12h5l2-4 4 8 2-4h5']
+        pulse:['赤焰蜂巢','#ff8160','#ffd78c','#100f1d','#281e2c','#ad343c','M3 7l9-5 9 5v10l-9 5-9-5zM3 12h5l2-4 4 8 2-4h5']
     };
     let id='blue', ink, second, land, metric, max;
     const parent=document.body, menu=document.getElementById('scenes'), trigger=document.getElementById('effects');
+    const purposes={blue:'就业总览',radar:'区县招聘监测',orbit:'人才供需分析',gold:'重点产业招聘',ice:'就业服务成果',pulse:'招聘会现场'};
     const slots=Object.keys(presets);
     const controls=slots.map((name,i)=>{
         const [label,primary,accent,bg,,,glyph]=presets[name];
         const btn=document.createElement('button');
         btn.type='button';btn.setAttribute('role','menuitemradio');btn.tabIndex=-1;
         btn.dataset.scene=name;
-        btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" style="color:'+primary+';background:linear-gradient(130deg,'+bg+','+accent+'42)"><path d="'+glyph+'"/></svg><span>'+label+'</span><span class="chosen" aria-hidden="true">✓</span>';
+        btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" style="color:'+primary+';background:linear-gradient(130deg,'+bg+','+accent+'42)"><path d="'+glyph+'"/></svg><span>'+purposes[name]+'<small>'+label+'</small></span><span class="chosen" aria-hidden="true">✓</span>';
         btn.onclick=()=>{
             close(true);
-            if(id===name) return;
+
             choose(name);
             try{localStorage.setItem('zhida-preview-scene',name);}catch{}
             if(location.hash) history.replaceState(null,'','#'+name);
@@ -68,7 +69,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         trigger.querySelector('span').textContent=label;
         trigger.setAttribute('aria-label','切换大屏效果，当前为'+label);
         controls.forEach(btn=>btn.setAttribute('aria-checked',String(btn.dataset.scene===id)));
-        document.querySelector('.source').textContent=id==='orbit'?'区县关联示意':'区县示意 · DataV.GeoAtlas';
+        document.querySelector('.source').textContent=id==='orbit'?'区县关联示意':'联动示意 · 非人才流向　DataV.GeoAtlas';
     }
 
     // 关联图按区县大致方位排布。其余场景保留原始地图和命中区域。
@@ -85,13 +86,13 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         return -1;
     }
     const fraction=a=>a[metric]/max;
-    const towerHeight=a=>38+108*fraction(a);
+    const towerHeight=a=>142*fraction(a);
     function pin(a,i){
         const p=position(a,i);
         let x=p.x+p.dx,y=p.y+p.dy;
         if(id==='gold'){
-            x=a.x+(i===1?-66:i===0?50:0);
-            y=a.y+31;
+            x=a.x+(i===1?-54:i===0?32:0);
+            y=a.y-towerHeight(a)-26;
         }
         return {x,y};
     }
@@ -161,7 +162,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
                 c.fillRect(a.x+(random()-.5)*310,a.y+(random()-.5)*260,1.5,1.25);
             }
             c.restore();
-            stroke(c,a.shape,ice?'#ffffff':ink+'c0',1.6);
+            stroke(c,a.shape,ice?'#4583ae':ink+'c0',1.6);
         }
         stroke(c,outline,ice?'#468cc8':ink,2);
         if(id==='pulse'){
@@ -188,7 +189,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
     function scan(c,t){
         c.save();c.translate(440,339);c.scale(1,.69);c.rotate(t*.8);
         const sweep=c.createConicGradient(0,0,0);
-        sweep.addColorStop(0,'#45ffc900');sweep.addColorStop(.81,'#45ffc900');sweep.addColorStop(1,'#67ffd596');
+        sweep.addColorStop(0,'#45ffc900');sweep.addColorStop(.81,'#45ffc900');sweep.addColorStop(1,'#67ffd533');
         disc(c,0,0,408,sweep);
         line(c,0,0,409,0,'#afffe9',2.5);c.restore();
     }
@@ -234,8 +235,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         c.restore();
     }
     function star(c,t,i,p,on){
-        const center=areas[i]===hub;
-        const r=center?76:40+fraction(areas[i])*17, color=on?second:ink;
+        const r=56, color=on?second:ink;
         halo(c,p.x,p.y,r*1.64,color+'85');
         const g=c.createRadialGradient(p.x-r*.33,p.y-r*.46,1,p.x,p.y,r);
         g.addColorStop(0,on?'#336dbb':'#934dc7');g.addColorStop(.85,'#281859');g.addColorStop(1,color);
@@ -248,8 +248,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
     function frame(c,t,selected){
         const active=areas[selected];
         if(id!=='orbit'){
-            c.fillStyle=second+'41';c.fill(active.shape);
-            stroke(c,active.shape,second,2.3);
+            stroke(c,active.shape,id==='ice'?'#074880':'#fff',2.7);
         }
         if(id==='radar')scan(c,t);
         if(id==='ice')waves(c,t);
@@ -262,14 +261,14 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         }
         const origin=position(hub,areas.indexOf(hub));
         areas.forEach((a,i)=>{
-            if(a===hub)return;
+            if(a===hub || (id!=='orbit' && (i-1)%4!==Math.floor(t/3.2)%4))return;
             const p=position(a,i), hot=a===active, color=hot?second:ink;
             const arc=id==='orbit'?24:id==='gold'?74:32;
             const mx=(origin.x+p.x)/2+Math.sign(p.x-origin.x)*arc*.6;
             const my=(origin.y+p.y)/2-arc;
             c.beginPath();c.moveTo(origin.x,origin.y);c.quadraticCurveTo(mx,my,p.x,p.y);
             c.strokeStyle=color+(hot?'de':'78');c.lineWidth=hot?2.4:1.3;c.stroke();
-            const start=(t*.33+i*.236)%1;
+            const start=id==='orbit'?(t*.33+i*.236)%1:t%3.2/3.2;
             for(let j=0;j<12;j++){
                 const u=start-j*.012;
                 if(u<0)break;

@@ -4,20 +4,22 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../public');
 const live=process.argv.includes('--live');
+const fallback=process.argv.includes('--fallback');
 const base=live?'https://www.qjyzt.cn':'https://preview.test';
 (async()=>{
-    const browser=await chromium.launch({channel:'msedge'});
+    const browser=await chromium.launch({channel:'msedge',args:fallback?['--disable-webgl']:[]});
     try{
         const page=await browser.newPage({viewport:{width:1600,height:900}});
         page.setDefaultTimeout(6000);
         const errors=[],other=[];
         page.on('pageerror',err=>{errors.push(err.message);console.error(err.message);});
-        page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,180));});
+        page.on('console',msg=>{if(msg.type()==='error'||msg.text().includes('GL_INVALID'))errors.push(msg.text().slice(0,160));});
         await page.route('**/*',route=>{
             const req=route.request(), url=new URL(req.url());
             if(url.origin!==base||req.method()!=='GET'||!/^\/(zhida-board-preview\.html|assets\/(js|css)\/zhida-preview[-.a-z]+|assets\/fonts\/chakra-petch-600\.woff2)$/.test(url.pathname)){
                 other.push(url.pathname);return route.abort();
             }
+            if(!live && url.pathname.endsWith('-terrain.js'))return route.fulfill({path:process.env.BOARD_TERRAIN});
             return live?route.continue():route.fulfill({path:path.join(root,url.pathname)});
         });
         await page.goto(base+'/zhida-board-preview.html');
@@ -28,19 +30,33 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
             if(process.env.BOARD_PATH) await page.screenshot({path:path.join(process.env.BOARD_PATH,'qujing-'+name+'.png'),fullPage:true});
         }
         await capture('screen');
+        const renderer=await page.getAttribute('body','data-renderer');
+        console.log('render', renderer);
+        if(fallback)assert.equal(renderer,'canvas');
+        assert.equal(await page.locator('#scope').inputValue(),'-1');
+        assert.equal(await page.locator('.pin[data-count]').count(),9);
+        assert.equal(await page.locator('.metric strong').first().getAttribute('data-end'),'12,846');
         assert.equal(await page.locator('.pin').count(),9);
         assert(await page.getByText('模拟数据').isVisible());
         // 反复滚动不能断层。检测一轮结束前后，相同内容在画面里的实际位置。
         const tracks=page.locator('.stream,#companies');
         assert.equal(await tracks.count(),4);
-        const movement=()=>tracks.evaluateAll(els=>els.map(el=>{
-            const r=el.getBoundingClientRect();
-            return el.id==='companies'?r.x:r.y;
-        }));
-        const before=await movement();
-        await page.waitForTimeout(550);
-        const after=await movement();
-        after.forEach((v,i)=>assert(v<before[i],'列表没有持续上移或向左移动'));
+        // 在整行停留之后向上缓移。直接比较两个关键帧，避免用固定延时误判停留。
+        const checkMoves=async()=>{
+            const changes=await tracks.evaluateAll(els=>els.map(el=>{
+                const anim=el.getAnimations()[0],saved=anim.currentTime;
+                const duration=anim.effect.getTiming().duration;
+                const axis=el.id==='companies'?'x':'y';
+                anim.currentTime=0;
+                const start=el.getBoundingClientRect()[axis];
+                anim.currentTime=duration*.25;
+                const delta=el.getBoundingClientRect()[axis]-start;
+                anim.currentTime=saved;
+                return delta;
+            }));
+            assert(changes.every(n=>n<0));
+        };
+        await checkMoves();
         assert.equal(await page.locator('#motion').count(),0);
         assert.equal(await page.getAttribute('body','data-theme'),'blue');
         // 用测试时钟检查接缝，页面不再提供暂停入口。
@@ -64,6 +80,9 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         const rect=await page.locator('#light').boundingBox();
         await page.mouse.click(rect.x+rect.width*227/900,rect.y+rect.height*172/650);
         assert.match(await page.innerText('#district'),/会泽县/);
+        assert.equal(await page.locator('#scope').inputValue(),'7');
+        assert.equal(await page.locator('.metric strong').first().getAttribute('data-end'),'693');
+        for(const key of ['jobs','notices','events'])assert.match(await page.innerText('#'+key),/会泽县/);
         await page.click('[data-days="30"]');
 
         await page.click('[data-mode="talent"]');
@@ -74,6 +93,9 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         assert.match(await page.innerText('#district'),/麒麟区/);
         await page.click('#degrees button:nth-child(2)');
         assert.equal(await page.innerText('.dial b'),'29%');
+        await page.click('#reset');
+        assert.equal(await page.locator('#scope').inputValue(),'-1');
+        assert.equal(await page.locator('.metric strong').first().getAttribute('data-end'),'12,846');
         await page.click('#full');
         await page.waitForFunction(()=>!!document.fullscreenElement);
         await page.click('#full');
@@ -103,18 +125,24 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         await page.click('#effects');
         await page.click('#metrics');
         assert(await page.isHidden('#scenes'));
-        const pixels=()=>page.locator('#light').evaluate(el=>el.toDataURL().slice(0,190000));
+        const pixels=()=>page.locator('#light').evaluate(el=>el.toDataURL().length);
         for(const name of ['radar','orbit','gold','ice','pulse','blue']){
             await choose(name);
             await page.waitForTimeout(400);
             assert.equal(await page.getAttribute('[data-days="30"]','aria-pressed'),'true');
-            assert.equal(await page.getAttribute('[data-mode="talent"]','aria-pressed'),'true');
+            if(name==='blue')assert.equal(await page.getAttribute('[data-mode="talent"]','aria-pressed'),'true');
+            const layout=await page.evaluate(()=>[...document.querySelectorAll('.layout .panel:not([hidden])')].map(el=>el.id));
+            assert(layout.length>=2);
+            assert.equal(await page.locator('#scope').inputValue(),'-1');
             const start=await pixels();
             await page.waitForTimeout(300);
             assert.notEqual((await pixels())===start,true,'没有动效 '+name);
+            await page.waitForTimeout(650);
             await capture(name);
-            await page.getByRole('button',{name:'罗平县'}).click();
+            await page.getByRole('button',{name:'罗平县',exact:true}).click();
             assert.match(await page.innerText('#district'),/罗平县/);
+            assert.equal(await page.locator('#scope').inputValue(),'5');
+            await page.click('#reset');
         }
         await choose('radar');
         await page.setViewportSize({width:1094,height:951});
@@ -135,15 +163,30 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         await page.reload();
         await page.waitForSelector('body[data-theme="radar"]');
         assert.equal(await page.locator('#motion').count(),0);
-        const begin=await movement();
         await page.waitForTimeout(3000);
-        (await movement()).forEach((v,i)=>assert(v<begin[i],'减弱动效时仍应默认播放'));
-        assert.equal(await page.locator('.metric strong').first().innerText(),'12,846');
+        assert.equal(await page.locator('.metric strong').first().getAttribute('data-end'),'525');
+        assert.equal(await page.locator('.ranking button').count(),9);
+        await page.click('[data-district="1"]');
+        assert.equal(await page.locator('#scope').inputValue(),'1');
+        await page.click('#reset');
+        await choose('blue');
+        assert.equal(await page.locator('.stream').first().evaluate(el=>el.getAnimations()[0].playState),'running');
         assert.equal(await page.locator('#jobs .stream-group:first-child .job').count(),10);
         assert.equal(await page.locator('.stream-group[aria-hidden=true]').count(),3);
         assert.equal(await page.locator('.curve').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+        // 使用浏览器测试时钟，观察每次 30 秒的主题交接与循环。
+        await page.clock.install();
+        await page.reload();
+        await page.waitForSelector('#tour');
+        await page.click('#tour');
+        for(const expected of ['radar','orbit','gold','pulse','ice','blue']){
+            await page.clock.fastForward(31000);
+            assert.equal(await page.getAttribute('body','data-theme'),expected);
+        }
+        await page.click('#tour');
+        assert.equal(await page.getAttribute('#tour','aria-pressed'),'false');
         assert.deepEqual(other,[]);
         assert.deepEqual(errors,[]);
-        console.log('PASS 大屏预览、九区县、指标、轮播控制、趋势、全屏、六种效果、默认播放、六档尺寸、四栏首尾衔接、无业务请求');
+        console.log('PASS 大屏预览、九区县、指标、轮播控制、趋势、全屏、六个主题、整屏联动、三分钟展播、默认播放、六档尺寸、四栏首尾衔接、无业务请求');
     }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1});

@@ -7,10 +7,12 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>职达数据指挥中心（模拟数据）</title>
-<link rel="stylesheet" href="/assets/css/zhida-preview.css?v=scenes1">
+<link rel="stylesheet" href="/assets/css/zhida-preview.css?v=brief1">
 <script defer src="/assets/js/zhida-preview-regions.js"></script>
-<script defer src="/assets/js/zhida-preview-effects.js?v=scenes1"></script>
-<script defer src="/assets/js/zhida-preview.js?v=scenes1"></script>
+<script defer src="/assets/js/zhida-preview-effects.js?v=brief1"></script>
+<script defer src="/assets/js/zhida-preview-terrain.js?v=brief1"></script>
+<script defer src="/assets/js/zhida-preview-business.js?v=brief1"></script>
+<script defer src="/assets/js/zhida-preview.js?v=brief1"></script>
 </head>
 <body>
 <main>
@@ -21,7 +23,7 @@
                 <path fill="url(#logo)" d="M13 3h32l-9 10H4zM1 36l26-24h12L22 29h29l-9 10H1z"/>
                 <path fill="#fff" d="M41 3h12L29 26H17z"/>
             </svg>
-            <b>职达</b><span class="demo">模拟数据</span>
+            <b>职达</b><span class="place">曲靖</span><span class="demo">模拟数据</span>
         </div>
         <div class="mast">
             <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
@@ -51,17 +53,32 @@
         </div>
     </header>
 
+    <div class="context">
+        <h2 id="purpose"></h2>
+        <div class="scope-select">
+            <select id="scope" aria-label="选择统计范围"><option value="-1">曲靖全市</option></select>
+            <button id="reset" hidden>返回全市</button>
+        </div>
+        <output id="insight"></output>
+        <button id="tour" aria-pressed="false">自动展播</button>
+    </div>
     <div class="layout">
         <section class="center" aria-label="曲靖市招聘概览">
+            <svg class="skyline" aria-hidden="true" viewBox="0 0 900 130" preserveAspectRatio="none">
+                <path d="M0 112Q66 39 104 65T225 89T363 96T530 89T680 96T760 78T900 92V130H0Z"/>
+                <path d="M0 110h32V77h20v25h7V47h8V37h12v10h6v51h21V81h12v19h16V60l-9-5 15-3 13-9V31l-8-4 13-2 10-11 10 11 13 2-8 4v12l13 9 15 3-9 5v40h17V84h32v24h75v-5h80v9h157V99h55V81h30v22h18V66h17v34h13V47h6V31h9v16h8v57h39V72h23v33h11V57h16v50h27V89h14v18h50V130H0Z"/>
+                <path d="M0 116Q120 97 245 115T520 109T900 114M0 122Q200 116 300 122T700 119T900 125" fill="none"/>
+            </svg>
             <div id="metrics"></div>
             <div class="map">
                 <div class="mode" role="group" aria-label="地图指标">
                     <button data-mode="jobs" aria-pressed="true">在招岗位</button>
                     <button data-mode="talent" aria-pressed="false">活跃求职者</button>
                 </div>
-                <div class="legend"><i></i> 低 <span></span> 高</div>
+                <div class="legend">低 <span></span> 高</div>
                 <div id="atlas">
                     <canvas id="base" aria-hidden="true"></canvas>
+                    <canvas id="mesh" hidden aria-hidden="true"></canvas>
                     <canvas id="light" aria-hidden="true"></canvas>
                     <div id="pins" role="group" aria-label="选择区县"></div>
                 </div>
@@ -74,40 +91,41 @@
             </div>
         </section>
 
-        <aside class="left">
-            <section class="panel">
+
+            <section class="panel" id="slot-trend">
                 <div class="heading"><h2>招聘趋势</h2>
                     <div class="mode" role="group" aria-label="趋势周期"><button data-days="7" aria-pressed="true">7天</button><button data-days="30" aria-pressed="false">30天</button></div>
                 </div>
                 <div class="keys"><span>简历投递</span><span>新增岗位</span></div>
                 <div id="trend" tabindex="0" role="img" aria-label="每日投递和新增岗位，方向键可逐日查看"><svg></svg><output hidden></output></div>
             </section>
-            <section class="panel">
+            <section class="panel" id="slot-rank">
                 <div class="heading"><h2>行业需求排行</h2><small>在招岗位 / 个</small></div>
                 <ol id="ranks"></ol>
             </section>
-            <section class="panel">
-                <div class="heading"><h2>求职者学历分布</h2><small>近 30 天</small></div>
+            <section class="panel" id="slot-degree">
+                <div class="heading"><h2>求职者学历</h2><small>近 30 天</small></div>
                 <div class="education">
                     <div class="dial"><svg viewBox="0 0 200 200"></svg><div><b></b><span></span></div></div>
                     <div id="degrees"></div>
                 </div>
             </section>
-        </aside>
-        <aside class="right">
-            <section class="panel">
-                <div class="heading"><h2>热门岗位</h2><small class="signal">动态展播</small></div>
+
+            <section class="panel" id="slot-job">
+                <div class="heading"><h2>热门岗位</h2><small class="signal">月薪 · 千元</small></div>
                 <div id="jobs" class="rows"></div>
             </section>
-            <section class="panel">
+            <section class="panel" id="slot-notice">
                 <div class="heading"><h2>招考公告</h2><small>示例 · 报名截止</small></div>
                 <div id="notices" class="rows"></div>
             </section>
-            <section class="panel">
+            <section class="panel" id="slot-event">
                 <div class="heading"><h2>招聘会预告</h2><small>示例 · 近期场次</small></div>
                 <div id="events" class="rows"></div>
             </section>
-        </aside>
+        <section class="panel" id="compare"></section>
+        <section class="panel" id="report"></section>
+        <section class="panel" id="extra"></section>
     </div>
     <section class="show">
         <h2>名企展播</h2>
