@@ -80,9 +80,12 @@ small{font-size:.78rem;color:var(--muted)}
 #degrees i{color:var(--tone);border-radius:.1rem;box-shadow:none;width:.56rem;height:.56rem}
 #degrees b{font-size:.94rem}
 #degrees [aria-pressed=true] b{color:var(--tone)}
-.rows{display:grid;min-height:0;grid-auto-rows:1fr}
-.rows>div{gap:.74rem;min-width:0;border-bottom:1px solid var(--rule)}
-.rows>div:last-child{border:0}
+/* 两个同尺寸分组连续滚动，平移一组后重启，标题不随内容移动。 */
+.rows{position:relative;min-height:0;overflow:hidden;mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent)}
+.stream{position:absolute;inset:0 0 auto;height:var(--span);animation:rise var(--cycle) linear infinite;will-change:transform}
+.stream-group{display:grid;height:50%;grid-auto-rows:minmax(0,1fr)}
+.stream-group>div{gap:.74rem;min-width:0;border-bottom:1px solid var(--rule)}
+@keyframes rise{from{transform:translateY(0)}to{transform:translateY(-50%)}}
 .rows .copy{min-width:0;flex:1}
 .copy p,.copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .copy p{font-weight:500;font-size:.91rem}
@@ -95,16 +98,15 @@ small{font-size:.78rem;color:var(--muted)}
 .notice .soon{color:#86baff;background:#4d9dff16;border-color:#4d9dff38}
 .event time{width:3.1rem;text-align:center;border-radius:.28rem;background:#1665bb35;color:#a2cfff;border:1px solid #569aff45;overflow:hidden;font-size:.69rem;padding-bottom:.21rem}
 .event time b{display:block;color:#e2f9ff;background:#2474dd55;font-size:1.12rem;padding:.15em 0;margin-bottom:.13em}
-.arrive{animation:arrive .55s both}
-@keyframes arrive{from{transform:translateY(.55rem);opacity:0}}
 .show{overflow:hidden;padding:0 1.16rem;gap:2rem}
 .show h2{border-right:1px solid #305677;padding-right:1.8rem;line-height:1.8}
 .belt{flex:1;overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 2%,#000 97%,transparent)}
-#companies{display:flex;width:max-content;animation:roll 52s linear infinite}
+#companies{display:flex;width:max-content;min-width:200%;animation:roll 82s linear infinite;will-change:transform}
+.firm-group{display:flex;flex:1 0 auto;justify-content:space-around}
 .company{gap:.72rem;white-space:nowrap;font-size:1.04rem;font-weight:600;letter-spacing:.065em;color:#deedff;padding:0 2.25vw}
 .company svg{width:1.85em;height:1.85em}
 @keyframes roll{to{transform:translateX(-50%)}}
-.belt:hover #companies,body.paused *{animation-play-state:paused!important}
+body.paused *,body.sleeping *{animation-play-state:paused!important}
 body.paused *{transition:none!important}
 /* 中区保留地图空间。地图和标签共用 900 × 650 的逻辑坐标。 */
 #metrics{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;margin:0 1vw}
@@ -186,7 +188,7 @@ body.paused *{transition:none!important}
  .company{font-size:.88rem;padding:0 1.3rem}
 }
 /* 暂停不应把新切换的图表、列表或数值留在入场动画的第一帧。 */
-body.paused :is(.curve,.arrive){animation:none}
+body.paused .curve{animation:none}
 body.paused #ranks i::after{animation:none}
 @media (min-width:1001px) and (max-aspect-ratio:1.42){
     .copy p,.notice time,#ranks li,#degrees button{font-size:1rem}

@@ -30,11 +30,46 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         await capture('screen');
         assert.equal(await page.locator('.pin').count(),9);
         assert(await page.getByText('模拟数据').isVisible());
+        // 反复滚动不能断层。检测一轮结束前后，相同内容在画面里的实际位置。
+        const tracks=page.locator('.stream,#companies');
+        assert.equal(await tracks.count(),4);
+        const movement=()=>tracks.evaluateAll(els=>els.map(el=>{
+            const r=el.getBoundingClientRect();
+            return el.id==='companies'?r.x:r.y;
+        }));
+        const before=await movement();
+        await page.waitForTimeout(550);
+        const after=await movement();
+        after.forEach((v,i)=>assert(v<before[i],'列表没有持续上移或向左移动'));
         await page.click('#motion');
+        // CSS 动画在下一次合成时落实暂停，等待 ready 后再对照精确位置。
+        await tracks.evaluateAll(els=>Promise.all(els.map(async el=>{
+            const anim=el.getAnimations()[0];
+            await anim.ready;
+            if(anim.playState!=='paused') throw Error('滚动没有暂停');
+        })));
+        const pausedAt=await movement();
         const pixels=()=>page.locator('#light').evaluate(el=>el.toDataURL().slice(-30000));
         const still=await pixels();
         await page.waitForTimeout(180);
         assert.equal((await pixels())===still,true,'暂停后画面仍在改变');
+        assert.deepEqual(await movement(),pausedAt);
+        const gaps=await tracks.evaluateAll(els=>els.map(el=>{
+            const anim=el.getAnimations()[0];
+            const saved=anim.currentTime;
+            const axis=el.id==='companies'?'x':'y';
+            const group=el.firstElementChild, clone=el.lastElementChild;
+            const r=group.getBoundingClientRect();
+            const vp=el.parentElement.getBoundingClientRect();
+            if(group.textContent!==clone.textContent || (axis==='x'?r.width<vp.width:r.height<vp.height))return Infinity;
+            anim.currentTime=anim.effect.getTiming().duration-1;
+            const end=clone.getBoundingClientRect()[axis];
+            anim.currentTime=0;
+            const start=group.getBoundingClientRect()[axis];
+            anim.currentTime=saved;
+            return Math.abs(end-start);
+        }));
+        assert(gaps.every(g=>g<1),JSON.stringify(gaps));
         const rect=await page.locator('#light').boundingBox();
         await page.mouse.click(rect.x+rect.width*227/900,rect.y+rect.height*172/650);
         assert.match(await page.innerText('#district'),/会泽县/);
@@ -72,10 +107,11 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         await page.reload();
         await page.waitForSelector('body.paused');
         assert.equal(await page.locator('.metric strong').first().innerText(),'12,846');
-        assert.equal(await page.locator('#jobs .job').count(),5);
+        assert.equal(await page.locator('#jobs .stream-group:first-child .job').count(),10);
+        assert.equal(await page.locator('.stream-group[aria-hidden=true]').count(),3);
         assert.equal(await page.locator('.curve').first().evaluate(el=>getComputedStyle(el).animationName),'none');
         assert.deepEqual(other,[]);
         assert.deepEqual(errors,[]);
-        console.log('PASS 大屏预览、九区县、指标、轮播控制、趋势、全屏、六档尺寸、无业务请求');
+        console.log('PASS 大屏预览、九区县、指标、轮播控制、趋势、全屏、六档尺寸、四栏首尾衔接、无业务请求');
     }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1});

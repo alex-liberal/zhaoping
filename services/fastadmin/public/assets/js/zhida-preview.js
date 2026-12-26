@@ -142,27 +142,33 @@
     function copy(a,b){
         return '<div class="copy"><p>'+a+'</p>'+(b?'<small>'+b+'</small>':'')+'</div>';
     }
-    function batch(data,count,offset,draw){
-        return Array.from({length:count},(_,i)=>draw(data[(offset+i)%data.length],i)).join('');
+    // 使用两组完全相同的行，CSS 连续向上移动。跨天时只改日期内容，不重启滚动。
+    function repeat(items,cls){
+        return '<div class="'+cls+'">'+items+'</div><div class="'+cls+'" aria-hidden="true">'+items+'</div>';
     }
-    let jobPage=0,noticePage=0,eventPage=0;
-    function showJobs(){
-        $('jobs').innerHTML=batch(jobs,5,jobPage,([title,company,pay,icon],i)=>
-            '<div class="job arrive" style="animation-delay:'+i*.06+'s"><span class="icon" style="--tone:'+colors[i]+'">'+svg(icons[icon])+'</span>'+
-            copy(title,firms[company])+'<b>'+pay+'</b></div>');
+    function stream(id,data,visible,seconds,draw){
+        const view=$(id);
+        let track=view.firstElementChild;
+        if(!track){
+            track=document.createElement('div');
+            track.className='stream';
+            track.style.setProperty('--span',200*data.length/visible+'%');
+            track.style.setProperty('--cycle',seconds*data.length+'s');
+            view.append(track);
+        }
+        track.innerHTML=repeat(data.map(draw).join(''),'stream-group');
     }
-    function showNotices(){
-        $('notices').innerHTML=batch(notices,3,noticePage,([title,delay])=>
-            '<div class="notice arrive">'+(delay>=9?'<span class="soon">即将开始</span>':'<span>报名中</span>')+copy(title)+'<time>'+short.format(plusDay(delay))+'</time></div>');
-    }
-    function showEvents(){
-        $('events').innerHTML=batch(fairs,2,eventPage,([title,venue,delay])=>{
+    stream('jobs',jobs,5,6,([title,company,pay,icon],i)=>
+        '<div class="job"><span class="icon" style="--tone:'+colors[i%colors.length]+'">'+svg(icons[icon])+'</span>'+
+        copy(title,firms[company])+'<b>'+pay+'</b></div>');
+    function calendar(){
+        stream('notices',notices,3,7,([title,delay])=>
+            '<div class="notice">'+(delay>=9?'<span class="soon">即将开始</span>':'<span>报名中</span>')+copy(title)+'<time>'+short.format(plusDay(delay))+'</time></div>');
+        stream('events',fairs,2,9,([title,venue,delay])=>{
             const [month,d]=short.format(plusDay(delay)).split('/');
-            return '<div class="event arrive"><time><b>'+d+'</b>'+month+'月</time>'+copy(title,'09:00　'+venue)+'</div>';
+            return '<div class="event"><time><b>'+d+'</b>'+month+'月</time>'+copy(title,'09:00　'+venue)+'</div>';
         });
     }
-    function calendar(){showNotices();showEvents();}
-    showJobs();
     const marks=[
         'M2 19 12 2l10 17h-5L12 10l-5 9zm7 2 3-6 3 6z',
         'M1 7 12 1l11 6-11 6zm0 4 11 6 11-6v5l-11 6-11-6z',
@@ -171,7 +177,7 @@
         'M2 12 12 2l10 10-10 10-4-4 6-6-2-2-6 6z'
     ];
     const logos=firms.map((name,i)=>'<div class="company"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="'+colors[(i*3)%5]+'" d="'+marks[i%5]+'"/></svg>'+name+'</div>').join('');
-    $('companies').innerHTML=logos+logos;
+    $('companies').innerHTML=repeat(logos,'firm-group');
     // 地图底层在尺寸或指标变化时重绘，动态图层单独限帧，保持展厅长时运行占用可控。
     const atlas=$('atlas'), W=900, H=650, tau=Math.PI*2;
     const base=$('base').getContext('2d'), light=$('light').getContext('2d');
@@ -247,15 +253,15 @@
         }
         // 厚度、底部冷光和外缘光带分层绘制，区界不重复挤出。
         c.save();
-        c.translate(0,26);
+        c.translate(0,37);
         c.shadowColor='#007dff';c.shadowBlur=24;
         stroke(c,outline,'#117bff',5);
         c.shadowBlur=0;
         stroke(c,outline,'#51e7ff',1.3);
         c.restore();
-        for(let depth=22;depth>=1;depth--){
+        for(let depth=33;depth>=1;depth--){
             c.save();c.translate(0,depth);
-            stroke(c,outline,depth===20?'#2aabff':depth===14?'#1866b5':'hsl(214,95%,'+(16+(22-depth)*.86)+'%)',2.1);
+            stroke(c,outline,depth===31?'#49cfff':depth===23?'#266ded':depth===7?'#358cd6':'hsl(215,95%,'+(12+(33-depth)*.76)+'%)',2.1);
             c.restore();
         }
         const max=Math.max(...areas.map(a=>a[mode]));
@@ -297,19 +303,8 @@
             stroke(c,a.shape,'#66defdcc',1.26);
         });
         stroke(c,outline,'#96f6ff',1.85);
-        // 鼠标与键盘均可选择地名，绘制区县间示意连接，不代表实际通勤路线。
-        areas.forEach(a=>{
-            if(a===areas[0]) return;
-            const origin=areas[0];
-            const midX=(a.x+origin.x)/2,midY=Math.min(a.y,origin.y)-Math.hypot(a.x-origin.x,a.y-origin.y)*.29-12;
-            a.path=t=>{
-                const s=1-t;
-                return [s*s*a.x+2*s*t*midX+t*t*origin.x,s*s*a.y+2*s*t*midY+t*t*origin.y];
-            };
-            c.beginPath();c.moveTo(a.x,a.y);c.quadraticCurveTo(midX,midY,origin.x,origin.y);
-            c.strokeStyle='#96fcff99';c.lineWidth=1.2;c.stroke();
-        });
     }
+    const hub=areas.find(a=>a.name==='麒麟区');
     const pins=areas.map((a,i)=>{
         const button=document.createElement('button');
         button.className='pin';button.textContent=a.name;
@@ -320,7 +315,12 @@
         return button;
     });
     function selectArea(index,manual=false){
-        selected=(index+areas.length)%areas.length;
+        const next=(index+areas.length)%areas.length;
+        if (next!==selected) {
+            pins[selected].style.translate='';
+            raisedAt=elapsed;
+            selected=next;
+        }
         untilArea=elapsed+(manual?18000:7500);
         const a=areas[selected];
         pins.forEach((pin,i)=>{
@@ -339,6 +339,89 @@
         mode=el.dataset.mode;
         drawMap();selectArea(selected,true);
     });
+    // 选中区县随轮播抬升。侧壁按投影轮廓挤出，顶面沿用底图纹理，避免逐帧重建点阵。
+    let raisedAt = -1500;
+    function raise(c,area,t){
+        const phase=paused ? 1 : Math.min(1,(elapsed-raisedAt)/850);
+        const lift=(20+3*Math.sin(1.9*t))*(1-(1-phase)**3);
+        area.lift=lift;
+        c.save();
+        c.fillStyle='#021535';
+        c.shadowBlur=16;c.shadowColor='#010915';
+        c.fill(area.shape);
+        c.shadowBlur=0;
+        for(let z=0;z<lift;z+=3){
+            c.save();
+            c.translate(0,-z);
+            c.fillStyle='hsl(207,93%,'+(15+z*.95)+'%)';
+            c.fill(area.shape);
+            if(z===3 || z===12)stroke(c,area.shape,z===3?'#3da7fa':'#65e6ff',1.5);
+            c.restore();
+        }
+        c.translate(0,-lift);
+        c.save();
+        c.clip(area.shape);
+        c.drawImage(base.canvas,0,0,W,H);
+        const shine=c.createLinearGradient(area.x-110,area.y-90,area.x+30,area.y+70);
+        shine.addColorStop(0,'#ffab3375');
+        shine.addColorStop(.56,'#ffda762d');
+        shine.addColorStop(1,'#ffaa3263');
+        c.fillStyle=shine;c.fill(area.shape);
+        c.restore();
+        c.shadowColor='#ffbc57';c.shadowBlur=10;
+        stroke(c,area.shape,'#ffce73',3);
+        c.shadowBlur=0;
+        stroke(c,area.shape,'#fff6c2',1.05);
+        // 侧光沿顶面轮廓移动，保留地名和连接线的清晰度。
+        c.shadowColor='#ffd377';c.shadowBlur=8;
+        c.setLineDash([46,195]);c.lineDashOffset=-t*72;
+        stroke(c,area.shape,'#fffde5',3);
+        c.restore();
+    }
+
+    // 每条二次曲线的起点固定为麒麟区，末端跟随区县抬升。控制点错开，避免南北线路重叠。
+    const bends = {
+        '沾益区':[-42,-28], '会泽县':[-80,-60], '宣威市':[12,-65], '富源县':[0,-94],
+        '罗平县':[46,-68], '师宗县':[94,-15], '陆良县':[-72,-9], '马龙区':[-18,-68]
+    };
+    function transmit(c,origin,destination,i,t){
+        const x0=origin.x,y0=origin.y-origin.lift,x2=destination.x,y2=destination.y-destination.lift;
+        const [dx,dy]=bends[destination.name];
+        const x1=(x0+x2)*.5+dx,y1=Math.min(y0,y2)+dy;
+        const active=i===selected;
+        const warm=active || (selected===0 && i%2===0);
+        const rgb=warm?'255,190,71':'46,228,255';
+        c.save();
+        c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(x1,y1,x2,y2);
+        c.strokeStyle='rgba('+rgb+',.17)';c.lineWidth=5;c.stroke();
+        c.strokeStyle=warm?'#ffde80e6':'#89faffcc';c.lineWidth=active?2.5:1.5;c.stroke();
+        // 先发射亮点，再让尾迹完整抵达终点，最后扩散一圈接收波。
+        const phase=((t/(2.7+Math.hypot(x2-x0,y2-y0)/220)+i*.381966)%1)*1.46;
+        const tail=Math.max(0,phase-.33),head=Math.min(1,phase);
+        const at=u=>[(1-u)**2*x0+2*(1-u)*u*x1+u*u*x2,(1-u)**2*y0+2*(1-u)*u*y1+u*u*y2];
+        c.globalCompositeOperation='lighter';
+        if(tail<head){
+            const [sx,sy]=at(tail),[ex,ey]=at(head);
+            const color=c.createLinearGradient(sx,sy,ex,ey);
+            color.addColorStop(0,'rgba('+rgb+',0)');
+            color.addColorStop(.72,'rgba('+rgb+',.84)');
+            color.addColorStop(1,'#fff');
+            const control=(a,b,d)=>(head-tail)*((1-tail)*(b-a)+tail*(d-b));
+            c.beginPath();c.moveTo(sx,sy);
+            c.quadraticCurveTo(sx+control(x0,x1,x2),sy+control(y0,y1,y2),ex,ey);
+            c.strokeStyle=color;c.lineCap='round';
+            c.globalAlpha=.25;c.lineWidth=8;c.stroke();
+            c.globalAlpha=1;c.lineWidth=3.1;c.stroke();
+            glow(c,ex,ey,15,rgb,.9);
+            circle(c,ex,ey,2,'#fff',2.7);
+        }
+        if(phase>1){
+            const end=(phase-1)/.46;
+            glow(c,x2,y2,25,rgb,.9*(1-end));
+            circle(c,x2,y2,10+29*end,'rgba('+rgb+','+(1-end)+')',2.3,.56);
+        }
+        c.restore();
+    }
     function drawLight(ms){
         const c=light,t=ms/1000;
         c.clearRect(0,0,W,H);
@@ -350,31 +433,20 @@
             circle(c,389,0,2.4,'#afffff',2);
         }
         c.restore();
+        areas.forEach(a=>a.lift=0);
         const active=areas[selected];
-        c.save();c.shadowColor='#ffb54b';c.shadowBlur=12;
-        c.fillStyle='rgba(255,179,54,'+(.22+Math.sin(t*2)*.045)+')';
-        c.fill(active.shape);
-        stroke(c,active.shape,'#ffd896',2.2);
-        c.restore();
+        raise(c,active,t);
+        pins[selected].style.translate='0 '+(-active.lift*atlasHeight/H)+'px';
+
         areas.forEach((a,i)=>{
-            if(!a.path)return;
-            const phase=(t*.26+i*.37)%1;
-            const gold=selected===i || selected===0 && i%2===0;
-            for(let k=0;k<15;k++){
-                const u=phase-k*.013;
-                if(u<=0) break;
-                line(c,...a.path(u),...a.path(Math.max(0,u-.014)),gold?'rgba(255,211,119,'+(1-k/15)+')':'rgba(130,255,255,'+(1-k/15)+')',2.7-k*.12);
-            }
-            const [x,y]=a.path(phase);
-            glow(c,x,y,11,gold?'255,179,63':'34,236,255',.9);
-            circle(c,x,y,1.5,'#fff',2);
+            if(a!==hub) transmit(c,hub,a,i,t);
         });
         const highest=Math.max(...areas.map(z=>z[mode]));
         areas.forEach((a,i)=>{
-            const on=i===selected;
+            const on=i===selected || a===hub;
             const color=on?'255,192,79':'65,248,255';
             const peak=22+64*a[mode]/highest+(on?18:0);
-            c.save();c.translate(a.x,a.y);
+            c.save();c.translate(a.x,a.y-a.lift);
             for(let j=0;j<2;j++){
                 const p=(t*.48+i*.28+j*.5)%1;
                 circle(c,0,0,7+p*(on?40:25),'rgba('+color+','+(1-p)*.95+')',1.4,.54);
@@ -397,6 +469,8 @@
         const rect=overlay.getBoundingClientRect();
         const x=(e.clientX-rect.left)*overlay.width/rect.width;
         const y=(e.clientY-rect.top)*overlay.height/rect.height;
+        const active=areas[selected];
+        if(light.isPointInPath(active.shape,x,y+active.lift*overlay.height/H)) return selected;
         return areas.findIndex(a=>light.isPointInPath(a.shape,x,y));
     }
     overlay.onpointermove=e=>overlay.style.cursor=hit(e)<0?'default':'pointer';
@@ -404,7 +478,9 @@
         const i=hit(e);
         if(i>=0) selectArea(i,true);
     };
+    let atlasHeight=0;
     function resize(){
+        atlasHeight=atlas.clientHeight;
         const ratio=Math.min(2,Math.max(1.5,devicePixelRatio),1850/atlas.clientWidth);
         for(const ctx of [base,light]){
             ctx.canvas.width=Math.round(atlas.clientWidth*ratio);
@@ -428,16 +504,13 @@
         if(prev<1400) totals.forEach(el=>el.textContent=fmt(el.dataset.value*(1-Math.pow(1-Math.min(1,elapsed/1400),4))));
         if(elapsed>=untilArea) selectArea(selected+1);
         if(elapsed>=untilDegree){showDegree((degree+1)%degrees.length);untilDegree=elapsed+4200;}
-        const crossed=n=>Math.floor(elapsed/n)!==Math.floor(prev/n);
-        if(crossed(13000)){jobPage=(jobPage+5)%jobs.length;showJobs();}
-        if(crossed(18000)){noticePage=(noticePage+3)%notices.length;showNotices();}
-        if(crossed(22000)){eventPage=(eventPage+2)%fairs.length;showEvents();}
         drawLight(elapsed);
     }
     function resume(){
         cancelAnimationFrame(request);last=0;
         const label=paused?'播放动效':'暂停动效';
         document.body.classList.toggle('paused',paused);
+        document.body.classList.toggle('sleeping',document.hidden);
         $('motion').title=label;$('motion').setAttribute('aria-label',label);
         $('motion').innerHTML=svg(paused?'M6 4v16l13-8z':'M8 5v14M16 5v14');
         if(!paused&&!document.hidden) request=requestAnimationFrame(animate);
