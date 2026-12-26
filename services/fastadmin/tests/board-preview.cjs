@@ -184,7 +184,20 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         assert.equal(await page.locator('.stream').first().evaluate(el=>el.getAnimations()[0].playState),'running');
         assert.equal(await page.locator('#jobs .stream-group:first-child .job').count(),10);
         assert.equal(await page.locator('.stream-group[aria-hidden=true]').count(),3);
-        assert.equal(await page.locator('.curve').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+        // 展厅大屏在系统请求减弱动画时也应保留各项动效及默认速度。
+        await page.mouse.move(5,5);
+        const namesAndSpeed=await page.evaluate(()=>{
+            const style=(selector,pseudo=null)=>getComputedStyle(document.querySelector(selector),pseudo);
+            return [style('.glint').animationName,style('.glint').animationDuration,
+                style('.signal','::before').animationName,style('.curve').animationName,
+                style('#ranks i','::after').animationName,style('#companies').animationDuration];
+        });
+        assert.deepEqual(namesAndSpeed,['travel','7s','ping','draw','grow','82s']);
+        const previousOffset=await page.locator('.glint').evaluate(el=>getComputedStyle(el).strokeDashoffset);
+        await page.waitForFunction(offset=>getComputedStyle(document.querySelector('.glint')).strokeDashoffset!==offset,previousOffset);
+        const reading=await page.innerText('#slot-trend .keys time');
+        await page.waitForFunction(date=>document.querySelector('#slot-trend .keys time').innerText!==date,reading,{timeout:8500});
+        console.log('PASS 减弱动画环境下的流光位移、状态灯、曲线、排行、企业滚动速度和趋势读数轮播');
         // 使用浏览器测试时钟，观察每次 30 秒的主题交接与循环。
         await page.clock.install();
         await page.reload();

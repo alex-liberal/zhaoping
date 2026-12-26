@@ -42,7 +42,6 @@
         return {name,rings,jobs,talent,firms,today,pay,x,y,dx,dy};
     });
     const sum = key=>areas.reduce((a,b)=>a+b[key],0);
-    const prefers = matchMedia('(prefers-reduced-motion: reduce)');
     let scene='blue', elapsed=0, selected=0, mode='jobs', degree=0, untilArea=7500, untilDegree=4200;
     const plusDay = offset => new Date(Date.now()+offset*86400000);
     const china = options=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',...options});
@@ -146,7 +145,7 @@
     }
     new ResizeObserver(()=>{if(series.length)plot();}).observe(chart);
     setInterval(()=>{
-        if(!document.hidden && chart.clientWidth && tip.hidden && !prefers.matches){
+        if(!document.hidden && chart.clientWidth && tip.hidden){
             trendReading((chartDay+1)%days);
         }
     },5500);
@@ -632,8 +631,8 @@
     function animate(now){
         request=requestAnimationFrame(animate);
         if (now-last<1000/30) return;
-        // 所有场景默认播放，系统减弱动态偏好只降低速度。
-        elapsed+=(last?Math.min(150,now-last):35)*(prefers.matches ? .55 : 1);
+        // 六个页面共用同一播放速度，切回前台时限制首帧步长。
+        elapsed+=last?Math.min(150,now-last):35;
         last=now;
         if(elapsed-metricStart<=1400)totals.forEach(el=>{
             const end=el.dataset.end;

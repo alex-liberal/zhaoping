@@ -105,7 +105,8 @@ small{font-size:.78rem;color:var(--muted)}
 .company{gap:.72rem;white-space:nowrap;font-size:1.04rem;font-weight:600;letter-spacing:.065em;color:#deedff;padding:0 2.25vw}
 .company svg{width:1.85em;height:1.85em}
 @keyframes roll{to{transform:translateX(-50%)}}
-body.sleeping *{animation-play-state:paused!important}
+/* 展厅大屏统一使用默认动效，仅在标签页不可见时暂停。 */
+body.sleeping *,body.sleeping *::before,body.sleeping *::after{animation-play-state:paused!important}
 
 /* 中区保留地图空间。地图和标签共用 900 × 650 的逻辑坐标。 */
 #metrics{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;margin:0 1vw}
@@ -217,11 +218,6 @@ gap:.72rem;padding:.52rem .6rem;background:none;border:0;border-radius:.4rem;fon
 @media(max-width:660px){.controls #effects{padding:0 .36rem;gap:.13rem}}
 @media(max-width:380px){.controls #effects span{display:none}}
 @media(max-width:350px){#time{display:none}}
-@media(prefers-reduced-motion:reduce){
-    #companies{animation-duration:132s}
-
-    .signal:before,.glint,.curve,#ranks i:after{animation:none}
-}
 
 /* 所有图表沿用同一套指标。不同场景切换面板、刻度、图表和光效的整体视觉。 */
 body[data-theme]{--aqua:var(--ink)}
