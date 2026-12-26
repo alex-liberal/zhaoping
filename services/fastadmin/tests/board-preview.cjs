@@ -111,7 +111,7 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         await page.setViewportSize({width:1600,height:900});
         await page.waitForTimeout(200);
         // 手动选择、自动展播时，触发器和菜单只使用页面名。
-        const names=['就业总览','区县招聘监测','人才供需分析','重点产业招聘','就业服务成果','招聘会现场'];
+        const names=['就业总览','区县概况','人才供需','重点产业','服务成果','招聘现场'];
         const checkName=async()=>{
             const title=await page.innerText('#purpose');
             assert(names.includes(title));

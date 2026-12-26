@@ -78,3 +78,6 @@ Windows Edge 下运行 node services/fastadmin/tests/board-preview.cjs。验证�
 
 本地 Edge 执行 node services/fastadmin/tests/board-preview.cjs，通过六屏及减弱动画环境下的流光位移、默认速度、曲线、状态灯、排行和读数轮播回归。离线单文件在减弱动画环境下逐页核实流光位移。回退范围为预览 HTML、样式与主脚本。
 发布备份 release.uggmhy5k。三个资源哈希一致，--live 回归通过。另以本机 Edge 默认偏好实测，减弱动效标志为真时标题光段仍从左侧移动到中间。
+
+六屏预览菜单、按钮和业务页标题按顺序统一为就业总览、区县概况、人才供需、重点产业、服务成果、招聘现场。离线 Edge 逐页核对名称和顺序通过。自动展播次序、动效和数据不变。仅发布预览 HTML 和业务脚本。
+预览发布备份 release.9dq38cvw，两个线上文件与验证版本一致。

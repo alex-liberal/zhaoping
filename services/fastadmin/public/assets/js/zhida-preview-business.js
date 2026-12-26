@@ -5,11 +5,11 @@ function createEmploymentModel(areas,fmt){
     const degrees=['本科','大专','高中 / 中专','初中及以下','硕士及以上'];
     const scenes={
         blue:['就业总览','trend rank degree job notice event'],
-        radar:['区县招聘监测','compare trend report'],
-        orbit:['人才供需分析','report degree'],
-        gold:['重点产业招聘','rank job report'],
-        ice:['就业服务成果','report notice event job'],
-        pulse:['招聘会现场','event report extra']
+        radar:['区县概况','compare trend report'],
+        orbit:['人才供需','report degree'],
+        gold:['重点产业','rank job report'],
+        ice:['服务成果','report notice event job'],
+        pulse:['招聘现场','event report extra']
     };
     const metrics={
         blue:[['在招岗位','jobs','职位条目'],['在招企业','firms','家'],['活跃求职者','talent','近30天 · 人']],
