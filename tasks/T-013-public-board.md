@@ -122,3 +122,8 @@ REQ-OPS-002 和 REQ-FAIR-001 独立视觉预览，未增加业务数据请求、
 
 大屏切换菜单移除选中勾及图标占位列，保留选中高亮和 aria-checked。
 发布备份 release.zjs9203z。正式及演示入口实测无勾、两列布局、唯一选中项、移出五秒淡出和移回取消通过，离线版已同步验证。
+
+### 正式大屏匿名快照加固
+基线 ce78e86，沿用 T-013 公开口径，管理端、演示样本、表结构不变。正式页由四个列表改为只读 GET /api/board/snapshot，固定查询条件及返回字段。每台服务器在 runtime 缓存 45 秒，按服务器识别的来源每分钟最多 120 次，不保存原始地址。单栏失败时只沿用该栏上次有效结果，最多五分钟，失败后下次刷新间隔为两分钟、四分钟，恢复后一分钟。两个页面限制业务连接目标及样式来源。域名级传输策略保持原样。
+完整本机 fastadmin 目录使用 PHP CLI 和 pdo_mysql、mbstring 执行 tests/board-security.php（仓库绝对路径），临时表覆盖四类合成样本、非公开排除、字段、缓存、写入拒绝与频控。通过 ThinkPHP CLI 路由核对四栏。Edge 运行 tests/zhida-board.cjs 测试无凭据、展播及断网退避、过期与恢复，tests/board-preview.cjs 测试六页十档尺寸、动效、独立展播，均通过。回退先还原静态文件，再撤回新增控制器。
+发布前 scripts/check.ps1、完整插件 GET/POST 权限运行验证通过。接口备份 release.qpqeytw5，页面备份 release.rjhwsawm。线上匿名 GET 四栏结构、Edge --live 关闭来源与刷新、两页六屏循环均通过；正式页仅站点信息及快照，演示页仅站点信息，接口未带 Cookie 或授权头。默认 /favicon.ico 返回 404。生产未压测，限流仅在本机验证。

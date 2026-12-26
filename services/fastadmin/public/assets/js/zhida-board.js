@@ -1,4 +1,4 @@
-// 仅供数据大屏。复用现有四个匿名公开接口，绝不载入演示模块或私有后台接口。
+// 仅供数据大屏。只读匿名公开快照，绝不载入演示模块或私有后台接口。
 // 列表有分页上限，因此全站总数来自接口 total，分区统计只计展播列表中可确认的地区。
 function createEmploymentModel(areas,fmt){
     const $=id=>document.getElementById(id);
@@ -8,22 +8,21 @@ function createEmploymentModel(areas,fmt){
     const date=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
     const when=n=>Number.isFinite(Number(n)) && Number(n)>0 && Number(n)<1e11 ? date.format(new Date(Number(n)*1000)):'时间待定';
     const clean=s=>typeof s==='string'?s.trim().slice(0,120):'';
-    const company=j=>clean(j.enterpriseinfo?.company_name)||clean(j.enterpriseinfo?.full_name);
     function district(s,short=false){
         const text=clean(s);
         return areas.findIndex(a=>text.includes(a.name)||(short&&text===a.name.slice(0,-1)));
     }
     const feeds={
-        jobs:{url:'xilujob.job/lists?pagesize=30',limit:30,empty:'暂无在招职位',row:j=>({
-            area:district(j.district?.name||j.district?.shortname,true),
-            name:clean(j.job_name),company:company(j),degree:clean(j.education_level?.name),kind:({1:'全职',2:'兼职'})[Number(j.type)],
-            text:[company(j),clean(j.district?.name)||clean(j.city?.name)].filter(Boolean).join(' · '),
+        jobs:{limit:30,empty:'暂无在招职位',row:j=>({
+            area:district(j.district,true),
+            name:clean(j.job_name),company:clean(j.company),degree:clean(j.degree),kind:({1:'全职',2:'兼职'})[Number(j.type)],
+            text:[clean(j.company),clean(j.district)||clean(j.city)].filter(Boolean).join(' · '),
             value:clean(j.salary_text)||'—'})},
-        exams:{url:'recruitexam.exam/public_lists?filter=open&pagesize=12',limit:12,empty:'暂无报名中的招考公告',
+        exams:{limit:12,empty:'暂无报名中的招考公告',
             row:e=>({area:district(e.region),name:clean(e.title),text:clean(e.region),value:when(e.closes)})},
-        fairs:{url:'xilujob.job_fairs/index?fair_state=upcoming&pagesize=12',limit:12,empty:'暂无即将举办的招聘会',
+        fairs:{limit:12,empty:'暂无即将举办的招聘会',
             row:f=>({area:district(f.address),name:clean(f.name),text:clean(f.address),value:when(f.start_date)})},
-        firms:{url:'portal/featured_companies',limit:50,empty:'暂无展播企业',row:f=>({name:clean(f.name)})}
+        firms:{limit:50,empty:'暂无展播企业',row:f=>({name:clean(f.name)})}
     };
     let page=0,view='blue',index=-1,mode='jobs';
     function node(tag,text,style){
@@ -127,30 +126,57 @@ function createEmploymentModel(areas,fmt){
         }
     }
     // 上次请求失败则清空该项，不把网络错误当作零，不产生示例回退。
-    async function fetchFeed(key,feed){
+    // 只保存在内存。短时断网保留上一次有效列表，长时间失败清空，避免持续展示过期内容。
+    async function fetchBoard(){
         const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+        let data;
         try{
-            const response=await fetch('/api/'+feed.url,{credentials:'omit',redirect:'error',cache:'no-store',signal:controller.signal,headers:key==='jobs'?{cityid:'0'}:{}});
-            if(!response.ok)throw Error();
-            const result=await response.json(),items=key==='firms'?result.data:result.data?.data;
-            const total=key==='firms'?items?.length:result.data?.total;
-            if(result.code!==1||!Array.isArray(items)||!Number.isSafeInteger(total)||total<items.length||total<0)throw Error();
-            return {items:items.slice(0,feed.limit).map(feed.row).filter(r=>r.name),total,failed:false};
-        }catch(_){return {items:null,total:null,failed:true};}
+            const response=await fetch('/api/board/snapshot',{credentials:'omit',redirect:'error',cache:'no-store',signal:controller.signal});
+            if(response.ok){
+                const result=await response.json();
+                if(result.code===1)data=result.data;
+            }
+        }catch(_){ /* 断网、超时及响应异常统一进入退避 */ }
         finally{clearTimeout(timeout);}
+        const now=Date.now();
+        let complete=true;
+        for(const [key,feed] of Object.entries(feeds)){
+            const {items,total}=data?.[key]||{};
+            if(Array.isArray(items)&&items.length<=feed.limit&&Number.isSafeInteger(total)&&total>=items.length&&
+                items.every(row=>row&&typeof row==='object'&&!Array.isArray(row))){
+                Object.assign(feed,{items:items.map(feed.row).filter(r=>r.name),total,failed:false,updated:now});
+            }else{
+                complete=false;
+                if(!feed.updated||now-feed.updated>=300000)Object.assign(feed,{items:null,total:null,failed:true});
+            }
+        }
+        return complete;
     }
     function assignRegions(){
         areas.forEach((a,i)=>{for(const key of ['jobs','exams','fairs'])a[key]=value(key,i);});
     }
     assignRegions();
     function start(notify){
+        let delay=60000;
         async function refresh(){
-            const entries=Object.entries(feeds);
-            const snapshots=await Promise.all(entries.map(([key,feed])=>fetchFeed(key,feed)));
-            entries.forEach(([,feed],i)=>Object.assign(feed,snapshots[i]));
+            const complete=await fetchBoard();
+            delay=complete?60000:Math.min(delay*2,240000);
+            // 每轮结束再启动下一轮。上次有效显示达到五分钟时单独清空，不额外请求。
+            setTimeout(refresh,delay);
+            for(const feed of Object.values(feeds)){
+                if(feed.items && !feed.expiry){
+                    const expire=()=>{
+                        const left=feed.updated+300000-Date.now();
+                        if(left>0){feed.expiry=setTimeout(expire,left);return;}
+                        Object.assign(feed,{items:null,total:null,failed:true,expiry:null});
+                        assignRegions();notify();
+                    };
+                    feed.expiry=setTimeout(expire,300000);
+                }
+            }
             assignRegions();notify();
         }
-        refresh();setInterval(refresh,60000);
+        refresh();
         setInterval(()=>{page++;cards();},12000);
     }
     function filmData(i){return ['fairs','exams','jobs'].map(key=>[labels[key],value(key,i)]);}

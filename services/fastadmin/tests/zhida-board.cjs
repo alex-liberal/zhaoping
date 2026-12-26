@@ -29,15 +29,16 @@ const live = process.argv.includes('--live');
             }
             if (!live && url.pathname==='/assets/img/local-logo.png')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>'});
             if (url.pathname.startsWith('/api/')) {
+                assert.equal(url.pathname,'/api/board/snapshot');
+                assert(!await req.headerValue('authorization'));
                 requests.push([url.pathname,await req.headerValue('cookie')]);
                 if (live) return route.continue();
                 if (offline) return route.abort();
-                const firms = url.pathname.includes('featured_companies');
                 const rows = Array.from({length:9},(_,i)=>({
-                    job_name:'合成岗位'+i,district:{name:'合成地区'}, name:'展播单位'+i, title:'测试招考'+i, salary_text:'面议',
+                    job_name:'合成岗位'+i,district:'合成地区', name:'展播单位'+i, title:'测试招考'+i, salary_text:'面议',
                     closes:1800000000,start_date:1800000000,region:'测试区',address:'测试会场'
                 }));
-                return route.fulfill({json:{code:1,data:firms?rows:{total:9,data:rows}}});
+                return route.fulfill({json:{code:1,data:Object.fromEntries(['jobs','exams','fairs','firms'].map(k=>[k,{total:9,items:rows}]))}});
             }
             if (live) return route.continue();
             if (url.pathname.endsWith('zhida-preview-terrain.js'))return route.fulfill({path:process.env.BOARD_TERRAIN});
@@ -84,7 +85,7 @@ const live = process.argv.includes('--live');
         assert(!/云岭智造|模拟数据|演示大屏/.test(await board.innerText('body')));
         assert.match(await board.innerText('#clock'),/\d{2}:\d{2}:\d{2}/);
         assert(await board.evaluate(()=>window.opener===null));
-        assert.equal(requests.length,4);
+        assert.equal(requests.length,1);
         await board.waitForSelector('body:not(.film)',{timeout:10000});
         assert(requests.every(([,cookie])=>!cookie));
         for (const width of [1920,1366,927,390]) {
@@ -103,11 +104,21 @@ const live = process.argv.includes('--live');
             await board.clock.fastForward(12500);
             assert.match(await board.innerText('#jobs'),/合成岗位5/);
             offline=true;
+            const before=requests.length;
             await board.clock.fastForward(60000);
+            await board.waitForTimeout(300);
+            assert.equal(requests.length,before+1);
+            assert.equal(await board.innerText('#jobs-total'),'9');
+            await board.clock.fastForward(60000);
+            assert.equal(requests.length,before+1);
+            await board.clock.fastForward(65000);
+            await board.waitForTimeout(300);
+            assert.equal(requests.length,before+2);
+            await board.clock.fastForward(125000);
             await board.waitForFunction(()=>document.querySelectorAll('.rows .empty,.show .empty').length===4);
             assert.equal(await board.innerText('#jobs-total'),'—');
             offline=false;
-            await board.clock.fastForward(60000);
+            await board.clock.fastForward(125000);
             await ready();
             assert.equal(await board.innerText('#jobs-total'),'9');
         } else {
