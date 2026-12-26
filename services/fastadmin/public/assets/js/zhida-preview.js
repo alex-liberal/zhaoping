@@ -372,7 +372,7 @@
         if(terrain)terrain.finish();
     }
     const hub=areas.find(a=>a.name==='麒麟区');
-    const effects=createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke,choose:chooseScene});
+    const effects=createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke,choose:chooseScene,pages:model.scenes});
     // 独立展播按业务顺序走完六屏，每屏 30 秒。手动换主题即退出展播，不影响地图动效。
     const itinerary=['blue','radar','orbit','gold','pulse','ice'];
     let tour=false, deadline=0;

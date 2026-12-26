@@ -66,3 +66,8 @@ Windows Edge 下运行 node services/fastadmin/tests/board-preview.cjs。验证�
 - Windows、Edge、Node 24。进入 services/fastadmin/tools/board-preview 执行 pnpm install --frozen-lockfile 与 pnpm audit --audit-level high。执行 node build.mjs <完整应用>/public/assets/js，输出 zhida-preview-terrain.js，含 three MIT 许可。只提交构建源码与锁文件。设置 BOARD_TERRAIN 指向输出文件，PW_MODULE 指向 Playwright，根目录运行 node services/fastadmin/tests/board-preview.cjs 及 --fallback。加 --live 访问线上预览。验证六屏切换、区县联动、地图点击、全屏缩放、四栏衔接、减弱动效和测试时钟的三分钟循环。本地验证时发现调整尺寸后纹理复用错误，已在尺寸变化时释放旧纹理并复测。未实测展厅设备或长时间连续运行。
 - 发布为独立预览的 HTML、CSS、主脚本、场景脚本、业务脚本与打包后的三维脚本。回退恢复旧版预览，正式大屏及后台入口保持不变。
 预览发布备份 release.kmv1i68y。六份线上资源哈希一致，线上 Edge 实测启用 WebGL，--live 回归通过。离线单文件已断网核对三维渲染、六屏切换和马龙区筛选。
+
+### 预览页切换菜单（基线 18ca930）
+
+按钮和菜单沿用业务页面名称，移除主题副标题，保留图标、当前标记和切换行为。仅修改静态预览资源。Windows Edge 运行 node services/fastadmin/tests/board-preview.cjs，验证六屏名称、手动及自动切换、键盘操作、菜单边界、全屏和权限回归。离线 HTML 已验证六页名称。无接口、权限或数据库变更。回退须一起还原 HTML、CSS 和两个脚本。
+预览发布备份 release.axh4kgly，四份线上哈希一致，线上菜单复核与区县招聘监测切换通过。

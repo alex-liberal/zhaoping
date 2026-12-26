@@ -1,25 +1,24 @@
 // 视觉场景只消费现有区县样本。共享同一对画布和动画时钟，切换不产生后台轮询或新动画循环。
-function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke,choose}) {
+function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke,choose,pages}) {
     const tau=Math.PI*2;
-    // 名称、主色、对比色、背景、面板、地图基色和菜单图形。
+    // 页面名称取自业务模型。以下仅保存主色、对比色、背景、面板、地图基色和菜单图形。
     const presets = {
-        blue:['蓝光飞线','#57f4ff','#899aff','#041630','#0d284a','#1679cc','M2 17Q11 0 22 11M4 21Q14 4 21 16'],
-        radar:['翡翠雷达','#50ffd3','#b1ed71','#031917','#083932','#0c6b62','M12 2a10 10 0 1 0 10 10H12L19 5M6 12a6 6 0 0 0 6 6'],
-        orbit:['星云引力','#d4a1ff','#65cdff','#110b2b','#2e2054','#7952d9','M2 15Q1 9 15 6T18 15T2 15M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'],
-        gold:['黑金峰塔','#ffdb85','#ff925b','#14110f','#35291f','#92521e','M4 21V11h3v10zM11 21V3h3v18zM18 21V8h3v13z'],
-        ice:['冰川涟漪','#0766b4','#069487','#eaf4ff','#ffffff','#84c3ed','M1 8Q6 4 12 8T23 8M1 13Q6 9 12 13T23 13M1 18Q6 14 12 18T23 18'],
-        pulse:['赤焰蜂巢','#ff8160','#ffd78c','#100f1d','#281e2c','#ad343c','M3 7l9-5 9 5v10l-9 5-9-5zM3 12h5l2-4 4 8 2-4h5']
+        blue:['#57f4ff','#899aff','#041630','#0d284a','#1679cc','M2 17Q11 0 22 11M4 21Q14 4 21 16'],
+        radar:['#50ffd3','#b1ed71','#031917','#083932','#0c6b62','M12 2a10 10 0 1 0 10 10H12L19 5M6 12a6 6 0 0 0 6 6'],
+        orbit:['#d4a1ff','#65cdff','#110b2b','#2e2054','#7952d9','M2 15Q1 9 15 6T18 15T2 15M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'],
+        gold:['#ffdb85','#ff925b','#14110f','#35291f','#92521e','M4 21V11h3v10zM11 21V3h3v18zM18 21V8h3v13z'],
+        ice:['#0766b4','#069487','#eaf4ff','#ffffff','#84c3ed','M1 8Q6 4 12 8T23 8M1 13Q6 9 12 13T23 13M1 18Q6 14 12 18T23 18'],
+        pulse:['#ff8160','#ffd78c','#100f1d','#281e2c','#ad343c','M3 7l9-5 9 5v10l-9 5-9-5zM3 12h5l2-4 4 8 2-4h5']
     };
     let id='blue', ink, second, land, metric, max;
     const parent=document.body, menu=document.getElementById('scenes'), trigger=document.getElementById('effects');
-    const purposes={blue:'就业总览',radar:'区县招聘监测',orbit:'人才供需分析',gold:'重点产业招聘',ice:'就业服务成果',pulse:'招聘会现场'};
     const slots=Object.keys(presets);
     const controls=slots.map((name,i)=>{
-        const [label,primary,accent,bg,,,glyph]=presets[name];
+        const [primary,accent,bg,,,glyph]=presets[name];
         const btn=document.createElement('button');
         btn.type='button';btn.setAttribute('role','menuitemradio');btn.tabIndex=-1;
         btn.dataset.scene=name;
-        btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" style="color:'+primary+';background:linear-gradient(130deg,'+bg+','+accent+'42)"><path d="'+glyph+'"/></svg><span>'+purposes[name]+'<small>'+label+'</small></span><span class="chosen" aria-hidden="true">✓</span>';
+        btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" style="color:'+primary+';background:linear-gradient(130deg,'+bg+','+accent+'42)"><path d="'+glyph+'"/></svg><span>'+pages[name][0]+'</span><span class="chosen" aria-hidden="true">✓</span>';
         btn.onclick=()=>{
             close(true);
 
@@ -62,12 +61,13 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
     window.addEventListener('hashchange',()=>choose(initial()));
     function apply(name){
         id=name;
-        const [label,primary,accent,bg,panel,tint]=presets[name];
+        const label=pages[name][0];
+        const [primary,accent,bg,panel,tint]=presets[name];
         ink=primary;second=accent;land=tint;
         parent.dataset.theme=id;
         for (const [key,value] of Object.entries({ink,second,sky:bg,panel,land})) parent.style.setProperty('--'+key,value);
         trigger.querySelector('span').textContent=label;
-        trigger.setAttribute('aria-label','切换大屏效果，当前为'+label);
+        trigger.setAttribute('aria-label','切换大屏页面，当前为'+label);
         controls.forEach(btn=>btn.setAttribute('aria-checked',String(btn.dataset.scene===id)));
         document.querySelector('.source').textContent=id==='orbit'?'区县关联示意':'联动示意 · 非人才流向　DataV.GeoAtlas';
     }
@@ -151,7 +151,7 @@ function createBoardScenes({base,light,areas,hub,outline,glow,line,circle,stroke
         for(const a of areas){
             const g=c.createLinearGradient(a.x-45,a.y-110,a.x+40,a.y+110);
             g.addColorStop(0,ice?'#f9ffff':land);
-            g.addColorStop(1,ice?'#8fc8ed':presets[id][3]);
+            g.addColorStop(1,ice?'#8fc8ed':presets[id][2]);
             c.fillStyle=g;c.fill(a.shape);
             c.globalAlpha=(ice ? .35 : .27)*fraction(a);
             c.fillStyle=ink;c.fill(a.shape);c.globalAlpha=1;

@@ -110,14 +110,25 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         }
         await page.setViewportSize({width:1600,height:900});
         await page.waitForTimeout(200);
+        // 手动选择、自动展播时，触发器和菜单只使用页面名。
+        const names=['就业总览','区县招聘监测','人才供需分析','重点产业招聘','就业服务成果','招聘会现场'];
+        const checkName=async()=>{
+            const title=await page.innerText('#purpose');
+            assert(names.includes(title));
+            assert.equal(await page.textContent('#effects span'),title);
+            assert.equal(await page.textContent('#scenes [aria-checked=true] span:first-of-type'),title);
+        };
+        await checkName();
         const choose=async name=>{
             await page.click('#effects');
             await page.click('[data-scene="'+name+'"]');
             assert.equal(await page.getAttribute('body','data-theme'),name);
+            await checkName();
             assert(await page.isHidden('#scenes'));
         };
         await page.click('#effects');
-        assert.equal(await page.locator('#scenes button').count(),6);
+        assert.deepEqual(await page.locator('#scenes button span:first-of-type').allTextContents(),names);
+        assert.equal(await page.locator('#scenes small').count(),0);
         await page.waitForTimeout(250);
         await capture('picker');
         await page.keyboard.press('Escape');
@@ -182,6 +193,7 @@ const base=live?'https://www.qjyzt.cn':'https://preview.test';
         for(const expected of ['radar','orbit','gold','pulse','ice','blue']){
             await page.clock.fastForward(31000);
             assert.equal(await page.getAttribute('body','data-theme'),expected);
+            await checkName();
         }
         await page.click('#tour');
         assert.equal(await page.getAttribute('#tour','aria-pressed'),'false');
