@@ -15,9 +15,10 @@ header,.identity,.controls,.heading,.keys,.show,.job,.notice,.event,.mode,.legen
 header,.heading,.job,.notice{justify-content:space-between}
 header{position:relative}
 .identity{padding-left:.5vw;gap:.32rem}
-/* 与管理后台使用同一横幅，浅色底保证深蓝字在各主题上清晰。 */
-.site-brand{height:min(6.6vh,4.45rem);width:min(18.9vh,12.75rem,16vw);display:grid;place-items:center;background:white;border-radius:.46rem;overflow:hidden;color:#0a2765}
+/* 直接显示透明系统横幅，浅色主题保留原始颜色。 */
+.site-brand{height:min(6.6vh,4.45rem);width:min(18.9vh,12.75rem,16vw);display:grid;place-items:center;background:transparent;color:inherit}
 .site-brand img{display:block;width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+body:not([data-theme=ice]) #site-logo{filter:url(#brand-light)}
 .site-brand img:not([hidden])+b{display:none}
 @media(max-width:759px){.site-brand{width:7.8rem;height:2.8rem}}
 .identity b{font-size:1.64rem;font-style:italic;font-weight:900;letter-spacing:.06em}
@@ -284,7 +285,6 @@ body[data-theme=ice] .mode{background:#fff}
 @media(max-width:660px){body[data-theme=orbit] .pin{font-size:.72rem}}
 
 /* 展厅版。主标题下方通栏标明统计范围，六种主题使用独立的内容网格。 */
-.place{color:var(--ink);font-size:1.02rem;letter-spacing:.14em;margin-left:.36em}
 main{grid-template-rows:8% 5.6% minmax(0,1fr) 7%;gap:1.18vh;padding-bottom:1.2vh}
 .context{display:flex;gap:.9rem;align-items:center;border:1px solid var(--rule);background:linear-gradient(90deg,var(--panel),transparent,var(--panel));border-radius:.4rem;padding:0 .95rem}
 .context h2{font-size:1.12rem;color:var(--ink)}
@@ -410,7 +410,6 @@ body[data-theme=orbit] .pin:after{font-size:1rem}
     body[data-theme] main .layout{display:flex;flex-direction:column;flex-wrap:nowrap}
     body[data-theme] main .layout>.panel[id],body[data-theme] main .layout>.center{flex:none}
     main{grid-template-rows:6.6rem auto auto 4rem}
-    .place{display:none}
     .context{gap:.4em}
     .context h2{font-size:1em}
     .context button,.context select,.context output{font-size:.82em}
@@ -560,7 +559,6 @@ body[data-theme=pulse] .fair-hero{position:relative;overflow:hidden;padding-left
     .context output{width:100%;margin:0}
     .context{gap:.55rem}
     .context #eco{font-size:.84rem}
-    .place{display:none}
     [data-power=max] h1{font-size:min(1.52rem,4.68vw)}
     [data-power=max] .metric small{font-size:.7rem}
     .metric small em{display:block}
